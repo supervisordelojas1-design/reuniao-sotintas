@@ -149,7 +149,7 @@ var BM={ger:{1:[400,900,1500],2:[600,1200,2000],3:[800,1500,2500]},
 var FXB=[95,100,130], NIV=null;
 var nvLoja=function(m){return m>250000?3:m>=150000?2:1};
 var fxB=function(p){return p>=130?2:p>=100?1:p>=95?0:-1};
-function nomeChave(n){return String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim().replace(/\s*-?\s*N\s*\d+\s*$/,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+function nomeChave(n){return String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim().replace(/\s*-?\s*N\s*\d+\s*$/,'').replace(/\s+\d+\s*$/,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
 function mesmoNome(a,b){a=nomeChave(a);b=nomeChave(b);if(!a||!b)return false;if(a===b)return true;var x=a.split(' '),y=b.split(' ');return x.length>1&&y.length>1&&x[0]===y[0]&&x[x.length-1]===y[y.length-1]}
 function nivelLoja(a){var n=nvLoja(+a[7]||0),c=cod3(a[0]);if(NIV&&NIV.LOJAS){var o=NIV.LOJAS.filter(function(z){return cod3(z.id)===c})[0];if(o&&+o.niv)n=+o.niv}return n}
 function nivelVend(a,v,n){var r=BM.regua[n],m=+v[3]||0,k=m>r[3]?5:m>=r[2]?4:m>=r[1]?3:m>=r[0]?2:1;
