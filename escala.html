@@ -251,7 +251,8 @@ const S={jor:42,fer:{},ini:8,fim:18,equipe:'real',nivel:'rede',reg:'Bruno',cargo
 
 const SAB={curto:['Curto atual','8h às 13h','13h'],curto9:['Curto 9h–13h','9h às 13h','13h'],curto12:['Curto reduzido','8h às 12h','12h'],integral:['Integral atual','8h às 18h','18h'],integral17:['Integral reduzido','8h às 17h','17h']};
 const curto=()=>S.sab.startsWith('curto');
-/* 42h (decisão do Bruno, 16/11/2026): o sábado curto passa a ir das 8h às 14h, e quem trabalha nele faz os 4 dias de semana das 8h às 18h (9h). */
+/* 42h: o sábado curto vai das 8h às 14h (decisão do Bruno, 16/11/2026). Desde 30/11/2026 nenhum dia de semana passa de 8h24:
+   quem trabalha no sábado curto faz 4 dias de 8h24 + 6h e fecha 39h36 (a loja assume 2h24). */
 const SB=k=>k==='curto'&&S.jor!==40?['Curto 42h','8h às 14h','14h']:SAB[k];
 const $=id=>document.getElementById(id);
 const nome=id=>P.find(p=>p.id===id).nome;
@@ -327,7 +328,7 @@ const fdur=v=>{const m=Math.round(v*60);return m%60?(m>=60?Math.floor(m/60)+'h'+
 const lab=o=>o?fh(o.a)+'–'+fh(o.b):'FOLGA';
 const mins=o=>o?Math.round((o.b-o.a-o.l)*60):0;
 const JOR=()=>S.jor===40?40:42;
-/* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia, ou 9h nos dias de quem trabalha no sábado curto) dependem do termo aditivo da convenção coletiva.
+/* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia) dependem do termo aditivo da convenção coletiva.
    ACORDO=false mantém desligada a compensação entre dias das pontas (9h + 7h48). */
 const ACORDO=false;
 function plano(f){
@@ -343,7 +344,7 @@ function plano(f){
   }
   else if(fimSab===17)ps.forEach(p=>T[p.id].sab=J===40?{a:8,b:17,l:1}:{a:8,b:9+Lb,l:1,pos:1});
   else sabEdge=true;
-  const diaCheio=p=>curto()&&f[p.id]!=='sab'&&(J===42&&S.sab==='curto'||ACORDO&&S.modo==='B'); // quem trabalha sábado curto compensa nos 4 dias de semana
+  const diaCheio=p=>curto()&&f[p.id]!=='sab'&&ACORDO&&S.modo==='B'; /* 30/11/2026 (Bruno): o dia de 9h saiu; todo dia de semana é de 8h24 */ // quem trabalha sábado curto compensa nos 4 dias de semana
   const Ldc=(J-satH)/4; // 42h com sábado de 6h: 9h (8h às 18h com 1h de almoço) · 40h com sábado de 4h: 9h
   const ap=!ACORDO&&S.aperto==='comp'?'alm':S.aperto,modo=curto()&&ap==='comp'?'nada':ap==='comp'&&P.length<=3?'alm':ap;
   const owed={},longs={},N={},M=S.min2?2:1;P.forEach(p=>{owed[p.id]=0;longs[p.id]=0});
@@ -406,7 +407,8 @@ function alertas(){
     if(c.abre.length<min)warn.push('Abertura da '+NOME_DIA[d]+' com '+c.abre.length+' pessoa(s) às '+c.ini+'.');
     if(c.fecha.length<min)warn.push('Fechamento da '+NOME_DIA[d]+' com '+c.fecha.length+' pessoa(s) às '+c.fim+'.');
   }
-  P.forEach(p=>{const mm=minutos(p.id);if(mm<JOR()*60)warn.push(p.nome+' fecha a semana em '+hm(mm)+': a loja está liberando '+hm(JOR()*60-mm)+'.');if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
+  const curtas={};P.forEach(p=>{const mm=minutos(p.id);if(mm<JOR()*60)(curtas[mm]=curtas[mm]||[]).push(p.nome);if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
+  Object.keys(curtas).forEach(mm=>{const n=curtas[mm];warn.push((n.length===1?n[0]+' fecha':n.length+' pessoas ('+n.join(', ')+') fecham')+' a semana em '+hm(+mm)+': a loja está liberando '+hm(JOR()*60-mm)+(n.length>1?' de cada uma.':'.'))});
   const ow=plano(S.folga)._owed;if(ow)P.forEach(p=>{if(ow[p.id]>0)warn.push(p.nome+' fica com +'+ow[p.id]+'h sem dia para compensar nesta semana.')});
   const nsab=P.filter(p=>S.folga[p.id]==='sab').length;
   if(nsab>vagasEf())warn.push('Folgas no sábado ('+nsab+') acima das vagas da loja ('+vagasEf()+').');
@@ -526,7 +528,7 @@ function motivos(l){
   m.hor=r.hor==='8-18'&&/(^|[^1])9h/.test(l.recSem)?cedo+' Mesmo assim a loja fica em 8h às 18h por enquanto, que é o horário que o cliente já conhece.'
     :r.hor==='8-18'?'A primeira hora traz '+pc(l.sh8)+' do faturamento do dia e a última '+pc(l.sh17)+'. Nenhuma é fraca o bastante para cortar, e depois das 18h a loja fatura '+R$(l.ap18)+' por dia.'
     :cedo+' Abrindo às 9h, a jornada de 8h cobre a loja inteira e todos abrem e fecham juntos.'+'';
-  m.sab=r.sab==='curto'?'Na jornada de 42h o sábado vai das 8h às 14h (1h a mais que hoje para o cliente): turno único de 6h, com pausa de 15 min, saída às 14h15. Quem trabalha no sábado faz os 4 dias de semana das 8h às 18h (9h, com 1h de almoço) e fecha 42h: 4 × 9h + 6h. Quem folga no sábado faz cinco dias de 8h24 e também fecha 42h.'
+  m.sab=r.sab==='curto'?'Na jornada de 42h o sábado vai das 8h às 14h (1h a mais que hoje para o cliente): turno único de 6h, com pausa de 15 min, saída às 14h15. Nenhum dia de semana passa de 8h24: quem trabalha no sábado faz 4 dias de 8h24 + 6h e fecha 39h36 (a loja assume 2h24 na semana). Quem folga no sábado faz cinco dias de 8h24 e fecha 42h.'
     :r.sab==='curto9'?(l.sv12>l.sv8*1.1?'Das 12h às 13h a loja vende '+R$(l.sv12)+' por sábado, contra '+R$(l.sv8)+' das 8h às 9h. Com 9h–13h o turno é único e todos trabalham juntos.':'A primeira e a última hora do sábado vendem quase o mesmo ('+R$(l.sv8)+' e '+R$(l.sv12)+'). Fica 9h–13h para seguir o padrão da rede.')
     :r.sab==='integral17'?'Das 17h às 18h a loja vende só '+R$(l.sv17)+' por sábado. Fechando às 17h o turno é único de 8h, com todos da abertura ao fechamento.'
     :'Das 17h às 18h a loja ainda vende '+R$(l.sv17)+' por sábado, acima de R$ 500. Vale manter até as 18h.';
@@ -540,7 +542,7 @@ function orientacao(){
   const mud=it.filter(x=>x[1]!==x[2]).length;
   let h='<div class="ori"><div class="orih"><b>Orientação para '+l.n+'</b><span>Pré-seleção feita pelo movimento da loja de janeiro a novembro/2026</span>'+(mud?'<button class="btn alt" onclick="trocaLoja(S.loja)">Voltar ao recomendado</button>':'')+'</div>';
   it.forEach(x=>{const ok=x[1]===x[2];h+='<div class="orii '+(ok?'':'mud')+'"><div><b>'+x[0]+': '+x[1]+'</b>'+(ok?'<span class="st ok">✔ seguindo o recomendado</span>':'<span class="st no">⚠ alterado para '+x[2]+'</span>')+'</div><p>'+(ok?'':'Antes de mudar, veja o porquê da escolha. ')+x[3]+'</p></div>'});
-  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) faz os dias de semana das 8h às 18h (9h) e fecha 42h. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 e de 9h só valem com o termo aditivo da convenção coletiva. Sem o aditivo até 16/12, use 40h.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+(chave()?'. Nele não folga o vendedor mais experiente de alta performance: <b>'+chave().nome+'</b>'+(chave().adm?' ('+casaTxt(chave())+' de casa)':' (sem data de admissão: vale o de maior performance)'):'')+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
+  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) também faz 8h24 nos dias de semana e fecha 39h36: a loja assume 2h24. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 só valem com o termo aditivo da convenção coletiva. Sem o aditivo até 16/12, use 40h.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+(chave()?'. Nele não folga o vendedor mais experiente de alta performance: <b>'+chave().nome+'</b>'+(chave().adm?' ('+casaTxt(chave())+' de casa)':' (sem data de admissão: vale o de maior performance)'):'')+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
   return h;
 }
 function opcoes(){
