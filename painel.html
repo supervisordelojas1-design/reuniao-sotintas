@@ -2061,7 +2061,7 @@ function semanaBox(mL,mT,tit){
    '<td class="r">'+BRL(dL)+(dT!=null?' <span class="mut">time '+BRL(dT)+'</span>':'')+'</td>'+
    '<td class="r">'+BRL(mL*ac)+' <span class="mut">'+(ac*100).toFixed(1).replace('.',',')+'%</span></td></tr>';
  });
- h+='</table></div><div class="wkfx"><b>Faixas</b><span class="fxp cem">100% '+BRL(mL)+'</span>';
+ h+='</table></div><div class="wkfx"><b>Faixas</b><span class="fxp">95% '+BRL(mL*0.95)+'</span><span class="fxp cem">100% '+BRL(mL)+'</span>';
  for(var i=0;i<BFX.length;i++) h+='<span class="fxp">'+BFX[i]+'% '+BRL(mL*BFX[i]/100)+'</span>';
  h+='<span class="mut">as faixas s\u00f3 abrem na barra depois que a meta \u00e9 batida</span></div></div>';
  return h;
