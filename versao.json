@@ -2,6 +2,21 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v303",
+      "data": "01/12/2026",
+      "hora": "10:00",
+      "itens": [
+        {
+          "painel": "Sprint Final",
+          "o_que": "Planilha colorida: verde para quem bateu o desafio, azul para quem bateu a meta e laranja para quem tinha desafio e não bateu. Novo botão \"Cards dos ganhadores\": monta os cards de quem bateu o desafio por cargo (vendedores, gerentes e supervisores) para imprimir, salvar ou compartilhar.",
+          "para": [
+            "coord",
+            "sup"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v302",
       "data": "01/12/2026",
       "hora": "09:00",

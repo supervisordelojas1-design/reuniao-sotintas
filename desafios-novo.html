@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
   <div><div class="eyebrow">Só Tintas · Quem pode entregar mais no fim do mês</div>
    <h1>Sprint Final</h1>
    <div class="sub" id="sub">Histórico, carteira e orçamentos em aberto de cada um</div></div>
-  <div class="acoes"><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
+  <div class="acoes"><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn ouro" id="btnGan" type="button" disabled>🏆 Cards dos ganhadores</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
  </header>
  <div class="aviso" id="aviso" hidden></div>
  <div id="app" hidden>
@@ -111,6 +111,15 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
  <img id="dlgImg" alt="Prévia do card do desafio">
  <div class="acoes" style="justify-content:flex-end"><button class="btn" id="dlgFechar" type="button">Fechar</button><button class="btn ouro" id="dlgSalvar" type="button">Salvar imagem</button></div>
  <div class="nota">O card leva o desafio, o que falta por dia e o prêmio. Não leva o potencial nem o custo. Mande só para a pessoa (ou a loja) dele.</div>
+</div></dialog>
+<dialog id="dlgG" aria-labelledby="dlgGT"><div class="dlg">
+ <h2 id="dlgGT">Cards dos ganhadores</h2>
+ <div class="tabs" role="group" aria-label="Cargo"><button type="button" data-gan="vend" aria-selected="true">Vendedores</button><button type="button" data-gan="ger" aria-selected="false">Gerentes</button><button type="button" data-gan="sup" aria-selected="false" id="ganSup">Supervisores</button></div>
+ <label><input type="checkbox" id="cbPremio" checked> Mostrar o valor do prêmio</label>
+ <div id="ganInfo" class="nota"></div>
+ <div id="ganImgs" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto"></div>
+ <div class="acoes" style="justify-content:flex-end"><button class="btn" id="ganFechar" type="button">Fechar</button><button class="btn" id="ganBaixar" type="button">Salvar imagens</button><button class="btn ouro" id="ganImprimir" type="button">🖨 Imprimir</button></div>
+ <div class="nota">Ganhador = quem tem desafio lançado e já chegou ao % do desafio no faturamento. Um card a cada 8 ganhadores, um por folha na impressão.</div>
 </div></dialog>
 <script src="st-dados.js?v=93"></script>
 <script>
@@ -317,8 +326,17 @@ function salvar(prox,limpar){var x=atual();if(!x||!PODE)return;var v=lidos(),st=
  }).catch(function(e){['bSalvar','bSalvarProx','bLimpar'].forEach(function(i){if($(i))$(i).disabled=false});st.textContent='Não consegui salvar: '+((e&&e.message)||e);st.className='st erro'})}
 
 /* ===== planilha ===== */
-var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-function carregarXLSX(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,erro){var s=document.createElement('script');s.src=XLSX_URL;s.onload=function(){window.XLSX?ok():erro(new Error('biblioteca não carregou'))};s.onerror=function(){erro(new Error('sem conexão para montar a planilha'))};document.head.appendChild(s)})}
+/* 01/12/2026: xlsx-js-style (mesma API do SheetJS, grava cores); se o CDN falhar, cai no SheetJS sem cores */
+var XLSX_URLS=['https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],COR_OK=false;
+function carregarXLSX(){if(window.XLSX)return Promise.resolve();
+ var tenta=function(i){return new Promise(function(ok,erro){var s=document.createElement('script');s.src=XLSX_URLS[i];s.onload=function(){if(window.XLSX){COR_OK=i===0;ok()}else erro()};s.onerror=function(){erro()};document.head.appendChild(s)})
+  .catch(function(){if(i+1<XLSX_URLS.length)return tenta(i+1);throw new Error('sem conexão para montar a planilha')})};
+ return tenta(0)}
+var EST={cab:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1C3F8F'}},alignment:{wrapText:true,vertical:'center'},border:{bottom:{style:'thin',color:{rgb:'0B1A3D'}}}},
+ tit:{font:{bold:true,sz:14,color:{rgb:'1C3F8F'}}},res:{font:{bold:true,color:{rgb:'006100'}}},
+ des:{fill:{fgColor:{rgb:'C6EFCE'}},font:{color:{rgb:'006100'}}},desF:{fill:{fgColor:{rgb:'00B050'}},font:{bold:true,color:{rgb:'FFFFFF'}}},
+ meta:{fill:{fgColor:{rgb:'DDEBF7'}},font:{color:{rgb:'1F4E78'}}},metaF:{fill:{fgColor:{rgb:'9DC3E6'}},font:{bold:true,color:{rgb:'1F4E78'}}},
+ nao:{fill:{fgColor:{rgb:'FCE4D6'}},font:{color:{rgb:'9C0006'}}}};
 var COLS=[['Posição','n',9],['Nome','t',28],['Loja','t',20],['Supervisor','t',16],['Meta do mês','r',14],['FATURAMENTO (realizado)','r',16],['ATINGIMENTO DA META (%)','p',13],['Projetado (R$)','r',15],['Projetado (%)','p',12],['Ganha no projetado (bônus de meta)','r',17],
  ['Faixa atingida','t',13],['Bateu a meta (100%)?','t',12],['Bateu o desafio?','t',13],['Bônus de meta no realizado','r',16],['Prêmio do desafio a pagar','r',15],['TOTAL DE BÔNUS (realizado)','r',16],
  ['Média de 90 dias (por mês)','r',16],['Potencial: histórico','r',15],['Clientes parados','n',10],['Carteira parada (R$ por mês)','r',16],['Potencial: carteira (30%)','r',15],
@@ -333,9 +351,18 @@ function aba(q,arr){var L=arr.slice().sort(function(a,b){var fa=fech(a,q),fb=fec
  var FF=L.map(function(x){return fech(x,q)}),nD=FF.filter(function(f){return f.bateuDes}).length,nM=FF.filter(function(f){return f.bateuMeta}).length,tB=FF.reduce(function(s,f){return s+f.total},0),tP=FF.reduce(function(s,f){return s+f.premio},0);
  var topo=[[QN[q][1]+' · Sprint Final · fechamento · '+MESTX],[(QUANDO?'Números de '+QUANDO+' · ':'')+pc(UD)+' de '+pc(UT)+' dias úteis trabalhados, faltam '+pc(UR)+' · ordem: quem bateu o desafio primeiro, depois maior atingimento'],
   ['Bateram o desafio: '+nD+' de '+L.length+' · bateram a meta (100%): '+nM+' · prêmios de desafio: '+rs(tP)+' · total de bônus no realizado (meta + prêmio): '+rs(tB)+(UR>0?' · ATENÇÃO: mês ainda aberto, valores parciais':'')],
+  ['Cores: VERDE = bateu o desafio · AZUL = bateu 100% da meta (sem desafio batido) · coluna "Bateu o desafio?" em laranja = tinha desafio e não bateu'],
   ['Potencial = histórico (média de 90 dias − projetado) + carteira (30% dos clientes recorrentes parados) + orçamentos (1/3 dos de até 15 dias + 1/5 dos mais antigos), limitado ao teto do mês (até +50% sobre o ritmo de hoje nos dias úteis que faltam). É estimativa.'],[]];
  var ws=XLSX.utils.aoa_to_sheet(topo.concat([cab],rows)),h0=topo.length;
  for(var i=0;i<rows.length;i++)for(var j=0;j<COLS.length;j++){var cel=ws[XLSX.utils.encode_cell({r:h0+1+i,c:j})];if(!cel||cel.t!=='n')continue;var t=COLS[j][1];cel.z=t==='r'?'"R$" #,##0':t==='p'?'0.0"%"':'0'}
+ if(COR_OK){var put=function(r,c,st){var a=XLSX.utils.encode_cell({r:r,c:c});if(!ws[a])ws[a]={t:'s',v:''};ws[a].s=Object.assign({},ws[a].s||{},st)};
+  put(0,0,EST.tit);put(2,0,EST.res);for(var j2=0;j2<COLS.length;j2++)put(h0,j2,EST.cab);
+  var cD=cab.indexOf('Bateu o desafio?'),cM=cab.indexOf('Bateu a meta (100%)?');
+  for(var i2=0;i2<L.length;i2++){var f2=FF[i2],lin=f2.bateuDes?EST.des:f2.bateuMeta?EST.meta:null;
+   if(lin)for(var j3=0;j3<COLS.length;j3++)put(h0+1+i2,j3,lin);
+   if(f2.bateuDes)put(h0+1+i2,cD,EST.desF);else if(f2.d)put(h0+1+i2,cD,EST.nao);
+   if(f2.bateuMeta)put(h0+1+i2,cM,EST.metaF)}
+  ws['!rows']=[];ws['!rows'][h0]={hpt:42}}
  ws['!cols']=COLS.map(function(c){return {wch:c[2]}});ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:h0,c:0},e:{r:h0+rows.length,c:COLS.length-1}})};return ws}
 function exportar(){var b=$('btnPlan');b.disabled=true;var t=b.textContent;b.textContent='Montando…';
  carregarXLSX().then(function(){var wb=XLSX.utils.book_new();
@@ -400,6 +427,52 @@ function baixarCard(){if(!CARD||!CARD.cv)return;var x=CARD.x,nm='sprint_final_'+
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:$('dlgT').textContent}).catch(baixa);return}baixa()},'image/png')}
 document.addEventListener('change',function(ev){if(ev.target.id==='cbOnde'&&CARD)gerarCard()});
 
+/* ===== cards dos ganhadores (01/12/2026): por cargo, para divulgar e imprimir ===== */
+var GAN={q:'vend',cvs:[]};
+function ganhadores(q){var arr=q==='vend'?VEND:q==='ger'?LOJAS:SUPS;
+ return arr.map(function(x){return {x:x,f:fech(x,q)}}).filter(function(o){return o.f.bateuDes}).sort(function(a,b){return b.f.at-a.f.at})}
+function desenharGan(c,lista,q,pag,tot,premio){
+ fundoCard(c);var mes=MESTX.split(' ')[0],tit={vend:'VENDEDORES',ger:'GERENTES',sup:'SUPERVISORES'}[q];
+ fonte(c,800,26);c.fillStyle='#FFD100';c.fillText(('Sprint Final de '+mes+' · Só Tintas').toUpperCase(),72,92);
+ fonte(c,800,84,true);c.fillStyle='#fff';c.fillText('🏆 Ganhadores',72,190);
+ fonte(c,800,40,true);c.fillStyle='#FFD100';c.fillText(tit+(tot>1?' · '+pag+'/'+tot:''),72,248);
+ fonte(c,600,26);c.fillStyle='#c9d6f2';c.fillText('Bateram o desafio do Sprint Final',72,292);c.textAlign='right';fonte(c,700,22);c.fillStyle='#9fb6e6';c.fillText(premio?'% DA META · PRÊMIO':'% DA META',W-104,292);c.textAlign='left';
+ /* as linhas crescem para ocupar a folha quando há poucos ganhadores */
+ var nL=Math.max(1,lista.length),gap=18,area=H-150-330,h=Math.min(150,(area-gap*(nL-1))/nL),k=h/96,y=330+(area-(h*nL+gap*(nL-1)))/2,
+  fz=function(v){return Math.round(v*Math.min(k,1.45))};
+ lista.forEach(function(o,i){var x=o.x,f=o.f,n=(pag-1)*8+i+1,m=y+h/2;caixa(c,72,y,W-144,h,n<=3);
+  fonte(c,800,fz(40),true);c.fillStyle=n<=3?'#FFD100':'#9fb6e6';c.textAlign='center';c.fillText(n+'º',72+fz(60),m+fz(14));c.textAlign='left';
+  var nome=x.tipo==='ger'?(x.semNome?'Gerente · '+x.lojaNome:x.nome):x.tipo==='sup'?'Supervisor '+x.nome:x.nome,xn=72+fz(118),fim=W-104;
+  /* linha 1: o nome inteiro */
+  fonte(c,800,fz(34));c.fillStyle='#fff';c.fillText(caber(c,nome,fim-xn),xn,m-fz(6));
+  /* linha 2: à direita % da meta e prêmio; à esquerda loja e desafio no que sobrar */
+  var y2=m+fz(30),xr=fim;c.textAlign='right';
+  if(premio&&f.premio>0){fonte(c,800,fz(28),true);c.fillStyle='#FFD100';c.fillText(rs(f.premio),xr,y2);xr-=c.measureText(rs(f.premio)).width+fz(14)}
+  fonte(c,800,fz(28),true);c.fillStyle='#2FD08E';var tp=pc(f.at,1)+'%';c.fillText(tp,xr,y2);xr-=c.measureText(tp).width+fz(12);
+  c.textAlign='left';fonte(c,600,fz(21));c.fillStyle='#c9d6f2';c.fillText(caber(c,x.lojaNome+' · desafio '+pc(f.d.pct,1)+'%',xr-xn),xn,y2);
+  y+=h+gap});
+ fonte(c,600,22);c.fillStyle='rgba(255,255,255,.75)';c.fillText(caber(c,'Parabéns! '+(QUANDO?'Números de '+QUANDO+' · ':'')+'Colorindo Vidas e Realizando Sonhos',W-144),72,H-110)}
+function montarGan(){var q=GAN.q,G=ganhadores(q),pr=$('cbPremio').checked,tot=Math.ceil(G.length/8);GAN.cvs=[];
+ document.querySelectorAll('[data-gan]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.gan===q)});
+ $('ganInfo').textContent=G.length?G.length+(G.length===1?' ganhador':' ganhadores')+' · '+tot+(tot===1?' card':' cards')+(UR>0?' · mês ainda aberto: a lista pode mudar até o fechamento':''):'Ninguém deste cargo bateu o desafio ainda.';
+ for(var p=1;p<=tot;p++){var cv=document.createElement('canvas');cv.width=W;cv.height=H;desenharGan(cv.getContext('2d'),G.slice((p-1)*8,p*8),q,p,tot,pr);GAN.cvs.push(cv)}
+ $('ganImgs').innerHTML='';GAN.cvs.forEach(function(cv,i){var im=document.createElement('img');im.src=cv.toDataURL('image/png');im.alt='Card dos ganhadores '+(i+1);$('ganImgs').appendChild(im)});
+ $('ganBaixar').disabled=$('ganImprimir').disabled=!G.length}
+function abrirGan(){$('ganSup').hidden=!!ESCOPO;if(ESCOPO&&GAN.q==='sup')GAN.q='vend';
+ var go=function(){montarGan();var dg=$('dlgG');if(dg.showModal&&!dg.open)dg.showModal();else dg.setAttribute('open','')};
+ try{Promise.all([document.fonts.load('800 70px "Bricolage Grotesque"'),document.fonts.load('600 28px "Public Sans"'),document.fonts.load('800 24px "Public Sans"')]).then(go,go)}catch(e){go()}}
+function nomeGan(i){return 'sprint_final_ganhadores_'+{vend:'vendedores',ger:'gerentes',sup:'supervisores'}[GAN.q]+'_'+MESK+(GAN.cvs.length>1?'_'+(i+1):'')+'.png'}
+function baixarGan(){var fs=[],n=GAN.cvs.length,k=0;GAN.cvs.forEach(function(cv,i){cv.toBlob(function(bl){fs[i]={bl:bl,nm:nomeGan(i)};if(++k<n)return;
+  var files=[];try{files=fs.map(function(o){return new File([o.bl],o.nm,{type:'image/png'})})}catch(e){}
+  var baixa=function(){fs.forEach(function(o,j){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(o.bl);a.download=o.nm;document.body.appendChild(a);a.click();a.remove()},j*400)})};
+  if(files.length&&navigator.canShare&&navigator.canShare({files:files})){navigator.share({files:files,title:'Ganhadores do Sprint Final'}).catch(baixa);return}baixa()},'image/png')})}
+function imprimirGan(){if(!GAN.cvs.length)return;var f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+ var d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><title>Ganhadores do Sprint Final</title><style>@page{size:A4 portrait;margin:8mm}html,body{margin:0}div{page-break-after:always;break-after:page;height:calc(297mm - 16mm);display:flex;align-items:center;justify-content:center}div:last-child{page-break-after:auto;break-after:auto}img{max-width:100%;max-height:100%}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>'+
+  GAN.cvs.map(function(cv){return '<div><img src="'+cv.toDataURL('image/png')+'"></div>'}).join('')+'</body></html>');d.close();
+ var imgs=d.images,falta=imgs.length,vai=function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){aviso('Não consegui abrir a impressão. Use "Salvar imagens".')}setTimeout(function(){f.remove()},60000)};
+ if(!falta)return vai();Array.prototype.forEach.call(imgs,function(im){if(im.complete){if(--falta===0)vai()}else im.onload=im.onerror=function(){if(--falta===0)vai()}})}
+document.addEventListener('change',function(ev){if(ev.target.id==='cbPremio')montarGan()});
+
 /* ===== eventos ===== */
 function render(){lista();ficha()}
 document.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
@@ -412,6 +485,11 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('button')
  if(t.id==='bLimpar'){salvar(false,true);return}
  if(t.id==='btnPlan'){exportar();return}
  if(t.id==='bCard'){abrirCard();return}
+ if(t.id==='btnGan'){abrirGan();return}
+ if(t.dataset.gan){GAN.q=t.dataset.gan;montarGan();return}
+ if(t.id==='ganFechar'){var dg2=$('dlgG');if(dg2.close)dg2.close();else dg2.removeAttribute('open');return}
+ if(t.id==='ganBaixar'){baixarGan();return}
+ if(t.id==='ganImprimir'){imprimirGan();return}
  if(t.id==='dlgFechar'){var dg=$('dlg');if(dg.close)dg.close();else dg.removeAttribute('open');return}
  if(t.id==='dlgSalvar'){baixarCard();return}
 });
@@ -424,7 +502,7 @@ function filtros(){var regs=[];LOJAS.forEach(function(l){if(l.reg&&regs.indexOf(
 function iniciar(dados,conf,pode,nome,gers){
  montar(dados,gers);PODE=!!pode;NOME_EU=nome||'';CFGM=conf||{};
  if(!LOJAS.length){aviso('Os números deste mês ainda não estão no Painel de Metas.');return}
- $('app').hidden=false;$('btnPlan').disabled=false;
+ $('app').hidden=false;$('btnPlan').disabled=false;$('btnGan').disabled=false;
  if(ESCOPO){$('tb_sup').hidden=true;if(ST.tab==='sup')ST.tab='vend'}
  $('sub').textContent=[ESCOPO?(LOJAS[0]&&LOJAS.every(function(l){return l.reg===LOJAS[0].reg})?'Região '+regCurta(LOJAS[0].reg):'Só a '+ESCOPO_TX)+' ('+LOJAS.length+(LOJAS.length===1?' loja':' lojas')+')':'',MESTX,QUANDO?'números de '+QUANDO:'',UR?'faltam '+pc(UR)+' dias úteis':'mês fechado'].filter(Boolean).join(' · ');
  $('rodape').innerHTML='<b>Como é a conta do potencial.</b> <b>Histórico</b>: a média mensal dos últimos 90 dias menos o que a pessoa projeta para este mês (só quando a média é maior). '+
