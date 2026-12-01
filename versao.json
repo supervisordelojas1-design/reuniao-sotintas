@@ -2,6 +2,21 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v302",
+      "data": "01/12/2026",
+      "hora": "09:00",
+      "itens": [
+        {
+          "painel": "Sprint Final",
+          "o_que": "Fechamento: a lista e a ficha mostram o faturamento, o % de atingimento real da meta e um selo em quem bateu o desafio (ou a meta). A planilha exportada traz faturamento, atingimento, faixa, quem bateu a meta e o desafio, bônus de meta no realizado, prêmio a pagar e o total, com quem bateu no topo.",
+          "para": [
+            "coord",
+            "sup"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v301",
       "data": "30/11/2026",
       "hora": "16:15",

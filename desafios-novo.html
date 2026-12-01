@@ -45,6 +45,8 @@ html.embutido #btnTema{display:none}
 .bar3{display:flex;height:5px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:4px}
 .bar3 i{display:block;height:100%}
 .ok{color:var(--ok)}
+.selo{display:inline-block;font-weight:800;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ok);color:#06231a;margin-left:4px;vertical-align:1px}
+.selo.meta{background:var(--navy);color:#fff}
 .fh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .fh .nome{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.1}
 .nav{display:flex;gap:6px}
@@ -219,6 +221,12 @@ function base(){return ST.tab==='vend'?VEND:ST.tab==='ger'?LOJAS:SUPS}
 function desafioDe(x,q){q=q||ST.tab;var A=(CFGM.alvo&&CFGM.alvo[q])||{},I=(CFGM.ind&&CFGM.ind[q])||{},a=+A[x.chv]||0;if(!a)return null;var pr=I[x.chv]&&I[x.chv][a];return {pct:a,premio:pr==null?null:+pr}}
 function conta(x,pct,premio){var pj=x.meta?x.proj/x.meta*100:0,alvo=x.meta*pct/100,bn=bonusEm(x,Math.max(pct,0)),falta=Math.max(0,alvo-x.fat);
  return {pj:pj,alvo:alvo,bonus:bn,ganha:bn+(+premio||0),mais:Math.max(0,alvo-x.proj),falta:falta,dia:UR?falta/UR:falta,ritmo:UD?x.fat/UD:0}}
+/* 01/12/2026: fechamento — atingimento real (faturado ÷ meta), quem bateu e bônus no realizado */
+function atingido(x){return x.meta?x.fat/x.meta*100:0}
+function bonusReal(x){var at=atingido(x);if(x.tipo!=='sup')return bonusEm(x,at);var f=fxB(at),b=f<0?0:BM.sreg[f];
+ x.ls.forEach(function(l){var g=fxB(l.meta?l.fat/l.meta*100:0);b+=g<0?0:BM.sfat[g]});return b}
+function fech(x,q){var d=desafioDe(x,q),at=atingido(x),bd=!!(d&&at>=d.pct),bm=at>=100,bn=bonusReal(x),pr=bd&&d.premio!=null?+d.premio:0;
+ return {d:d,at:at,bateuDes:bd,bateuMeta:bm,bonus:bn,premio:pr,total:bn+pr,faixa:fxB(at)<0?'abaixo de 95%':FXB[fxB(at)]+'%',falta:d?Math.max(0,x.meta*d.pct/100-x.fat):0}}
 function sugestao(x){var pj=x.meta?x.proj/x.meta*100:0;if(x.pot.total>0)return Math.max(1,Math.min(300,Math.ceil(x.pot.pct)));for(var i=0;i<3;i++)if(pj<FXB[i])return FXB[i];return Math.ceil(pj)+5}
 
 /* ===== lista ===== */
@@ -234,7 +242,7 @@ function lista(){
  var mx=L[0].pot.total||1;
  $('lista').innerHTML=L.map(function(x,i){var p=x.pot,d=desafioDe(x),w=function(v){return Math.max(0,v/mx*100)};
   return '<button type="button" class="row" data-sel="'+esc(x.chv)+'" aria-current="'+(x.chv===ST.sel)+'"><span class="p">'+(i+1)+'º</span>'+
-   '<span><b>'+esc(x.nome)+'</b><small>'+esc(x.tipo==='sup'?x.lojaNome:x.lojaNome+' · '+x.cod)+' · projeta '+pc(x.meta?x.proj/x.meta*100:0,0)+'%'+(d?' · <span class="ok">desafio '+pc(d.pct,1)+'%</span>':'')+'</small>'+
+   '<span><b>'+esc(x.nome)+(d&&atingido(x)>=d.pct?'<span class="selo" title="Bateu o desafio">✓ bateu</span>':atingido(x)>=100?'<span class="selo meta" title="Bateu 100% da meta">✓ meta</span>':'')+'</b><small>'+esc(x.tipo==='sup'?x.lojaNome:x.lojaNome+' · '+x.cod)+' · realizado '+pc(atingido(x),0)+'% · projeta '+pc(x.meta?x.proj/x.meta*100:0,0)+'%'+(d?' · <span class="ok">desafio '+pc(d.pct,1)+'%</span>':'')+'</small>'+
    '<span class="bar3" aria-hidden="true"><i style="width:'+w(p.hist)+'%;background:var(--c-h)"></i><i style="width:'+w(p.cart)+'%;background:var(--c-c)"></i><i style="width:'+w(p.orc)+'%;background:var(--c-o)"></i></span></span>'+
    '<span class="v">'+(p.total>0?'+'+rsK(p.total):'—')+'<small>potencial</small></span></button>'}).join('');
 }
@@ -265,6 +273,9 @@ function ficha(){
      (x.orc.length?x.orc.length+' em aberto somando '+rs(p.orcTot)+' · conta 1/3 dos de até 15 dias ('+rs(p.orcQ)+') e 1/5 dos mais antigos ('+rs(p.orcF)+')':'nenhum orçamento em aberto')+'</div>'+
      li(x.orc,function(o){return '<li><span>'+(o.grande?'⚠ ':'')+esc(o.cli)+' · '+o.dias+(o.dias===1?' dia':' dias')+'</span><span>'+rs(o.v)+'</span></li>'})+(p.nGrande?'<div class="d" style="color:var(--warn)">⚠ '+p.nGrande+(p.nGrande===1?' orçamento passa':' orçamentos passam')+' de '+pc(ORC_GRANDE*100,0)+'% da meta da loja: confira se é real antes de contar com ele.</div>':'')+'</div>'+
   '</div>'+
+  (function(){var f=fech(x,ST.tab);return '<div class="g3" style="margin-top:8px"><div class="m"><div class="l">Faturamento até agora</div><div class="n">'+rs(x.fat)+'</div><div class="d">meta '+rs(x.meta)+'</div></div>'+
+   '<div class="m"><div class="l">Atingimento real</div><div class="n">'+pc(f.at)+'%</div><div class="d">faixa: '+f.faixa+(f.bateuMeta?' · <span class="ok">✓ bateu a meta</span>':'')+'</div></div>'+
+   '<div class="m'+(f.bateuDes?' dest':'')+'"><div class="l">Desafio</div><div class="n">'+(f.d?(f.bateuDes?'<span class="ok">✓ Bateu</span>':'Ainda não'):'—')+'</div><div class="d">'+(f.d?(f.bateuDes?'bônus de meta '+rs(f.bonus)+' + prêmio '+rs(f.premio)+' = <b>'+rs(f.total)+'</b>':'faltam '+rs(f.falta)+' para '+pc(f.d.pct,1)+'%'):'sem desafio lançado')+'</div></div></div>'})()+
   '<h3>3 · Desafio</h3>'+
   (PODE?'<div class="lanc"><label class="cp">Chegar em (% da meta)<input id="dPct" type="number" inputmode="decimal" min="1" max="300" step="1" value="'+(d?d.pct:'')+'" placeholder="'+sg+'"></label>'+
     '<label class="cp">Prêmio do desafio (R$)<input id="dPre" type="number" inputmode="decimal" min="0" step="50" value="'+(d&&d.premio!=null?d.premio:'')+'" placeholder="0"></label>'+
@@ -308,16 +319,20 @@ function salvar(prox,limpar){var x=atual();if(!x||!PODE)return;var v=lidos(),st=
 /* ===== planilha ===== */
 var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 function carregarXLSX(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,erro){var s=document.createElement('script');s.src=XLSX_URL;s.onload=function(){window.XLSX?ok():erro(new Error('biblioteca não carregou'))};s.onerror=function(){erro(new Error('sem conexão para montar a planilha'))};document.head.appendChild(s)})}
-var COLS=[['Posição','n',9],['Nome','t',28],['Loja','t',20],['Supervisor','t',16],['Meta do mês','r',14],['Realizado','r',14],['Projetado (R$)','r',15],['Projetado (%)','p',12],['Ganha no projetado (bônus de meta)','r',17],
+var COLS=[['Posição','n',9],['Nome','t',28],['Loja','t',20],['Supervisor','t',16],['Meta do mês','r',14],['FATURAMENTO (realizado)','r',16],['ATINGIMENTO DA META (%)','p',13],['Projetado (R$)','r',15],['Projetado (%)','p',12],['Ganha no projetado (bônus de meta)','r',17],
+ ['Faixa atingida','t',13],['Bateu a meta (100%)?','t',12],['Bateu o desafio?','t',13],['Bônus de meta no realizado','r',16],['Prêmio do desafio a pagar','r',15],['TOTAL DE BÔNUS (realizado)','r',16],
  ['Média de 90 dias (por mês)','r',16],['Potencial: histórico','r',15],['Clientes parados','n',10],['Carteira parada (R$ por mês)','r',16],['Potencial: carteira (30%)','r',15],
  ['Orçamentos em aberto','n',11],['Orçamentos em aberto (R$)','r',16],['Potencial: orçamentos','r',15],['Soma das três fontes','r',15],['Teto do mês (+50% no ritmo)','r',16],['POTENCIAL NO MÊS','r',16],['Fecharia em (R$)','r',15],['Fecharia em (%)','p',12],
  ['Desafio (% da meta)','p',12],['Prêmio do desafio','r',14],['Ganha se bater (bônus de meta + prêmio)','r',18],['Venda a mais se bater','r',15],['Precisa vender por dia','r',15]];
-function aba(q,arr){var L=arr.slice().sort(function(a,b){return b.pot.total-a.pot.total||b.proj-a.proj}),cab=COLS.map(function(c){return c[0]});cab[1]=QN[q][0].replace(/^./,function(c){return c.toUpperCase()});if(q==='sup'){cab[2]='Lojas';cab[3]='Região'}
- var rows=L.map(function(x,i){var p=x.pot,pj=x.meta?x.proj/x.meta*100:0,d=desafioDe(x,q),c=d?conta(x,d.pct,d.premio):null;
-  return [i+1,x.semNome?'(gerente não cadastrado)':x.nome,x.tipo==='sup'?x.lojaNome:x.lojaNome+' '+x.cod,regCurta(x.reg),x.meta,x.fat,x.proj,pj,bonusEm(x,pj),
+function aba(q,arr){var L=arr.slice().sort(function(a,b){var fa=fech(a,q),fb=fech(b,q);return (fb.bateuDes-fa.bateuDes)||(fb.at-fa.at)}),cab=COLS.map(function(c){return c[0]});cab[1]=QN[q][0].replace(/^./,function(c){return c.toUpperCase()});if(q==='sup'){cab[2]='Lojas';cab[3]='Região'}
+ var rows=L.map(function(x,i){var p=x.pot,pj=x.meta?x.proj/x.meta*100:0,d=desafioDe(x,q),c=d?conta(x,d.pct,d.premio):null,f=fech(x,q);
+  return [i+1,x.semNome?'(gerente não cadastrado)':x.nome,x.tipo==='sup'?x.lojaNome:x.lojaNome+' '+x.cod,regCurta(x.reg),x.meta,x.fat,f.at,x.proj,pj,bonusEm(x,pj),
+   f.faixa,f.bateuMeta?'SIM':'não',f.d?(f.bateuDes?'✅ BATEU':'não'):'sem desafio',f.bonus,f.premio,f.total,
    x.tipo==='sup'?x.med90:(x.med90||''),p.hist,p.nPar,p.cartBase,p.cart,x.orc.length,p.orcTot,p.orc,p.bruto,p.teto,p.total,p.fecha,p.pct,
    d?d.pct:'',d?(d.premio!=null?d.premio:'a definir'):'',c?c.ganha:'',c?c.mais:'',c?c.dia:'']});
- var topo=[[QN[q][1]+' · potencial de entregar mais · '+MESTX],[(QUANDO?'Números de '+QUANDO+' · ':'')+pc(UD)+' de '+pc(UT)+' dias úteis trabalhados, faltam '+pc(UR)+' · ordem: maior potencial primeiro'],
+ var FF=L.map(function(x){return fech(x,q)}),nD=FF.filter(function(f){return f.bateuDes}).length,nM=FF.filter(function(f){return f.bateuMeta}).length,tB=FF.reduce(function(s,f){return s+f.total},0),tP=FF.reduce(function(s,f){return s+f.premio},0);
+ var topo=[[QN[q][1]+' · Sprint Final · fechamento · '+MESTX],[(QUANDO?'Números de '+QUANDO+' · ':'')+pc(UD)+' de '+pc(UT)+' dias úteis trabalhados, faltam '+pc(UR)+' · ordem: quem bateu o desafio primeiro, depois maior atingimento'],
+  ['Bateram o desafio: '+nD+' de '+L.length+' · bateram a meta (100%): '+nM+' · prêmios de desafio: '+rs(tP)+' · total de bônus no realizado (meta + prêmio): '+rs(tB)+(UR>0?' · ATENÇÃO: mês ainda aberto, valores parciais':'')],
   ['Potencial = histórico (média de 90 dias − projetado) + carteira (30% dos clientes recorrentes parados) + orçamentos (1/3 dos de até 15 dias + 1/5 dos mais antigos), limitado ao teto do mês (até +50% sobre o ritmo de hoje nos dias úteis que faltam). É estimativa.'],[]];
  var ws=XLSX.utils.aoa_to_sheet(topo.concat([cab],rows)),h0=topo.length;
  for(var i=0;i<rows.length;i++)for(var j=0;j<COLS.length;j++){var cel=ws[XLSX.utils.encode_cell({r:h0+1+i,c:j})];if(!cel||cel.t!=='n')continue;var t=COLS[j][1];cel.z=t==='r'?'"R$" #,##0':t==='p'?'0.0"%"':'0'}
