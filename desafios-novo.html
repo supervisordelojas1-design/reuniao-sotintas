@@ -119,7 +119,7 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
  <div id="ganInfo" class="nota"></div>
  <div id="ganImgs" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto"></div>
  <div class="acoes" style="justify-content:flex-end"><button class="btn" id="ganFechar" type="button">Fechar</button><button class="btn" id="ganBaixar" type="button">Salvar imagens</button><button class="btn ouro" id="ganImprimir" type="button">🖨 Imprimir</button></div>
- <div class="nota">Ganhador = quem tem desafio lançado e já chegou ao % do desafio no faturamento. Se ninguém do cargo bateu o desafio, entram os que bateram 100% da meta. Um card a cada 8 ganhadores, um por folha na impressão.</div>
+ <div class="nota">Ganhador = quem tem desafio lançado e já chegou ao % do desafio no faturamento. Quem só bateu a meta não entra no card (fica em azul na planilha). Um card a cada 8 ganhadores, um por folha na impressão.</div>
 </div></dialog>
 <script src="st-dados.js?v=93"></script>
 <script>
@@ -429,10 +429,9 @@ document.addEventListener('change',function(ev){if(ev.target.id==='cbOnde'&&CARD
 
 /* ===== cards dos ganhadores (01/12/2026): por cargo, para divulgar e imprimir ===== */
 var GAN={q:'vend',cvs:[]};
-function ganhadores(q){var arr=q==='vend'?VEND:q==='ger'?LOJAS:SUPS,todos=arr.map(function(x){return {x:x,f:fech(x,q)}}),ord=function(a,b){return b.f.at-a.f.at};
- var G=todos.filter(function(o){return o.f.bateuDes}).sort(ord);GAN.modo='des';
- if(!G.length){G=todos.filter(function(o){return o.f.bateuMeta}).sort(ord);GAN.modo='meta'}   /* ninguém bateu o desafio: quem bateu 100% da meta */
- return G}
+/* 01/12/2026 (Bruno): no card entra SÓ quem tem desafio lançado e atingiu o % do desafio. Sem reserva pela meta. */
+function ganhadores(q){var arr=q==='vend'?VEND:q==='ger'?LOJAS:SUPS;GAN.modo='des';
+ return arr.map(function(x){return {x:x,f:fech(x,q)}}).filter(function(o){return o.f.d&&o.f.bateuDes}).sort(function(a,b){return b.f.at-a.f.at})}
 function desenharGan(c,lista,q,pag,tot,premio){
  fundoCard(c);var mes=MESTX.split(' ')[0],tit={vend:'VENDEDORES',ger:'GERENTES',sup:'SUPERVISORES'}[q];
  fonte(c,800,26);c.fillStyle='#FFD100';c.fillText(('Sprint Final de '+mes+' · Só Tintas').toUpperCase(),72,92);
@@ -457,7 +456,8 @@ function desenharGan(c,lista,q,pag,tot,premio){
  fonte(c,600,22);c.fillStyle='rgba(255,255,255,.75)';c.fillText(caber(c,'Parabéns! '+(QUANDO?'Números de '+QUANDO+' · ':'')+'Colorindo Vidas e Realizando Sonhos',W-144),72,H-110)}
 function montarGan(){var q=GAN.q,G=ganhadores(q),pr=$('cbPremio').checked,tot=Math.ceil(G.length/8);GAN.cvs=[];
  document.querySelectorAll('[data-gan]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.gan===q)});
- $('ganInfo').textContent=G.length?(GAN.modo==='meta'?'Ninguém deste cargo bateu o desafio em '+MESTX+'. Os cards mostram quem bateu 100% da meta: ':'')+G.length+(G.length===1?' ganhador':' ganhadores')+' · '+tot+(tot===1?' card':' cards')+(UR>0?' · mês ainda aberto: a lista pode mudar até o fechamento':''):'Ninguém deste cargo bateu o desafio nem 100% da meta em '+MESTX+'. Se os desafios foram de outro mês, escolha o mês no seletor do topo.';
+ var nL=(q==='vend'?VEND:q==='ger'?LOJAS:SUPS).filter(function(x){return desafioDe(x,q)}).length;
+ $('ganInfo').textContent=G.length?G.length+' de '+nL+' com desafio lançado '+(G.length===1?'atingiu':'atingiram')+' o desafio · '+tot+(tot===1?' card':' cards')+(UR>0?' · mês ainda aberto: a lista pode mudar até o fechamento':''):(nL?'Ninguém deste cargo atingiu o desafio lançado em '+MESTX+' ('+nL+' com desafio). Não há card para imprimir.':'Nenhum desafio lançado para este cargo em '+MESTX+'. Se os desafios foram de outro mês, escolha o mês no seletor do topo.');
  for(var p=1;p<=tot;p++){var cv=document.createElement('canvas');cv.width=W;cv.height=H;desenharGan(cv.getContext('2d'),G.slice((p-1)*8,p*8),q,p,tot,pr);GAN.cvs.push(cv)}
  $('ganImgs').innerHTML='';GAN.cvs.forEach(function(cv,i){var im=document.createElement('img');im.src=cv.toDataURL('image/png');im.alt='Card dos ganhadores '+(i+1);$('ganImgs').appendChild(im)});
  $('ganBaixar').disabled=$('ganImprimir').disabled=!G.length}
