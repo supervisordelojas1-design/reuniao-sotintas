@@ -2,6 +2,21 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v304",
+      "data": "01/12/2026",
+      "hora": "10:15",
+      "itens": [
+        {
+          "painel": "Sprint Final",
+          "o_que": "Seletor de mês no topo: dá para abrir o mês anterior (com os desafios dele) depois que o painel vira para o mês novo. Nos Cards dos ganhadores, se ninguém do cargo bateu o desafio, entram os que bateram 100% da meta.",
+          "para": [
+            "coord",
+            "sup"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v303",
       "data": "01/12/2026",
       "hora": "10:00",

@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
   <div><div class="eyebrow">Só Tintas · Quem pode entregar mais no fim do mês</div>
    <h1>Sprint Final</h1>
    <div class="sub" id="sub">Histórico, carteira e orçamentos em aberto de cada um</div></div>
-  <div class="acoes"><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn ouro" id="btnGan" type="button" disabled>🏆 Cards dos ganhadores</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
+  <div class="acoes"><select id="fMes" aria-label="Mês" hidden style="font:inherit;font-weight:700;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)"></select><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn ouro" id="btnGan" type="button" disabled>🏆 Cards dos ganhadores</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
  </header>
  <div class="aviso" id="aviso" hidden></div>
  <div id="app" hidden>
@@ -119,7 +119,7 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
  <div id="ganInfo" class="nota"></div>
  <div id="ganImgs" style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto"></div>
  <div class="acoes" style="justify-content:flex-end"><button class="btn" id="ganFechar" type="button">Fechar</button><button class="btn" id="ganBaixar" type="button">Salvar imagens</button><button class="btn ouro" id="ganImprimir" type="button">🖨 Imprimir</button></div>
- <div class="nota">Ganhador = quem tem desafio lançado e já chegou ao % do desafio no faturamento. Um card a cada 8 ganhadores, um por folha na impressão.</div>
+ <div class="nota">Ganhador = quem tem desafio lançado e já chegou ao % do desafio no faturamento. Se ninguém do cargo bateu o desafio, entram os que bateram 100% da meta. Um card a cada 8 ganhadores, um por folha na impressão.</div>
 </div></dialog>
 <script src="st-dados.js?v=93"></script>
 <script>
@@ -429,14 +429,17 @@ document.addEventListener('change',function(ev){if(ev.target.id==='cbOnde'&&CARD
 
 /* ===== cards dos ganhadores (01/12/2026): por cargo, para divulgar e imprimir ===== */
 var GAN={q:'vend',cvs:[]};
-function ganhadores(q){var arr=q==='vend'?VEND:q==='ger'?LOJAS:SUPS;
- return arr.map(function(x){return {x:x,f:fech(x,q)}}).filter(function(o){return o.f.bateuDes}).sort(function(a,b){return b.f.at-a.f.at})}
+function ganhadores(q){var arr=q==='vend'?VEND:q==='ger'?LOJAS:SUPS,todos=arr.map(function(x){return {x:x,f:fech(x,q)}}),ord=function(a,b){return b.f.at-a.f.at};
+ var G=todos.filter(function(o){return o.f.bateuDes}).sort(ord);GAN.modo='des';
+ if(!G.length){G=todos.filter(function(o){return o.f.bateuMeta}).sort(ord);GAN.modo='meta'}   /* ninguém bateu o desafio: quem bateu 100% da meta */
+ return G}
 function desenharGan(c,lista,q,pag,tot,premio){
  fundoCard(c);var mes=MESTX.split(' ')[0],tit={vend:'VENDEDORES',ger:'GERENTES',sup:'SUPERVISORES'}[q];
  fonte(c,800,26);c.fillStyle='#FFD100';c.fillText(('Sprint Final de '+mes+' · Só Tintas').toUpperCase(),72,92);
  fonte(c,800,84,true);c.fillStyle='#fff';c.fillText('🏆 Ganhadores',72,190);
  fonte(c,800,40,true);c.fillStyle='#FFD100';c.fillText(tit+(tot>1?' · '+pag+'/'+tot:''),72,248);
- fonte(c,600,26);c.fillStyle='#c9d6f2';c.fillText('Bateram o desafio do Sprint Final',72,292);c.textAlign='right';fonte(c,700,22);c.fillStyle='#9fb6e6';c.fillText(premio?'% DA META · PRÊMIO':'% DA META',W-104,292);c.textAlign='left';
+ var md=GAN.modo==='meta';if(md)premio=false;
+ fonte(c,600,26);c.fillStyle='#c9d6f2';c.fillText(md?'Bateram 100% da meta do mês':'Bateram o desafio do Sprint Final',72,292);c.textAlign='right';fonte(c,700,22);c.fillStyle='#9fb6e6';c.fillText(premio?'% DA META · PRÊMIO':'% DA META',W-104,292);c.textAlign='left';
  /* as linhas crescem para ocupar a folha quando há poucos ganhadores */
  var nL=Math.max(1,lista.length),gap=18,area=H-150-330,h=Math.min(150,(area-gap*(nL-1))/nL),k=h/96,y=330+(area-(h*nL+gap*(nL-1)))/2,
   fz=function(v){return Math.round(v*Math.min(k,1.45))};
@@ -449,12 +452,12 @@ function desenharGan(c,lista,q,pag,tot,premio){
   var y2=m+fz(30),xr=fim;c.textAlign='right';
   if(premio&&f.premio>0){fonte(c,800,fz(28),true);c.fillStyle='#FFD100';c.fillText(rs(f.premio),xr,y2);xr-=c.measureText(rs(f.premio)).width+fz(14)}
   fonte(c,800,fz(28),true);c.fillStyle='#2FD08E';var tp=pc(f.at,1)+'%';c.fillText(tp,xr,y2);xr-=c.measureText(tp).width+fz(12);
-  c.textAlign='left';fonte(c,600,fz(21));c.fillStyle='#c9d6f2';c.fillText(caber(c,x.lojaNome+' · desafio '+pc(f.d.pct,1)+'%',xr-xn),xn,y2);
+  c.textAlign='left';fonte(c,600,fz(21));c.fillStyle='#c9d6f2';c.fillText(caber(c,x.lojaNome+(f.d?' · desafio '+pc(f.d.pct,1)+'%':''),xr-xn),xn,y2);
   y+=h+gap});
  fonte(c,600,22);c.fillStyle='rgba(255,255,255,.75)';c.fillText(caber(c,'Parabéns! '+(QUANDO?'Números de '+QUANDO+' · ':'')+'Colorindo Vidas e Realizando Sonhos',W-144),72,H-110)}
 function montarGan(){var q=GAN.q,G=ganhadores(q),pr=$('cbPremio').checked,tot=Math.ceil(G.length/8);GAN.cvs=[];
  document.querySelectorAll('[data-gan]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.gan===q)});
- $('ganInfo').textContent=G.length?G.length+(G.length===1?' ganhador':' ganhadores')+' · '+tot+(tot===1?' card':' cards')+(UR>0?' · mês ainda aberto: a lista pode mudar até o fechamento':''):'Ninguém deste cargo bateu o desafio ainda.';
+ $('ganInfo').textContent=G.length?(GAN.modo==='meta'?'Ninguém deste cargo bateu o desafio em '+MESTX+'. Os cards mostram quem bateu 100% da meta: ':'')+G.length+(G.length===1?' ganhador':' ganhadores')+' · '+tot+(tot===1?' card':' cards')+(UR>0?' · mês ainda aberto: a lista pode mudar até o fechamento':''):'Ninguém deste cargo bateu o desafio nem 100% da meta em '+MESTX+'. Se os desafios foram de outro mês, escolha o mês no seletor do topo.';
  for(var p=1;p<=tot;p++){var cv=document.createElement('canvas');cv.width=W;cv.height=H;desenharGan(cv.getContext('2d'),G.slice((p-1)*8,p*8),q,p,tot,pr);GAN.cvs.push(cv)}
  $('ganImgs').innerHTML='';GAN.cvs.forEach(function(cv,i){var im=document.createElement('img');im.src=cv.toDataURL('image/png');im.alt='Card dos ganhadores '+(i+1);$('ganImgs').appendChild(im)});
  $('ganBaixar').disabled=$('ganImprimir').disabled=!G.length}
@@ -486,6 +489,7 @@ document.addEventListener('click',function(ev){var t=ev.target.closest('button')
  if(t.id==='btnPlan'){exportar();return}
  if(t.id==='bCard'){abrirCard();return}
  if(t.id==='btnGan'){abrirGan();return}
+ if(t.dataset.mes){irMes(t.dataset.mes);return}
  if(t.dataset.gan){GAN.q=t.dataset.gan;montarGan();return}
  if(t.id==='ganFechar'){var dg2=$('dlgG');if(dg2.close)dg2.close();else dg2.removeAttribute('open');return}
  if(t.id==='ganBaixar'){baixarGan();return}
@@ -499,6 +503,17 @@ function filtros(){var regs=[];LOJAS.forEach(function(l){if(l.reg&&regs.indexOf(
  $('fReg').innerHTML='<option value="">Todas as regiões</option>'+regs.map(function(r){return '<option value="'+esc(r)+'">'+esc(regCurta(r))+'</option>'}).join('');
  $('fReg').hidden=ST.tab==='sup'||regs.length<2}
 
+/* 01/12/2026: seletor de mês. No dia 1º o Painel vira para o mês novo e os desafios ficam no mês anterior: o seletor deixa abrir o mês passado. */
+function mesNomeBr(k){var m=+String(k).slice(5,7);return (MESES[m-1]||k)+' '+String(k).slice(0,4)}
+function irMes(k){var u=new URL(location.href);if(k)u.searchParams.set('mes',k);else u.searchParams.delete('mes');location.href=u.toString()}
+function montarMes(meses,T,mk,mq){var s=$('fMes');if(!s)return;var ks={};
+ (meses||[]).forEach(function(m){if(m&&m.k)ks[m.k]=m.f?'fechado':'parcial'});Object.keys(T||{}).forEach(function(k){if(/^\d{4}-\d{2}$/.test(k)&&!ks[k])ks[k]=''});
+ var lista=Object.keys(ks).filter(function(k){return k!==mk||mq}).sort().reverse();if(!lista.length){s.hidden=true;return}
+ s.innerHTML='<option value="">'+(mq?'Mês em andamento':esc(mesNomeBr(mk))+' (atual)')+'</option>'+lista.map(function(k){return '<option value="'+k+'"'+(k===mq?' selected':'')+'>'+esc(mesNomeBr(k))+(ks[k]?' · '+ks[k]:'')+(T&&T[k]?' · com desafios':'')+'</option>'}).join('');
+ s.hidden=false;s.onchange=function(){irMes(s.value)};
+ /* desafios lançados no mês anterior e nenhum neste: avisa */
+ var tem=function(k){var a=T&&T[k]&&T[k].alvo;return !!a&&Object.keys(a).some(function(q){return Object.keys(a[q]||{}).length})};
+ if(!mq&&!tem(mk)){var ant=lista.filter(tem)[0];if(ant)aviso('Os números já são de '+esc(mesNomeBr(mk))+' e ainda não há desafio lançado neste mês. Os desafios de '+esc(mesNomeBr(ant))+' estão no seletor de mês, no topo: <button type="button" class="btn" data-mes="'+ant+'">Abrir '+esc(mesNomeBr(ant))+'</button>')}}
 function iniciar(dados,conf,pode,nome,gers){
  montar(dados,gers);PODE=!!pode;NOME_EU=nome||'';CFGM=conf||{};
  if(!LOJAS.length){aviso('Os números deste mês ainda não estão no Painel de Metas.');return}
@@ -539,7 +554,8 @@ else {
  if(!liberado){aviso('Este painel é da coordenação e dos supervisores.')}
  else{aviso('Carregando os números do mês…');
   STDados.cracha().then(function(tk){
-   var post=function(tipo){return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:tipo,u:'cracha',p:tk})}).then(function(r){return r.json()})};
+   var MESQ=(new URLSearchParams(location.search).get('mes')||'').trim();   /* 01/12/2026: mês escolhido no seletor (histórico do Painel) */
+   var post=function(tipo){var b={tipo:tipo,u:'cracha',p:tk};if(tipo==='dados'&&MESQ)b.mes=MESQ;return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})};
    var pC=STDados.chamar('conteudoLer').then(function(j){return j&&j.ok&&j.cont?contDe(j.cont[TAB]):{}}).catch(function(){return {}});
    var pG=post('rally').then(function(j){var g={};if(j&&j.ok&&j.lojas)j.lojas.forEach(function(x){var n=nomeV(String(x[6]||''));if(n)g[cod3(x[0])]=n});return g}).catch(function(){return {}});
    var pN=STDados.chamar('niveis').then(function(j){NIV=j&&j.ok&&j.data||null}).catch(function(){});
@@ -551,7 +567,8 @@ else {
     if(pf!=='coord'&&pf!=='anl'){var lj=((c&&c.lojas)||[]).map(function(x){return cod3(String(x).split(' - ')[0])}).filter(function(x){return x!=='000'});
      if(!lj.length){aviso('Não achei as lojas da sua área no seu login. Saia e entre de novo no app; se continuar, fale com a coordenação.');return}
      ESCOPO=lj;ESCOPO_TX=pf==='sup'?'sua área':'sua loja'}
-    iniciar(r.dados,T[mk]?JSON.parse(JSON.stringify(T[mk])):null,pf==='coord'&&!vis,(s&&s.nome)||(c&&c.nome)||'',GM)})
+    iniciar(r.dados,T[mk]?JSON.parse(JSON.stringify(T[mk])):null,pf==='coord'&&!vis,(s&&s.nome)||(c&&c.nome)||'',GM);
+    montarMes(r.dados.meses||[],T,mk,MESQ)})
   }).catch(function(e){aviso(esc((e&&e.message)||'Sem conexão com o servidor.'))})}
 }
 })();
