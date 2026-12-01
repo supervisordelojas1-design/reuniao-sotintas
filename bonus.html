@@ -130,16 +130,22 @@ try{var q=new URLSearchParams(location.search),t=q.get('tema')||localStorage.get
 window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tema==='light'||d.st_tema==='dark'))document.documentElement.dataset.theme=d.st_tema});
 $('btnTema').onclick=function(){var h=document.documentElement;h.dataset.theme=h.dataset.theme=='light'?'dark':'light'};
 
-$('regua').innerHTML='<b style="color:var(--ink)">Régua das lojas (Méd. 90 dias):</b> '+nl(3)+' acima de R$ 250 mil '+nl(2)+' R$ 150–250 mil '+nl(1)+' abaixo de R$ 150 mil';
+var FX={3:'acima de R$ 250 mil',2:'R$ 150–250 mil',1:'abaixo de R$ 150 mil'};
+function regua(ver){
+ $('regua').innerHTML=ver=='coord'
+  ?'<b style="color:var(--ink)">Régua das lojas (Méd. 90 dias):</b> '+nl(3)+' '+FX[3]+' '+nl(2)+' '+FX[2]+' '+nl(1)+' '+FX[1]
+  :'<b style="color:var(--ink)">Sua loja (Méd. 90 dias):</b> '+nl(CTX.nl)+' '+FX[CTX.nl];
+}
 
 /* tabela de vendedor: linhas V1..V5, colunas = níveis de loja visíveis */
-function tabV(tit,obs,key,cols,eu){
+function tabV(tit,obs,key,cols,eu,soV){
  var h='<div class="card"><h3>'+tit+'<small>'+obs+'</small></h3><table><tr><th>Nível</th>';
  cols.forEach(function(n){h+='<th class="'+(eu&&eu.nl==n?'eu':eu&&eu.nlProx==n?'prox':'')+'">'+NL[n][0]+' · '+NL[n][1]+(eu&&eu.nl==n?'<span class="tg eu">sua loja</span>':eu&&eu.nlProx==n?'<span class="tg prox">próximo</span>':'')+'</th>'});
  h+='</tr>';
  [1,2,3,4,5].forEach(function(v){
   if(eu&&eu.v&&v!==eu.v&&v!==eu.v+1) return;
-  h+='<tr><td>'+vc(v)+'<span class="rot">'+VR[v]+'</span>'+(eu&&eu.v==v?'<span class="tg eu">você</span>':eu&&eu.v&&eu.v+1==v?'<span class="tg prox">próximo</span>':'')+'</td>';
+  if(soV&&!soV[v]) return;
+  h+='<tr><td>'+vc(v)+'<span class="rot">'+VR[v]+'</span>'+(soV?'<span class="rot">· '+soV[v]+(soV[v]>1?' vendedores':' vendedor')+'</span>':'')+(eu&&eu.v==v?'<span class="tg eu">você</span>':eu&&eu.v&&eu.v+1==v?'<span class="tg prox">próximo</span>':'')+'</td>';
   cols.forEach(function(n){var x=B[key][n][v-1],c=[];
    if(!x)c.push('zero');
    if(eu&&eu.v){ if(n==eu.nl&&v==eu.v)c.push('eu','cel'); else if(n==eu.nl&&v==eu.v+1)c.push('prox','cel'); }
@@ -155,6 +161,13 @@ function tabGer(rows,eu){
    B.ger[n].map(function(x){return '<td class="'+c+'">'+R(x)+'</td>'}).join('')+'<td class="'+c+'">'+R(B.inv[n])+'</td></tr>'});
  return h+'</table></div>';
 }
+function tabEquipe(n,eq){
+ var h='<div class="card full"><h3>Sua equipe<small>valores no nível da sua loja ('+NL[n][0]+' · '+NL[n][1]+') · nível V pela Méd. 90 dias</small></h3><table><tr><th>Vendedor</th><th>Nível</th><th>Performance</th><th>Meta 1 (95%)</th><th>Meta 2 (100%)</th><th>Super (130%)</th></tr>';
+ eq.forEach(function(x){var i=x.v-1;
+  h+='<tr><td>'+esc(x.nome)+'</td><td>'+vc(x.v)+'<span class="rot">'+VR[x.v]+'</span></td>'+
+   ['perf','m95','m100','sup'].map(function(k){var y=B[k][n][i];return '<td class="'+(y?'':'zero')+'">'+(y?R(y):'—')+'</td>'}).join('')+'</tr>'});
+ return h+'</table></div>';
+}
 function cenarios(perf,t95,t100,t130,pp,p95,p100,p130,rotPerf){
  function c(l,base,x,px,cls){var tot=base+x,ptot=pp==null?null:pp+px;
   return '<div class="c '+(cls||'')+'"><div class="l">Se bater '+l+'</div><div class="v">'+R(tot)+'</div><div class="d">'+(base?R(base)+' '+rotPerf+' + ':'')+R(x)+' da meta</div>'+
@@ -162,7 +175,7 @@ function cenarios(perf,t95,t100,t130,pp,p95,p100,p130,rotPerf){
  return '<div class="cen">'+c('95%',perf,t95,p95)+c('100%',perf,t100,p100)+c('130%',perf,t130,p130,'sup')+'</div>';
 }
 
-var CTX={ver:'coord',nl:2,v:3,nome:'',loja:''};
+var CTX={ver:'coord',nl:2,v:3,nome:'',loja:'',equipe:null};
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function render(ver){
  ver=ver||CTX.ver;
@@ -171,6 +184,7 @@ function render(ver){
    '<select id="sNl">'+[1,2,3].map(function(n){return '<option value="'+n+'"'+(n==CTX.nl?' selected':'')+'>Loja '+NL[n][0]+' · '+NL[n][1]+'</option>'}).join('')+'</select>'+
    (ver=='vend'?'<select id="sV">'+[1,2,3,4,5].map(function(v){return '<option value="'+v+'"'+(v==CTX.v?' selected':'')+'>V'+v+' · '+VR[v]+'</option>'}).join('')+'</select>':'');
   var a=$('sNl'),b=$('sV'); if(a)a.onchange=function(){CTX.nl=+a.value;render(ver)}; if(b)b.onchange=function(){CTX.v=+b.value;render(ver)}; }
+ regua(ver);
  var h='';
  if(ver=='coord'){
   $('sub').textContent='Visão completa da rede · todos os níveis';
@@ -179,15 +193,17 @@ function render(ver){
    +tabV('Meta de faturamento — Meta 2','100% da meta','m100',cols)+tabV('Meta de faturamento — Super','130% da meta','sup',cols)+tabGer([1,2,3])+'</div>';
  }
  if(ver=='ger'){
-  var n=CTX.nl,np=n<3?n+1:null,eu={nl:n,nlProx:np};
-  $('sub').textContent=(CTX.loja?CTX.loja+' · ':'')+'você vê o nível da sua loja'+(np?' e o próximo':' (topo da régua)');
-  var g=B.ger[n],gp=np?B.ger[np]:null;
-  h+='<div class="hero"><div><div class="quem">Gerente · sua loja</div><div class="nv">'+NL[n][0]+' · '+NL[n][1]+'</div><div class="tags">'+nl(n)+(np?' <span class="tg prox" style="font-size:10.5px;padding:3px 9px">próximo: '+NL[np][0]+' · '+NL[np][1]+'</span>':'')+'</div></div>'
-   +cenarios(0,g[0],g[1],g[2],gp?0:null,gp&&gp[0],gp&&gp[1],gp&&gp[2],'')
-   +'<div class="nota">Bônus de inventário: <b>'+R(B.inv[n])+'</b> com a loja em pelo menos 90% da meta'+(np?' · no '+NL[np][0]+' '+NL[np][1]+': <b>'+R(B.inv[np])+'</b>':'')+'. A loja sobe de nível pela Méd. 90 dias.</div></div>';
-  var cols=np?[n,np]:[n];
-  h+='<div class="grid">'+tabGer(cols,eu)+tabV('Bônus performance do vendedor','pago no dia 20','perf',cols,eu)+tabV('Meta 1 do vendedor','95% da meta','m95',cols,eu)
-   +tabV('Meta 2 do vendedor','100% da meta','m100',cols,eu)+tabV('Super meta do vendedor','130% da meta','sup',cols,eu)+'</div>';
+  var n=CTX.nl,eu={nl:n},eq=CTX.equipe,soV=null;
+  if(eq&&eq.length){soV={};eq.forEach(function(x){soV[x.v]=(soV[x.v]||0)+1})}
+  $('sub').textContent=(CTX.loja?CTX.loja+' · ':'')+'você vê o nível da sua loja e a sua equipe';
+  var g=B.ger[n];
+  h+='<div class="hero"><div><div class="quem">Gerente · sua loja</div><div class="nv">'+NL[n][0]+' · '+NL[n][1]+'</div><div class="tags">'+nl(n)+'</div></div>'
+   +cenarios(0,g[0],g[1],g[2],null,0,0,0,'')
+   +'<div class="nota">Bônus de inventário: <b>'+R(B.inv[n])+'</b> com a loja em pelo menos 90% da meta. A loja sobe de nível pela Méd. 90 dias.</div></div>';
+  var cols=[n];
+  h+='<div class="grid">'+tabGer(cols,eu)+(eq&&eq.length?tabEquipe(n,eq):'')
+   +tabV('Bônus performance do vendedor','pago no dia 20','perf',cols,eu,soV)+tabV('Meta 1 do vendedor','95% da meta','m95',cols,eu,soV)
+   +tabV('Meta 2 do vendedor','100% da meta','m100',cols,eu,soV)+tabV('Super meta do vendedor','130% da meta','sup',cols,eu,soV)+'</div>';
  }
  if(ver=='vend'){
   var n=CTX.nl,v=CTX.v,vp=v<5?v+1:null,eu={nl:n,v:v};
@@ -203,7 +219,7 @@ function render(ver){
  $('app').innerHTML=h;
  $('rodape').innerHTML='Valores em reais por mês. A faixa de meta paga é a maior atingida (95%, 100% ou 130%); o bônus performance é pago à parte, no dia 20. Fonte: parâmetros do fechamento Só Tintas.';
 }
-Array.prototype.forEach.call(document.querySelectorAll('#ctlVer .chip'),function(b){b.onclick=function(){CTX.ver=b.dataset.v;CTX.nome='';CTX.loja='';render()}});
+Array.prototype.forEach.call(document.querySelectorAll('#ctlVer .chip'),function(b){b.onclick=function(){CTX.ver=b.dataset.v;CTX.nome='';CTX.loja='';CTX.equipe=null;render()}});
 
 /* ===== quem está vendo (mesmo login do app; mesmo critério do painel Níveis) ===== */
 function up(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim()}
@@ -233,6 +249,9 @@ else{
    var L=d.LOJAS.filter(function(l){return code3(l.id)===lj})[0]||(d.LOJAS.length===1?d.LOJAS[0]:null);
    if(!L){ falhou('Não encontrei a sua loja na base de níveis deste mês.'); return; }
    CTX.nl=+L.niv||1; CTX.loja='Loja '+code3(L.id)+(L.n?' · '+L.n:'');
+   CTX.equipe=(d.VENDS||[]).filter(function(v){return code3(v.id)===code3(L.id)&&!mesmo(v.nome,S.nome)})
+    .map(function(v){return {nome:v.nome,v:Math.min(5,Math.max(1,+v.niv||1))}})
+    .sort(function(a,b){return b.v-a.v||String(a.nome).localeCompare(String(b.nome),'pt-BR')});
   } else {
    var V=(d.VENDS||[]).filter(function(v){return mesmo(v.nome,S.nome)&&(!lj||code3(v.id)===lj)})[0]
         ||(d.VENDS||[]).filter(function(v){return mesmo(v.nome,S.nome)})[0]||((d.VENDS||[]).length===1?d.VENDS[0]:null);
