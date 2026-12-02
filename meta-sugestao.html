@@ -96,7 +96,8 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
 .colsBox label{display:flex;gap:8px;align-items:center;font-size:13px;white-space:nowrap;cursor:pointer}
 .colsAc{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
 .scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.k.acima{border-color:var(--ok);background:var(--ok-bg)}.k.abaixo{border-color:var(--bad);background:rgba(255,107,116,.10)}
 .k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .k .l{font:800 10.5px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .k .n{font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -124,6 +125,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
 .sug .it h4{margin:0 0 4px;font:800 14px var(--f-body)}
 .sug .it p{margin:2px 0;font-size:13px}
 .sug .ex{color:var(--muted);font-size:12.5px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -141,6 +143,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
  <div id="app" hidden>
   <div class="kpis">
    <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><div class="d" id="dGeral">Digite e o painel redistribui nas lojas</div></div>
+   <div class="k" id="kAjBox"><div class="l">Conforme ajustes manuais</div><div class="n" id="kAj">–</div><div class="d" id="dAj"></div></div>
    <div class="k"><div class="l">Soma das lojas</div><div class="n" id="kLojas">–</div><div class="d" id="dLojas"></div></div>
    <div class="k"><div class="l">Soma dos vendedores</div><div class="n" id="kVend">–</div><div class="d" id="dVend"></div></div>
    <div class="k"><div class="l" id="lAnd">Mês em andamento</div><div class="n" id="kAnd">–</div><div class="d" id="dAnd"></div></div>
@@ -390,6 +393,13 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
  var fM=R.lojas.reduce(function(s,l){return s+(l.fM?l.fM/duMes(MS.m1.k)*l.dT:0)},0);   /* mês anterior no ritmo de dias do mês da meta */
  $('sub').innerHTML='Meta de <b>'+mesTx(ALVO)+'</b> · '+pc(duMes(ALVO,CONF.dias))+' dias úteis'+(SALVO[ALVO]&&SALVO[ALVO].em?' · ajustes salvos por '+esc(SALVO[ALVO].por||'')+' em '+esc(SALVO[ALVO].em):'');
  $('kLojas').textContent=rsK(S);$('dLojas').innerHTML=(fM?'vs. ritmo de '+mesTx(MS.m1.k,1)+(MS.m1.d&&MS.m1.d.parcial?' (projetado)':'')+': '+pcs((S/fM-1)*100):'')+(R.G?' · sem a meta geral seria '+rsK(R.S0):'');
+ /* 02/12/2026: soma conforme os ajustes manuais (% de loja e de vendedor, vendedores incluídos/excluídos, novos), sem a redistribuição da meta geral, comparada com a meta geral */
+ var nAjL=Object.keys(CONF.aj.l).length,nAjV=Object.keys(CONF.aj.v).length,box=$('kAjBox');box.classList.remove('acima','abaixo');
+ $('kAj').textContent=rsK(R.S0);
+ var qtd=(nAjL||nAjV||CONF.novos.length)?(nAjL?nAjL+(nAjL>1?' lojas':' loja'):'')+(nAjL&&nAjV?' e ':'')+(nAjV?nAjV+(nAjV>1?' vendedores':' vendedor'):'')+(CONF.novos.length?(nAjL||nAjV?' · ':'')+CONF.novos.length+' novo(s)':'')+' com ajuste':'sem ajuste manual: é a sugestão pura';
+ if(R.G){var df=R.S0-R.G,pp=df/R.G*100;box.classList.add(df>=0?'acima':'abaixo');
+  $('dAj').innerHTML='<b class="'+(df>=0?'up':'dn')+'">'+(Math.abs(df)<1?'igual à meta geral':(df>0?'▲ ':'▼ ')+rsK(Math.abs(df))+' ('+(df>0?'+':'−')+pc(Math.abs(pp))+'%) '+(df>0?'acima':'abaixo')+' da meta geral')+'</b> · '+qtd}
+ else $('dAj').innerHTML='Digite a meta geral para comparar · '+qtd;
  $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
  $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
  /* mês em andamento: ritmo e projeção */

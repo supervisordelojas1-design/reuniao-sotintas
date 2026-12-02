@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v312",
+      "data": "02/12/2026",
+      "hora": "12:50",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Card \"Conforme ajustes manuais\" ao lado da meta geral: soma das metas com os % lançados em lojas e vendedores, mostrando quanto fica acima (verde) ou abaixo (vermelho) da meta geral.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v311",
       "data": "02/12/2026",
       "hora": "13:00",
