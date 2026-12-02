@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v309",
+      "data": "02/12/2026",
+      "hora": "12:35",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Botão ▦ Colunas nas tabelas de Lojas, Vendedores e Supervisores para ocultar e mostrar colunas; a escolha fica guardada no aparelho.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v308",
       "data": "02/12/2026",
       "hora": "12:40",

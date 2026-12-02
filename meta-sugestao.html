@@ -89,6 +89,11 @@ dialog::backdrop{background:rgba(3,6,15,.7)}
 .tbl input{width:62px;font:700 12.5px var(--f-body);text-align:right;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .tbl input::placeholder{color:var(--muted);opacity:.55;font-weight:500}
 .tbl input.on{border-color:var(--ouro);background:rgba(255,209,0,.12)}
+.cols{position:relative;display:inline-block;margin-left:8px}
+.cols summary{list-style:none;min-height:32px;padding:5px 12px;font-size:12.5px}.cols summary::-webkit-details-marker{display:none}
+.colsBox{position:absolute;right:0;top:110%;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px;min-width:210px;max-height:60vh;overflow:auto}
+.colsBox label{display:flex;gap:8px;align-items:center;font-size:13px;white-space:nowrap;cursor:pointer}
+.colsAc{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
 .scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
@@ -396,7 +401,7 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
   '<b>Meta geral</b>: a diferença vai para as lojas cujos vendedores têm mais espaço de crescimento (base × % da faixa); quem tem % de ajuste lançado fica travado. Se a meta geral exigir cortar abaixo da média 90 dias, a meta geral prevalece e o vendedor recebe o alerta "abaixo do piso". '+
   '<b>Simulação</b>: enquanto o mês não fecha, o mês em andamento entra pela projeção do ritmo (faturado ÷ dias úteis decorridos × dias úteis do mês).'}
 
-function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2><span class="nota">% ajuste sobrescreve o sugerido · − dias = feriado municipal</span></div><div class="scroll"><table class="tbl"><thead><tr>'+
+function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2><span class="nota">% ajuste sobrescreve o sugerido · − dias = feriado municipal</span><span id="cx_tL"></span></div><div class="scroll"><table class="tbl" id="tL"><thead><tr>'+
  '<th>Loja</th><th class="e">Supervisor</th><th>'+mesTx(MS.ly.k,1)+'<br>aj.</th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>aj.</th><th>Base</th><th>% sug.</th><th>% ajuste</th><th>− dias</th><th>Meta loja</th><th>vs. ritmo<br>'+mesTx(MS.m1.k,1)+'</th><th>Soma vend.</th><th>Alertas</th></tr></thead><tbody>';
  ls.filter(function(l){return bus(l.cod+' '+l.nome+' '+l.sup)}).forEach(function(l){tot.b+=l.base;tot.m+=l.meta;tot.v+=l.sumV;tot.fM+=l.fM?l.fM/duMes(MS.m1.k)*l.dT:0;
   var al=(l.tetoHit?'<span class="chip w">teto</span>':'')+(l.semLY?'<span class="chip n">sem ano ant.</span>':'')+(l.vs.some(function(x){return x.abaixoPiso})?'<span class="chip b">vend. abaixo do piso</span>':'')+(l.vs.some(function(x){return x.semMeta&&!x.inc})?'<span class="chip w">vend. sem meta</span>':'');
@@ -405,11 +410,11 @@ function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2>
    '<td><input data-mun="'+l.cod+'" value="'+(CONF.mun[l.cod]?pc(CONF.mun[l.cod]):'')+'" placeholder="0" inputmode="decimal" style="width:44px"></td>'+
    cel('<b>'+rs(l.meta)+'</b>')+cel(l.fM?pcs((l.meta/(l.fM/duMes(MS.m1.k)*l.dT)-1)*100):null)+cel(rsK(l.sumV))+'<td class="e">'+al+'</td></tr>'});
  h+='<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td>'+cel(rsK(tot.b))+'<td></td><td></td><td></td>'+cel(rs(tot.m))+cel(tot.fM?pcs((tot.m/tot.fM-1)*100):null)+cel(rsK(tot.v))+'<td></td></tr></tbody></table></div>';
- $('pLojas').innerHTML=h}
+ $('pLojas').innerHTML=h;colunas('tL')}
 
-function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span class="nota">% ajuste trava o vendedor · desmarque para tirar do cálculo</span></div>';
+function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span class="nota">% ajuste trava o vendedor · desmarque para tirar do cálculo</span><span id="cx_tV"></span></div>';
  if(PODE||DEMO)h+='<div class="novo"><b class="sub">Incluir vendedor novo:</b><input id="nNome" placeholder="Nome" style="flex:1 1 180px"><select id="nLoja">'+R.lojas.map(function(l){return '<option value="'+l.cod+'"'+(l.cod===ST.loja?' selected':'')+'>'+l.cod+' · '+esc(l.nome)+'</option>'}).join('')+'</select><select id="nNv"><option>N1</option><option>N2</option><option>N3</option><option>N4</option><option>N5</option></select><select id="nMes"><option value="1">1º mês ('+P.r1+'%)</option><option value="2">2º mês ('+P.r2+'%)</option><option value="3">3º mês (100%)</option></select><button class="btn pri" id="nAdd" type="button">Incluir</button></div>';
- h+='<div class="scroll"><table class="tbl"><thead><tr><th>Vendedor</th><th></th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>aj.</th><th>Base</th><th>Faixa</th><th>% ajuste</th><th>Sugerida</th><th>Meta final</th><th>vs. 90d</th><th>Meta atual</th><th>Alertas</th></tr></thead><tbody>';
+ h+='<div class="scroll"><table class="tbl" id="tV"><thead><tr><th>Vendedor</th><th></th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>aj.</th><th>Base</th><th>Faixa</th><th>% ajuste</th><th>Sugerida</th><th>Meta final</th><th>vs. 90d</th><th>Meta atual</th><th>Alertas</th></tr></thead><tbody>';
  ls.forEach(function(l){var vs=l.vs.filter(function(x){return !x.op&&bus(x.nome+' '+l.nome+' '+l.cod)});if(!vs.length)return;
   vs.sort(function(a,b){return (b.inc-a.inc)||((b.meta||b.sug||0)-(a.meta||a.sug||0))});
   h+='<tr class="grp"><td colspan="12">'+l.cod+' · '+esc(l.nome)+' · meta da loja <b>'+rs(l.meta)+'</b> · vendedores '+rs(l.sumV)+(l.meta?' ('+pcs((l.sumV/l.meta-1)*100)+')':'')+'</td></tr>';
@@ -421,20 +426,34 @@ function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span cl
     cel(x.b90!=null?rsK(x.b90):null)+cel(x.bM!=null?rsK(x.bM):null)+cel(x.novo?null:'<b>'+rsK(x.base)+'</b>')+cel(x.novo?null:'+'+pc(x.fx)+'%')+
     '<td>'+(x.novo?'':'<input data-av="'+esc(x.key)+'" class="'+(x.aj!=null?'on':'')+'" value="'+(x.aj!=null?pc(x.aj,2):'')+'" placeholder="'+pc(x.fx)+'" inputmode="decimal">')+'</td>'+
     cel(rsK(x.sug))+cel(x.inc?'<b>'+rs(x.meta)+'</b>':null)+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+'</td></tr>'})});
- h+='</tbody></table></div>';$('pVend').innerHTML=h;
+ h+='</tbody></table></div>';$('pVend').innerHTML=h;colunas('tV');
  var b=$('nAdd');if(b)b.onclick=function(){var n=$('nNome').value.trim();if(!n){$('nNome').focus();return}
   CONF.novos.push({nome:n,cod:$('nLoja').value,nv:$('nNv').value,mes:+$('nMes').value});sujo();calcular();render()}}
+
+/* ===== ocultar colunas (02/12/2026): escolha por tabela, guardada no aparelho; a 1ª coluna (nome) fica sempre ===== */
+var OCULTAS={};try{OCULTAS=JSON.parse(localStorage.getItem('sugmeta_colunas')||'{}')||{}}catch(e){OCULTAS={}}
+function colunas(id){var t=$(id),cx=$('cx_'+id);if(!t||!cx)return;var ths=t.querySelectorAll('thead th'),hid=OCULTAS[id]||[];
+ var css=hid.map(function(i){return '#'+id+' tr>*:nth-child('+(i+1)+'):not([colspan])'}).join(',');var st=$('st_'+id);if(!st){st=document.createElement('style');st.id='st_'+id;document.head.appendChild(st)}
+ st.textContent=css?css+'{display:none}':'';
+ var it=Array.prototype.map.call(ths,function(th,i){if(i===0)return '';var nm=th.innerHTML.replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()||'Nível';
+  return '<label><input type="checkbox" data-col="'+id+'|'+i+'"'+(hid.indexOf(i)<0?' checked':'')+'> '+esc(nm)+'</label>'}).join('');
+ cx.innerHTML='<details class="cols"><summary class="btn">▦ Colunas'+(hid.length?' ('+hid.length+' ocultas)':'')+'</summary><div class="colsBox">'+it+
+  '<div class="colsAc"><button type="button" class="btn" data-colall="'+id+'">Mostrar todas</button></div></div></details>'}
+document.addEventListener('change',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-col');if(!a)return;var p=a.split('|'),id=p[0],i=+p[1],h=OCULTAS[id]||[];
+ if(e.target.checked)h=h.filter(function(x){return x!==i});else if(h.indexOf(i)<0)h.push(i);OCULTAS[id]=h;try{localStorage.setItem('sugmeta_colunas',JSON.stringify(OCULTAS))}catch(err){}
+ var d=e.target.closest('details');colunas(id);var nd=$('cx_'+id).querySelector('details');if(d&&nd)nd.open=true});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-colall]');if(!b)return;var id=b.getAttribute('data-colall');OCULTAS[id]=[];try{localStorage.setItem('sugmeta_colunas',JSON.stringify(OCULTAS))}catch(err){}colunas(id);var nd=$('cx_'+id).querySelector('details');if(nd)nd.open=true});
 
 /* ===== supervisores: soma das lojas da carteira ===== */
 function porSup(){var g={};R.lojas.forEach(function(l){var x=g[l.sup]=g[l.sup]||{sup:l.sup,n:0,nv:0,base:0,meta:0,sumV:0,rit:0,fM:0,ly:0,b90:0};x.n++;x.nv+=l.vs.filter(function(v){return v.inc}).length;
  x.base+=l.base;x.meta+=l.meta;x.sumV+=l.sumV;x.b90+=l.b90||0;x.ly+=l.bLY||0;if(l.fM){x.fM+=l.fM;x.rit+=l.fM/duMes(MS.m1.k)*l.dT}});return Object.keys(g).sort().map(function(k){return g[k]})}
 function rSup(){var S=porSup(),t={n:0,nv:0,base:0,meta:0,sumV:0,rit:0,fM:0,ly:0,b90:0};
- var h='<div class="hd"><h2>Supervisores</h2><span class="nota">soma das lojas de cada carteira</span></div><div class="scroll"><table class="tbl"><thead><tr><th>Supervisor</th><th>Lojas</th><th>Vend.</th><th>'+mesTx(MS.ly.k,1)+'<br>aj.</th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>faturado</th><th>Base</th><th>META SUGERIDA</th><th>vs. ritmo<br>'+mesTx(MS.m1.k,1)+'</th><th>Soma vend.</th><th>% da rede</th></tr></thead><tbody>';
+ var h='<div class="hd"><h2>Supervisores</h2><span class="nota">soma das lojas de cada carteira</span><span id="cx_tS"></span></div><div class="scroll"><table class="tbl" id="tS"><thead><tr><th>Supervisor</th><th>Lojas</th><th>Vend.</th><th>'+mesTx(MS.ly.k,1)+'<br>aj.</th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>faturado</th><th>Base</th><th>META SUGERIDA</th><th>vs. ritmo<br>'+mesTx(MS.m1.k,1)+'</th><th>Soma vend.</th><th>% da rede</th></tr></thead><tbody>';
  var tot=S.reduce(function(a,x){return a+x.meta},0);
  S.forEach(function(x){Object.keys(t).forEach(function(k){t[k]+=x[k]});
   h+='<tr><td><b>'+esc(x.sup)+'</b></td>'+cel(x.n)+cel(x.nv)+cel(x.ly?rsK(x.ly):null)+cel(rsK(x.b90))+cel(rsK(x.fM))+cel(rsK(x.base))+cel('<b>'+rs(x.meta)+'</b>')+cel(x.rit?pcs((x.meta/x.rit-1)*100):null)+cel(rsK(x.sumV))+cel(pc(tot?x.meta/tot*100:0)+'%')+'</tr>'});
  h+='<tr class="tot"><td>Rede</td>'+cel(t.n)+cel(t.nv)+cel(t.ly?rsK(t.ly):null)+cel(rsK(t.b90))+cel(rsK(t.fM))+cel(rsK(t.base))+cel(rs(t.meta))+cel(t.rit?pcs((t.meta/t.rit-1)*100):null)+cel(rsK(t.sumV))+cel('100%')+'</tr></tbody></table></div>';
- $('pSup').innerHTML=h}
+ $('pSup').innerHTML=h;colunas('tS')}
 
 /* ===== sugestões automáticas ===== */
 function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(function(x){return x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
