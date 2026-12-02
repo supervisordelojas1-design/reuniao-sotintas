@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v311",
+      "data": "02/12/2026",
+      "hora": "13:00",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Vendedores com coluna de Código (Autcom) e Cargo; gerentes, assistentes e auxiliares aparecem com a meta 1,00 / 2,00 / 3,00 mantida, com opção de mostrar ou ocultar. A planilha exportada sai do mesmo jeito que a tela.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v310",
       "data": "02/12/2026",
       "hora": "12:40",
