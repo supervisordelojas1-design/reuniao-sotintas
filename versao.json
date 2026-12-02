@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v317",
+      "data": "02/12/2026",
+      "hora": "17:05",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Coluna \"% ajuste\" passa a se chamar \"% sobre a base\" e fica vazia até você digitar: Meta = Base × (1 + %). O % sugerido fica só na coluna ao lado, como referência.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v316",
       "data": "02/12/2026",
       "hora": "16:50",
