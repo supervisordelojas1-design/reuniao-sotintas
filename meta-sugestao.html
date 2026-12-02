@@ -145,7 +145,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
  <div class="aviso" id="aviso" hidden></div>
  <div id="app" hidden>
   <div class="kpis">
-   <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><div class="d" id="dGeral">Digite e o painel redistribui nas lojas</div></div>
+   <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><label class="d" style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="cbAuto" style="width:auto;min-height:0"> Distribuir automaticamente nas lojas sem ajuste</label><div class="d" id="dGeral"></div></div>
    <div class="k" id="kAjBox"><div class="l">Conforme ajustes manuais</div><div class="n" id="kAj">–</div><div class="d" id="dAj"></div></div>
    <div class="k"><div class="l">Soma das lojas</div><div class="n" id="kLojas">–</div><div class="d" id="dLojas"></div></div>
    <div class="k"><div class="l">Soma dos vendedores</div><div class="n" id="kVend">–</div><div class="d" id="dVend"></div></div>
@@ -355,8 +355,9 @@ function calcular(){var P=CONF.par;
   lo.tetoHit=false;if(lo.aj==null&&lo.base&&P.teto>0&&lo.meta>lo.base*(1+P.teto/100)){lo.meta=lo.base*(1+P.teto/100);lo.tetoHit=true}
   lo.metaSug=lo.meta});
  /* meta geral da empresa: a diferença vai para as lojas com mais espaço de crescimento (vendedores nas faixas mais baixas) */
- var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D};
- if(G>0&&Math.abs(D)>1){
+ var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D,auto:!!CONF.autoGeral};
+ /* 02/12/2026: a meta geral só redistribui se a chave estiver ligada; desligada, ela é só referência (o ajuste de uma loja não mexe nas outras) */
+ if(G>0&&CONF.autoGeral&&Math.abs(D)>1){
   var livres=lojas.filter(function(l){return l.aj==null&&l.base>0});
   for(var it=0;it<6&&Math.abs(D)>1&&livres.length;it++){
    var w=livres.map(function(l){if(D>0)return l.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+(x.base||x.sug)*Math.max(x.fx||10,1)/100},0)||l.meta*.05;
@@ -413,7 +414,9 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
   $('dAj').innerHTML='<b class="'+(df>=0?'up':'dn')+'">'+(Math.abs(df)<1?'igual à meta geral':(df>0?'▲ ':'▼ ')+rsK(Math.abs(df))+' ('+(df>0?'+':'−')+pc(Math.abs(pp))+'%) '+(df>0?'acima':'abaixo')+' da meta geral')+'</b> · '+qtd}
  else $('dAj').innerHTML='Digite a meta geral para comparar · '+qtd;
  $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
- $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
+ $('cbAuto').checked=!!CONF.autoGeral;$('cbAuto').disabled=!R.G;
+ if(R.G&&!R.auto){var dd=R.G-R.S0;$('dGeral').innerHTML='Só comparação: cada loja fica com a sua meta. '+(Math.abs(dd)<1?'<b class="up">Soma igual à meta geral</b>':'<b class="'+(dd>0?'dn':'up')+'">'+(dd>0?'Faltam ':'Sobram ')+rsK(Math.abs(dd))+'</b> para a meta geral')}
+ else $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
  /* mês em andamento: ritmo e projeção */
  if(VAZIO){$('lAnd').textContent=mesTx(CURK)+' em andamento';$('kAnd').textContent='–';$('dAnd').innerHTML='o Painel ainda não tem a meta e as vendas de '+mesTx(CURK)+'; quadro de lojas e vendedores de '+mesTx(QUADRO_K)}
  else if(!CUR_FECH){var fr=0,pj=0,mt=0;(CUR.L||[]).forEach(function(a){var f=+a[5]||0;fr+=f;pj+=(+a[6]>0)?+a[6]:(UD?f/UD*UT:f);mt+=+a[3]||0});
@@ -535,6 +538,7 @@ function ligar(){
  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){ST.tab=b.getAttribute('data-tab');render()}});
  $('fSup').onchange=function(){ST.sup=this.value;lojasFiltro();render()};$('fLoja').onchange=function(){ST.loja=this.value;render()};
  $('fBusca').oninput=function(){ST.busca=this.value.trim().toLowerCase();render()};
+ $('cbAuto').onchange=function(){CONF.autoGeral=this.checked;sujo();calcular();render()};
  $('iGeral').onchange=function(){var n=num(this.value);CONF.geral=n>0?n:null;this.value=CONF.geral?fmt(CONF.geral):'';sujo();calcular();render()};
  $('dPar').addEventListener('change',function(e){var k=e.target.getAttribute('data-p');if(!k)return;var n=num(e.target.value);CONF.par[k]=n==null?PAR0[k]:n;e.target.value=pc(CONF.par[k],2);sujo();calcular();render()});
  $('calNota').onclick=function(e){if(!e.target.closest('#calPadrao'))return;Object.keys(CONF.dias).forEach(function(k){if(k.slice(0,7)===ALVO)delete CONF.dias[k]});sujo();montarCal();calcular();render()};
