@@ -146,7 +146,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
  <div id="app" hidden>
   <div class="kpis">
    <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><div class="d" id="dGeral"></div></div>
-   <div class="k" id="kAjBox"><div class="l">Conforme ajustes manuais</div><div class="n" id="kAj">–</div><div class="d" id="dAj"></div></div>
+   <div class="k" id="kAjBox"><div class="l">Conforme ajustes manuais · lojas</div><div class="n" id="kAj">–</div><div class="d" id="dAj"></div></div>
    <div class="k"><div class="l">Soma das lojas</div><div class="n" id="kLojas">–</div><div class="d" id="dLojas"></div></div>
    <div class="k"><div class="l">Soma dos vendedores</div><div class="n" id="kVend">–</div><div class="d" id="dVend"></div></div>
    <div class="k"><div class="l" id="lAnd">Mês em andamento</div><div class="n" id="kAnd">–</div><div class="d" id="dAnd"></div></div>
@@ -413,6 +413,9 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
  if(R.G){var df=R.S0-R.G,pp=df/R.G*100;box.classList.add(df>=0?'acima':'abaixo');
   $('dAj').innerHTML='<b class="'+(df>=0?'up':'dn')+'">'+(Math.abs(df)<1?'igual à meta geral':(df>0?'▲ ':'▼ ')+rsK(Math.abs(df))+' ('+(df>0?'+':'−')+pc(Math.abs(pp))+'%) '+(df>0?'acima':'abaixo')+' da meta geral')+'</b> · '+qtd}
  else $('dAj').innerHTML='Digite a meta geral para comparar · '+qtd;
+ /* 2ª linha: soma dos vendedores, para ver os dois números juntos */
+ var sv0=R.lojas.reduce(function(a,l){return a+l.sumV},0);
+ $('dAj').innerHTML+='<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)">Vendedores: <b>'+rsK(sv0)+'</b>'+(R.S0?' ('+(sv0>=R.S0?'+':'−')+pc(Math.abs(sv0/R.S0-1)*100)+'% sobre as lojas)':'')+'</div>';
  $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
  $('dGeral').innerHTML=R.G?'Referência para a rede · acompanhe no card ao lado':'Digite a meta da empresa para comparar';
  /* mês em andamento: ritmo e projeção */
