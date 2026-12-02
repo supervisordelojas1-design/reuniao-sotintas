@@ -1,0 +1,521 @@
+<!doctype html><html lang="pt-BR" data-theme="dark" style="color-scheme:dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sugestão de Meta · Só Tintas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#0f1522;--surface:#1a2336;--surface2:#141c2c;--ink:#eef2fb;--muted:#9aa5bb;--line:#2c3850;--accent:#ff3b47;--navy:#4f7cf0;--ok:#2FD08E;--warn:#FFC94D;--bad:#ff6b74;--ouro:#FFD100;
+ --c-h:#b9a4ff;--c-c:#4fb6f0;--c-o:#FFC94D;--ok-bg:rgba(47,208,142,.13);--navy-bg:rgba(79,124,240,.16);
+ --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--f-body:"Public Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html[data-theme="light"]{--bg:#f5f7fb;--surface:#ffffff;--surface2:#f3f6fb;--ink:#16233d;--muted:#5a677f;--line:#e4e9f3;--accent:#c62833;--navy:#1C3F8F;--ok:#128a52;--warn:#9a6700;--bad:#c62833;
+ --c-h:#5b3fc4;--c-c:#0b6fa8;--c-o:#9a6700;--ok-bg:rgba(18,138,82,.10);--navy-bg:rgba(28,63,143,.09);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.topbar{height:8px;background:var(--accent);border-radius:0 0 6px 6px;margin:-20px 0 4px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.05;margin:4px 0 0;color:var(--accent)}
+h2{font-family:var(--f-display);font-weight:800;font-size:17px;margin:0}
+h3{font:800 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}
+.sub,.nota{color:var(--muted);font-size:13px}.nota b{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 13px var(--f-body);padding:8px 13px;border-radius:999px;cursor:pointer;min-height:38px}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn.ouro{background:var(--ouro);border-color:var(--ouro);color:#1a1400}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,.tabs button:focus-visible,input:focus-visible,select:focus-visible,.row:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+html.embutido #btnTema{display:none}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.aviso{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:12px;padding:12px 16px;font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:800 13.5px var(--f-body);padding:10px 6px;border-radius:10px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--navy);color:#fff}
+.duas{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}
+.filtros{display:flex;gap:8px}
+.filtros select,.filtros input,.cp input{font:600 14px var(--f-body);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;width:100%}
+.rows{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto;margin:0 -4px;padding:2px 4px}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;width:100%}
+.row[aria-current="true"]{border-color:var(--navy);background:var(--navy-bg)}
+.row .p{font:800 13px var(--f-display);color:var(--muted)}
+.row b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .v small{font-weight:600}
+.bar3{display:flex;height:5px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:4px}
+.bar3 i{display:block;height:100%}
+.ok{color:var(--ok)}
+.selo{display:inline-block;font-weight:800;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ok);color:#06231a;margin-left:4px;vertical-align:1px}
+.selo.meta{background:var(--navy);color:#fff}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fh .nome{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.1}
+.nav{display:flex;gap:6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.m .l{font:800 10.5px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.m .n{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.m .d{font-size:12.5px;color:var(--muted)}
+.m.dest{background:var(--ok-bg);border-color:transparent}.m.dest .n{color:var(--ok)}
+.m ul{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.m li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}
+.m li span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);font-weight:700}
+.tag{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.total .n{font-family:var(--f-display);font-weight:800;font-size:26px;color:var(--ok);font-variant-numeric:tabular-nums}
+.lanc{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.cp{display:flex;flex-direction:column;gap:4px;font:800 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;flex:1 1 130px}
+.cp input{font-weight:800;font-size:17px;text-align:right;font-variant-numeric:tabular-nums}
+.st{font-size:12.5px;color:var(--muted)}.st.ok{color:var(--ok)}.st.erro{color:var(--bad)}
+.rodape{font-size:12px;color:var(--muted);line-height:1.6}.rodape b{color:var(--ink)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;max-width:min(520px,94vw);width:100%}
+dialog::backdrop{background:rgba(3,6,15,.7)}
+.dlg{display:flex;flex-direction:column;gap:12px;padding:16px}
+.dlg img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#0b1a3d}
+.dlg label{display:flex;gap:8px;align-items:center;font-size:13px}
+@media(max-width:860px){.duas{grid-template-columns:1fr}.rows{max-height:44vh}}
+@media(max-width:560px){.g3{grid-template-columns:1fr}.fh .nome{font-size:19px}.tabs button{font-size:12.5px}}
+</style><script>(function(c){c.add("stv","stv-fam");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tbl th{position:sticky;top:0;background:var(--surface);z-index:1;text-align:right;font:800 10.5px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child,.tbl th.e,.tbl td.e{text-align:left}
+.tbl td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl tr.grp td{background:var(--navy-bg);font-weight:800;text-align:left}
+.tbl tr.tot td{font-weight:800;background:var(--surface2)}
+.tbl tr.fora td{opacity:.55}
+.tbl td b{font-weight:800}
+.tbl input{width:62px;font:700 12.5px var(--f-body);text-align:right;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tbl input::placeholder{color:var(--muted);opacity:.55;font-weight:500}
+.tbl input.on{border-color:var(--ouro);background:rgba(255,209,0,.12)}
+.scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.k .l{font:800 10.5px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.k .n{font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.k .d{font-size:12.5px;color:var(--muted)}
+.k input{width:100%;font:800 22px var(--f-display);padding:6px 10px;border-radius:10px;border:1px solid var(--ouro);background:var(--bg);color:var(--ink);text-align:right}
+.chip{display:inline-block;font:800 10.5px var(--f-body);padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:1px;background:var(--line);color:var(--ink)}
+.chip.w{background:rgba(255,201,77,.22);color:var(--warn)}.chip.b{background:rgba(255,107,116,.18);color:var(--bad)}.chip.g{background:var(--ok-bg);color:var(--ok)}.chip.n{background:var(--navy-bg);color:var(--navy)}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+details.card summary{cursor:pointer;font:800 15px var(--f-display)}
+.par{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.par label{display:flex;flex-direction:column;gap:4px;font:800 11px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.par input,.novo input,.novo select,.filtros2 select,.filtros2 input{font:700 14px var(--f-body);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.cal{display:flex;flex-wrap:wrap;gap:5px}
+.cal button{width:52px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);font:700 12px var(--f-body);padding:5px 0;cursor:pointer;line-height:1.2}
+.cal button small{display:block;font-size:10px;color:var(--muted)}
+.cal button.p0{background:rgba(255,107,116,.16);border-color:var(--bad)}.cal button.p5{background:rgba(255,201,77,.18);border-color:var(--warn)}
+.fontes{display:flex;flex-wrap:wrap;gap:8px}
+.fonte{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;background:var(--surface2)}
+.fonte.x{border-color:var(--bad);color:var(--bad)}
+.filtros2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.novo{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.sug{display:flex;flex-direction:column;gap:10px}
+.sug .it{border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:12px;padding:10px 14px;background:var(--surface2)}
+.sug .it.w{border-left-color:var(--warn)}.sug .it.b{border-left-color:var(--bad)}.sug .it.g{border-left-color:var(--ok)}
+.sug .it h4{margin:0 0 4px;font:800 14px var(--f-body)}
+.sug .it p{margin:2px 0;font-size:13px}
+.sug .ex{color:var(--muted);font-size:12.5px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="topbar"></div>
+ <header>
+  <div><div class="eyebrow">Só Tintas · Coordenação · teste</div>
+   <h1>Sugestão de Meta</h1>
+   <div class="sub" id="sub">Ano anterior, média de 90 dias e mês anterior, com dias úteis e feriados</div></div>
+  <div class="acoes"><label class="sub" for="fAlvo">Meta de</label><select id="fAlvo" style="font:inherit;font-weight:700;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)"></select>
+   <button class="btn" id="btnSalvar" type="button" disabled>💾 Salvar ajustes</button><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
+ </header>
+ <div class="aviso" id="aviso" hidden></div>
+ <div id="app" hidden>
+  <div class="kpis">
+   <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><div class="d" id="dGeral">Digite e o painel redistribui nas lojas</div></div>
+   <div class="k"><div class="l">Soma das lojas</div><div class="n" id="kLojas">–</div><div class="d" id="dLojas"></div></div>
+   <div class="k"><div class="l">Soma dos vendedores</div><div class="n" id="kVend">–</div><div class="d" id="dVend"></div></div>
+   <div class="k"><div class="l" id="lAnd">Mês em andamento</div><div class="n" id="kAnd">–</div><div class="d" id="dAnd"></div></div>
+  </div>
+  <div class="card"><div class="hd"><h2>De onde vêm os números</h2><span class="nota" id="nDias"></span></div><div class="fontes" id="fontes"></div></div>
+  <details class="card" id="dPar"><summary>Premissas, ajuste geral e calendário</summary>
+   <h3>Pesos · meta da loja</h3>
+   <div class="par"><label>Mesmo mês ano anterior (%)<input data-p="wLY"></label><label>Média 90 dias (%)<input data-p="wL90"></label><label>Mês anterior (%)<input data-p="wLM"></label></div>
+   <h3>Pesos · meta do vendedor</h3>
+   <div class="par"><label>Média 90 dias (%)<input data-p="wV90"></label><label>Mês anterior (%)<input data-p="wVM"></label></div>
+   <h3>Faixas de crescimento do vendedor</h3>
+   <div class="par"><label>Abaixo de 50 mil (%)<input data-p="f0"></label><label>De 50 a 75 mil (%)<input data-p="f1"></label><label>De 75 a 100 mil (%)<input data-p="f2"></label><label>Acima de 100 mil (%)<input data-p="f3"></label></div>
+   <h3>Regras</h3>
+   <div class="par"><label>Vendedores acima da loja (%)<input data-p="folga"></label><label>Ajuste geral da rede (%)<input data-p="glob"></label><label>Teto de crescimento da loja (%)<input data-p="teto"></label><label>Vendedor novo · 1º mês (% da média)<input data-p="r1"></label><label>Vendedor novo · 2º mês (% da média)<input data-p="r2"></label></div>
+   <h3>Calendário do mês da meta · toque no dia: cheio → meio dia → fechado</h3>
+   <div class="cal" id="cal"></div>
+   <div class="nota" id="calNota"></div>
+  </details>
+  <div class="tabs" role="tablist" aria-label="Visão">
+   <button type="button" role="tab" aria-selected="true" data-tab="lojas">Lojas</button>
+   <button type="button" role="tab" aria-selected="false" data-tab="vend">Vendedores</button>
+   <button type="button" role="tab" aria-selected="false" data-tab="sug">Sugestões</button>
+  </div>
+  <div class="filtros2"><select id="fSup" aria-label="Supervisor"></select><select id="fLoja" aria-label="Loja"></select><input id="fBusca" placeholder="Buscar" aria-label="Buscar" autocomplete="off"></div>
+  <section class="card" id="pLojas"></section>
+  <section class="card" id="pVend" hidden></section>
+  <section class="card" id="pSug" hidden></section>
+  <div class="rodape" id="rodape"></div>
+ </div>
+</div>
+<script src="st-dados.js?v=93"></script>
+<script>
+(function(){
+/* Sugestão de Meta (02/12/2026): pedido do Bruno. Meta da loja e do vendedor a partir do mesmo mês do ano anterior,
+   da média de 90 dias e do mês anterior, ajustados por dias úteis (sábado = 0,5, feriado = 0). Regra da planilha
+   "Previsão de Meta – Dezembro/2026". Lê o histórico mensal do Painel de Metas (servidor do Painel, aba PAINEL_MESES).
+   Grava os ajustes na tabela "sugmeta" do conteúdo compartilhado. Só o Bruno (régua verSugMeta). */
+var API_PAINEL='https://script.google.com/macros/s/AKfycbzVe8joykFt0rWX9CjFgpeOaABckMFttVwV8u4e-yJh8qXPr6JTmlAzfgNjiAPAHGEwLg/exec';
+var TAB='sugmeta';
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var cod3=function(c){return ('00'+String(c==null?'':c).replace(/\D/g,'')).slice(-3)};
+var fmt=function(n){return Math.round(+n||0).toLocaleString('pt-BR')};
+var pc=function(n,d){return (+n||0).toLocaleString('pt-BR',{maximumFractionDigits:d==null?1:d,minimumFractionDigits:0})};
+var rs=function(n){return 'R$ '+fmt(n)};
+var rsK=function(n){n=+n||0;var s=n<0?'−':'';n=Math.abs(n);return s+'R$ '+(n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':n>=1e4?Math.round(n/1000).toLocaleString('pt-BR')+' mil':fmt(n))};
+var num=function(s){s=String(s==null?'':s).trim();if(!s)return null;s=s.replace(/[R$\s]/g,'');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');var n=parseFloat(s);return isFinite(n)?n:null};
+var nomeV=function(s){return String(s||'').replace(/^[A-Z]?\d+\s*-\s*/,'').replace(/\s*-?\s*N\s?\d.*$/i,'').replace(/\s*-\s*\d+\s*$/,'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase()})};
+var nivelDe=function(s){var m=String(s||'').match(/\bN\s?(\d)\b/i);return m?'N'+m[1]:''};
+function nomeChave(n){return String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim().replace(/^[A-Z]?\d+\s*-\s*/,'').replace(/\s*-?\s*N\s*\d+\s*$/,'').replace(/\s+\d+\s*$/,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+var CURTO={'002':'Mais Tintas','004':'Petrópolis 2','006':'Itaipava','007':'Matriz','008':'Friburgo','009':'Magé','010':'Petrópolis 1','012':'Piabetá','013':'Saracuruna','015':'Três Rios','016':'Maricá','017':'Santa Cruz','018':'Nova Iguaçu','019':'Nilópolis','021':'Queimados','022':'Dep. Alto','023':'Dep. Várzea','024':'Nova Iguaçu 2','025':'Belford Roxo','026':'São Cristóvão','027':'Araruama','028':'Angra dos Reis','029':'Itaipu','030':'Barão','032':'Paraíso','033':'Macaé 2','034':'Cabo Frio','035':'Taquara','036':'São João de Meriti','038':'Itaguaí'};
+var lojaNome=function(c,n){return CURTO[c]||String(n||'').replace(/S[OÓ] TINTAS/i,'').trim()||c};
+var regCurta=function(reg){var r=String(reg||'').replace(/SUPERVISOR|S[OÓ] TINTAS/gi,'').replace(/\s+/g,' ').trim();return r?r.toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase()}):'Sem região'};
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var MESN={JANEIRO:1,FEVEREIRO:2,'MARÇO':3,MARCO:3,ABRIL:4,MAIO:5,JUNHO:6,JULHO:7,AGOSTO:8,SETEMBRO:9,OUTUBRO:10,NOVEMBRO:11,DEZEMBRO:12};
+var addM=function(k,n){var y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+String(m+1).padStart(2,'0')};
+var mesTx=function(k,curto){var m=MESES[+k.slice(5,7)-1];return (curto?m.slice(0,3):m)+'/'+(curto?k.slice(2,4):k.slice(0,4))};
+
+/* ===== calendário do Solcast (o mesmo do Painel de Metas): seg–sex = 1, sábado = 0,5, domingo e feriado = 0 ===== */
+var FERIADOS=new Set(['2025-01-01','2025-04-18','2025-04-21','2025-04-23','2025-05-01','2025-09-07','2025-10-12','2025-11-02','2025-11-15','2025-11-20','2025-12-25',
+ '2026-01-01','2026-04-03','2026-04-21','2026-04-23','2026-05-01','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25',
+ '2027-01-01','2027-03-26','2027-04-21','2027-04-23','2027-05-01','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
+var isoD=function(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+function pesoPadrao(y,m,d){var w=new Date(y,m,d,12).getDay(),i=isoD(y,m,d);return (w===0||FERIADOS.has(i))?0:(w===6?0.5:1)}
+function duMes(k,ov){var y=+k.slice(0,4),m=+k.slice(5,7)-1,n=new Date(y,m+1,0).getDate(),t=0;
+ for(var d=1;d<=n;d++){var i=isoD(y,m,d);t+=(ov&&ov[i]!=null)?ov[i]:pesoPadrao(y,m,d)}return t}
+function duAte(k,dia){var y=+k.slice(0,4),m=+k.slice(5,7)-1,t=0;for(var d=1;d<=dia;d++)t+=pesoPadrao(y,m,d);return t}
+
+/* ===== premissas (planilha do Bruno) ===== */
+var PAR0={wLY:40,wL90:30,wLM:30,wV90:50,wVM:50,f0:20,f1:15,f2:10,f3:5,folga:10,glob:0,teto:30,r1:60,r2:80};
+var FX=[50000,75000,100000];
+
+/* ===== estado ===== */
+var CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
+var ST={tab:'lojas',sup:'',loja:'',busca:''};
+var R=null;   /* resultado do cálculo */
+
+function aviso(t){var a=$('aviso');a.innerHTML=t||'';a.hidden=!t}
+function contDe(t){return Array.isArray(t)?(t[0]||{}):(t||{})}
+function confVazia(){return {par:JSON.parse(JSON.stringify(PAR0)),aj:{l:{},v:{}},inc:{},exc:{},novos:[],geral:null,dias:{},mun:{}}}
+
+(function(){var q=new URLSearchParams(location.search),H=document.documentElement,t=q.get('tema');
+ try{t=t||localStorage.getItem('st_tema')}catch(e){} if(t==='light'||t==='dark')H.dataset.theme=t; if(q.get('tema'))H.classList.add('embutido');
+ $('btnTema').onclick=function(){H.dataset.theme=H.dataset.theme==='light'?'dark':'light'};
+ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tema==='light'||d.st_tema==='dark'))H.dataset.theme=d.st_tema});})();
+
+/* ===== pacote do Painel → mês ===== */
+/* loja: [cod, nome, regional, meta, _, faturado, projetado, méd.90, indicadores, vendedores[nome, meta, faturado, méd.90, ...]] */
+function mesDoPacote(d,parcial){var L=d.L||[],o={lojas:{},parcial:!!parcial};
+ L.forEach(function(a){var c=cod3(a[0]),fat=+a[5]||0,pj=fat;
+  if(parcial){pj=(+a[6]>0)?+a[6]:(UD>0?fat/UD*UT:fat)}
+  var k=fat>0?pj/fat:(UD>0?UT/UD:1),vs={};
+  (a[9]||[]).forEach(function(v){var nk=nomeChave(v[0]);if(!nk)return;var f=+v[2]||0;
+   vs[nk]={nome:v[0],meta:+v[1]||0,fat:parcial?f*k:f,real:f,m90:+v[3]||0}});
+  o.lojas[c]={cod:c,nome:a[1],reg:a[2],meta:+a[3]||0,fat:pj,real:fat,m90:+a[7]||0,v:vs}});
+ return o}
+function chaveDoPacote(d){var p=d.p||[],ds=String(p[2]||''),k=ds.slice(0,7);
+ if(!/^\d{4}-\d{2}$/.test(k)){var mn=MESN[String(p[0]||'').toUpperCase()];if(mn&&p[1])k=p[1]+'-'+String(mn).padStart(2,'0')}return k}
+
+function postPainel(tk,mes){var b={tipo:'dados',u:'cracha',p:tk};if(mes)b.mes=mes;
+ return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+var TK=null;
+function buscarMes(k){
+ if(k===CURK)return Promise.resolve(mesDoPacote(CUR,!CUR_FECH));
+ if(CACHE[k]!==undefined)return Promise.resolve(CACHE[k]);
+ if(!MESES_OK[k]){CACHE[k]=null;return Promise.resolve(null)}
+ if(DEMO){CACHE[k]=mesDoPacote(DEMO_MESES[k],false);return Promise.resolve(CACHE[k])}
+ return postPainel(TK,k).then(function(r){CACHE[k]=(r&&r.ok&&r.dados&&(r.dados.L||[]).length)?mesDoPacote(r.dados,false):null;return CACHE[k]}).catch(function(){CACHE[k]=null;return null})}
+
+/* ===== início: lê o mês corrente e decide qual meta sugerir ===== */
+function comecar(dados){CUR=dados;var p=dados.p||[],k0=chaveDoPacote(dados);
+ var b=new Date(String(p[2]||'')+'T12:00');UT=duMes(k0);UD=isNaN(b)?(+p[4]||0):duAte(k0,b.getDate());
+ (dados.meses||[]).forEach(function(m){if(m&&m.k)MESES_OK[m.k]=m.f?'f':'p'});
+ var L=dados.L||[],sF=0,sP=0,sM=0;L.forEach(function(l){sF+=+l[5]||0;sP+=+l[6]||0;sM+=+l[3]||0});
+ CURK=k0;CUR_FECH=!!dados.f;
+ /* mesmo teste do Painel: no dia 1º o "ATUAL" do Solcast ainda é o mês anterior inteiro */
+ if(!CUR_FECH&&sF>0&&UD<=2&&sP<=sF*1.02&&!(sM>0&&sF<sM*0.5)){CURK=addM(k0,-1);CUR_FECH=true}
+ if(CUR_FECH){UD=UT=duMes(CURK)}
+ MESES_OK[CURK]=CUR_FECH?'f':'p';
+ /* meta do mês atual se ele mal começou (até 3 dias úteis), senão já simula a do próximo */
+ var opts=[];if(!CUR_FECH)opts.push([CURK,mesTx(CURK)+' · mês atual']);opts.push([addM(CURK,1),mesTx(addM(CURK,1))+(CUR_FECH?' · próximo mês':' · simulação')]);
+ if(!CUR_FECH)opts.push([addM(CURK,2),mesTx(addM(CURK,2))+' · simulação']);
+ ALVO=(!CUR_FECH&&UD<3)?CURK:addM(CURK,1);
+ $('fAlvo').innerHTML=opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===ALVO?' selected':'')+'>'+esc(o[1])+'</option>'}).join('');
+ $('fAlvo').onchange=function(){ALVO=this.value;carregarAlvo()};
+ $('app').hidden=false;$('btnPlan').disabled=false;$('btnSalvar').disabled=!PODE;$('btnSalvar').hidden=!PODE;
+ ligar();carregarAlvo()}
+
+var MS={};   /* meses usados no cálculo do alvo: ly, m1, m2, m3 */
+function carregarAlvo(){aviso('Buscando o histórico dos meses…');
+ var ks={ly:addM(ALVO,-12),m1:addM(ALVO,-1),m2:addM(ALVO,-2),m3:addM(ALVO,-3)},nm=Object.keys(ks);
+ /* alvo além do próximo mês: os meses no futuro viram a projeção do mês atual */
+ return Promise.all(nm.map(function(n){var k=ks[n];if(k>CURK)return Promise.resolve(null);return buscarMes(k)})).then(function(a){
+  MS={};nm.forEach(function(n,i){MS[n]={k:ks[n],d:a[i],fut:ks[n]>CURK}});
+  /* simulação dois meses à frente: mês que ainda não existe = repete a projeção do mês atual */
+  ['m1','m2','m3'].forEach(function(n){if(MS[n].fut&&!MS[n].d){MS[n].d=mesDoPacote(CUR,!CUR_FECH);MS[n].sim=true}});
+  CONF=SALVO[ALVO]?JSON.parse(JSON.stringify(SALVO[ALVO])):confVazia();
+  var c0=confVazia();Object.keys(c0).forEach(function(k){if(CONF[k]==null)CONF[k]=c0[k]});Object.keys(PAR0).forEach(function(k){if(CONF.par[k]==null)CONF.par[k]=PAR0[k]});
+  aviso('');preencherPar();montarFiltros();calcular();render()})}
+
+/* ===== o cálculo ===== */
+function faixa(b){var P=CONF.par;return b<FX[0]?P.f0:b<FX[1]?P.f1:b<FX[2]?P.f2:P.f3}
+function duLoja(c){return Math.max(duMes(ALVO,CONF.dias)-(+CONF.mun[c]||0),0)}
+function vDe(m,c,nk){if(!m||!m.d)return null;var l=m.d.lojas[c];if(l&&l.v[nk])return l.v[nk];
+ var x=null;Object.keys(m.d.lojas).some(function(cc){var v=m.d.lojas[cc].v[nk];if(v){x=v;return true}});return x}   /* trocou de loja: acha pelo nome */
+function calcular(){var P=CONF.par;
+ var duM={};['ly','m1','m2','m3'].forEach(function(n){duM[n]=MS[n].d?duMes(MS[n].k):0});
+ var lojas=[],vends=[],ref=CUR;   /* quadro de vendedores = o do Painel de hoje */
+ (ref.L||[]).forEach(function(a){var c=cod3(a[0]);if(c==='000')return;var dT=duLoja(c);
+  var lo={cod:c,nome:lojaNome(c,a[1]),reg:a[2],sup:regCurta(a[2]),dT:dT,vs:[],metaAtual:+a[3]||0};
+  var st=function(n){var m=MS[n];return m&&m.d&&m.d.lojas[c]?m.d.lojas[c]:null};
+  var ly=st('ly'),m1=st('m1');lo.fLY=ly?ly.fat:null;lo.fM=m1?m1.fat:null;
+  lo.bLY=ly&&duM.ly?ly.fat/duM.ly*dT:null;lo.bM=m1&&duM.m1?m1.fat/duM.m1*dT:null;
+  var f90=0,d90=0;['m1','m2','m3'].forEach(function(n){var x=st(n);if(x){f90+=x.fat;d90+=duM[n]}});lo.b90=d90?f90/d90*dT:null;
+  var ws=[[P.wLY,lo.bLY],[P.wL90,lo.b90],[P.wLM,lo.bM]].filter(function(x){return x[1]!=null}),sw=ws.reduce(function(s,x){return s+x[0]},0);
+  lo.base=sw?ws.reduce(function(s,x){return s+x[0]*x[1]},0)/sw:0;lo.semLY=lo.bLY==null;
+  /* vendedores do quadro de hoje (meta > 3); 1,00 / 2,00 / 3,00 = gerente, assistente, auxiliar: ficam fora */
+  (a[9]||[]).forEach(function(v){var nk=nomeChave(v[0]),key=c+'|'+nk,meta=+v[1]||0,op=meta>0&&meta<=3,semMeta=meta<=0;
+   var x={key:key,nk:nk,cod:c,nome:nomeV(v[0]),nv:nivelDe(v[0]),bruto:v[0],op:op,semMeta:semMeta,metaAtual:meta,novo:false};
+   x.inc=op?false:semMeta?!!CONF.inc[key]:!CONF.exc[key];
+   var p1=vDe(MS.m1,c,nk);x.fM=p1?p1.fat:null;x.bM=p1&&duM.m1?p1.fat/duM.m1*dT:null;
+   var vf=0,vd=0,nm=0;['m1','m2','m3'].forEach(function(n){var y=vDe(MS[n],c,nk);if(y&&y.fat>0){vf+=y.fat;vd+=duM[n];nm++}});
+   x.b90=vd?vf/vd*dT:null;x.nm=nm;x.curto=nm>0&&nm<3;
+   if(semMeta&&!(vf>0)&&!(x.fM>0))return;   /* sem meta e sem venda: não aparece */
+   lo.vs.push(x);vends.push(x)});
+  /* vendedores novos lançados à mão */
+  (CONF.novos||[]).filter(function(n){return n.cod===c}).forEach(function(n,i){var x={key:c+'|NOVO|'+nomeChave(n.nome),nk:nomeChave(n.nome),cod:c,nome:nomeV(n.nome),nv:n.nv||'N1',novo:true,mesCasa:+n.mes||1,inc:true,op:false,semMeta:false};lo.vs.push(x);vends.push(x)});
+  lojas.push(lo)});
+ /* meta sugerida do vendedor */
+ vends.forEach(function(x){if(x.novo||x.op)return;
+  var ws=[[P.wV90,x.b90],[P.wVM,x.bM]].filter(function(y){return y[1]!=null}),sw=ws.reduce(function(s,y){return s+y[0]},0);
+  x.base=sw?ws.reduce(function(s,y){return s+y[0]*y[1]},0)/sw:0;x.fx=faixa(x.base);
+  x.aj=CONF.aj.v[x.key];var pct=x.aj!=null?x.aj:x.fx;
+  x.m0=x.base*(1+pct/100)*(1+(+P.glob||0)/100);x.piso=x.b90||0;x.presoPiso=x.m0<x.piso;x.sug=Math.max(x.m0,x.piso);
+  x.fora=x.bM!=null&&x.b90?(x.bM/x.b90):null});
+ lojas.forEach(function(lo){var ok=lo.vs.filter(function(x){return x.inc&&!x.novo&&!x.op&&x.sug>0}),med=ok.length?ok.reduce(function(s,x){return s+x.sug},0)/ok.length:0;
+  lo.vs.forEach(function(x){if(!x.novo)return;var r=x.mesCasa>=3?100:x.mesCasa===2?P.r2:P.r1;x.base=0;x.fx=0;x.piso=0;x.aj=null;x.sug=med*r/100;x.rampa=r})});
+ /* meta sugerida da loja: a soma dos vendedores fica "folga"% acima dela; o % de ajuste sobrescreve; teto de crescimento */
+ lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc}),sv=vs.reduce(function(s,x){return s+x.sug},0);lo.sumSug=sv;
+  var mS=vs.length?sv/(1+P.folga/100):lo.base*(1+(+P.glob||0)/100);lo.pctSug=lo.base?(mS/lo.base-1)*100:0;
+  lo.aj=CONF.aj.l[lo.cod];lo.meta=lo.aj!=null?lo.base*(1+lo.aj/100):mS;
+  lo.tetoHit=false;if(lo.aj==null&&lo.base&&P.teto>0&&lo.meta>lo.base*(1+P.teto/100)){lo.meta=lo.base*(1+P.teto/100);lo.tetoHit=true}
+  lo.metaSug=lo.meta});
+ /* meta geral da empresa: a diferença vai para as lojas com mais espaço de crescimento (vendedores nas faixas mais baixas) */
+ var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D};
+ if(G>0&&Math.abs(D)>1){
+  var livres=lojas.filter(function(l){return l.aj==null&&l.base>0});
+  for(var it=0;it<6&&Math.abs(D)>1&&livres.length;it++){
+   var w=livres.map(function(l){if(D>0)return l.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+(x.base||x.sug)*Math.max(x.fx||10,1)/100},0)||l.meta*.05;
+    var pisoL=l.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+(x.piso||0)},0)/(1+P.folga/100);return Math.max(l.meta-pisoL,0)});
+   var sw=w.reduce(function(s,x){return s+x},0);if(!(sw>0)){w=livres.map(function(l){return l.meta});sw=w.reduce(function(s,x){return s+x},0)}
+   var resto=0,prox=[];livres.forEach(function(l,i){var d=D*w[i]/sw,nv=l.meta+d;
+    if(D>0&&P.teto>0&&nv>l.base*(1+P.teto/100)){var lim=l.base*(1+P.teto/100);resto+=nv-lim;l.meta=lim;l.tetoHit=true}
+    else{l.meta=Math.max(nv,0);prox.push(l)}});
+   D=resto;livres=prox}
+  R.sobra=D;   /* não coube por causa do teto */
+ }
+ /* vendedores acompanham a loja: soma = meta da loja × (1 + folga); quem tem ajuste manual fica travado */
+ lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc});vs.forEach(function(x){x.meta=x.sug;x.abaixoPiso=false});
+  if(!vs.length)return;var alvo=lo.meta*(1+P.folga/100),soma=vs.reduce(function(s,x){return s+x.meta},0),dif=alvo-soma;
+  var mov=vs.filter(function(x){return x.aj==null&&!x.novo});if(Math.abs(dif)<1||!mov.length)return;
+  if(dif>0){var w=mov.map(function(x){return (x.base||x.meta)*Math.max(x.fx,1)}),sw=w.reduce(function(s,y){return s+y},0)||1;mov.forEach(function(x,i){x.meta+=dif*w[i]/sw})}
+  else{var marg=mov.map(function(x){return Math.max(x.meta-x.piso,0)}),sm=marg.reduce(function(s,y){return s+y},0);
+   if(sm>=-dif){mov.forEach(function(x,i){x.meta+=dif*marg[i]/sm})}
+   else{mov.forEach(function(x,i){x.meta-=marg[i]});var rest=-dif-sm,sw2=mov.reduce(function(s,x){return s+x.meta},0)||1;mov.forEach(function(x){x.meta-=rest*x.meta/sw2;x.abaixoPiso=true})}}});
+ lojas.forEach(function(lo){lo.sumV=lo.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+x.meta},0)})}
+
+/* ===== tela ===== */
+function preencherPar(){Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(i){i.value=pc(CONF.par[i.getAttribute('data-p')],2)});
+ $('iGeral').value=CONF.geral?fmt(CONF.geral):'';montarCal()}
+function montarCal(){var y=+ALVO.slice(0,4),m=+ALVO.slice(5,7)-1,n=new Date(y,m+1,0).getDate(),h='',DS=['dom','seg','ter','qua','qui','sex','sáb'];
+ for(var d=1;d<=n;d++){var i=isoD(y,m,d),p0=pesoPadrao(y,m,d),p=CONF.dias[i]!=null?CONF.dias[i]:p0,w=new Date(y,m,d,12).getDay();
+  h+='<button type="button" data-dia="'+i+'" class="'+(p===0?'p0':p===0.5?'p5':'')+'"'+(w===0?' disabled':'')+' title="'+(FERIADOS.has(i)?'feriado':'')+'">'+d+'<small>'+DS[w]+' · '+(p===1?'1':p===0.5?'½':'0')+'</small></button>'}
+ $('cal').innerHTML=h;
+ var nota='Dias úteis de '+mesTx(ALVO)+': <b>'+pc(duMes(ALVO,CONF.dias))+'</b> (padrão do Solcast: '+pc(duMes(ALVO))+').';
+ if(m===11)nota+=' Dica: 24/12 e 31/12 costumam ter expediente reduzido. Se as lojas fecharem mais cedo, marque como meio dia (½) para não inflar a meta.';
+ nota+=' Feriado municipal de uma loja só: use a coluna "− dias" na aba Lojas.';$('calNota').innerHTML=nota}
+function montarFiltros(){var sups={};(CUR.L||[]).forEach(function(a){sups[regCurta(a[2])]=1});
+ $('fSup').innerHTML='<option value="">Rede inteira</option>'+Object.keys(sups).sort().map(function(s){return '<option'+(s===ST.sup?' selected':'')+'>'+esc(s)+'</option>'}).join('');lojasFiltro()}
+function lojasFiltro(){var ls=(CUR.L||[]).filter(function(a){return !ST.sup||regCurta(a[2])===ST.sup}).map(function(a){return cod3(a[0])}).sort();
+ if(ST.loja&&ls.indexOf(ST.loja)<0)ST.loja='';
+ $('fLoja').innerHTML='<option value="">Todas as lojas</option>'+ls.map(function(c){return '<option value="'+c+'"'+(c===ST.loja?' selected':'')+'>'+c+' · '+esc(lojaNome(c))+'</option>'}).join('')}
+var vis=function(l){return (!ST.sup||l.sup===ST.sup)&&(!ST.loja||l.cod===ST.loja)};
+var bus=function(t){return !ST.busca||String(t).toLowerCase().indexOf(ST.busca)>=0};
+var cel=function(v,cls){return '<td'+(cls?' class="'+cls+'"':'')+'>'+(v==null?'<span class="sub">–</span>':v)+'</td>'};
+var pcs=function(v){return v==null?null:'<span class="'+(v>=0?'up':'dn')+'">'+(v>=0?'+':'')+pc(v)+'%</span>'};
+
+function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.reduce(function(s,l){return s+l.meta},0),SV=R.lojas.reduce(function(s,l){return s+l.sumV},0);
+ var fM=R.lojas.reduce(function(s,l){return s+(l.fM?l.fM/duMes(MS.m1.k)*l.dT:0)},0);   /* mês anterior no ritmo de dias do mês da meta */
+ $('sub').innerHTML='Meta de <b>'+mesTx(ALVO)+'</b> · '+pc(duMes(ALVO,CONF.dias))+' dias úteis'+(SALVO[ALVO]&&SALVO[ALVO].em?' · ajustes salvos por '+esc(SALVO[ALVO].por||'')+' em '+esc(SALVO[ALVO].em):'');
+ $('kLojas').textContent=rsK(S);$('dLojas').innerHTML=(fM?'vs. ritmo de '+mesTx(MS.m1.k,1)+(MS.m1.d&&MS.m1.d.parcial?' (projetado)':'')+': '+pcs((S/fM-1)*100):'')+(R.G?' · sem a meta geral seria '+rsK(R.S0):'');
+ $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
+ $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
+ /* mês em andamento: ritmo e projeção */
+ if(!CUR_FECH){var fr=0,pj=0,mt=0;(CUR.L||[]).forEach(function(a){var f=+a[5]||0;fr+=f;pj+=(+a[6]>0)?+a[6]:(UD?f/UD*UT:f);mt+=+a[3]||0});
+  $('lAnd').textContent=mesTx(CURK)+' em andamento';$('kAnd').textContent=rsK(pj);
+  $('dAnd').innerHTML='projeção pelo ritmo · faturado '+rsK(fr)+' em '+pc(UD)+' de '+pc(UT)+' dias úteis'+(mt?' · '+pc(pj/mt*100,0)+'% da meta':'')}
+ else{$('lAnd').textContent=mesTx(CURK)+' fechado';var ff=(CUR.L||[]).reduce(function(s,a){return s+(+a[5]||0)},0),mm=(CUR.L||[]).reduce(function(s,a){return s+(+a[3]||0)},0);$('kAnd').textContent=rsK(ff);$('dAnd').innerHTML=mm?pc(ff/mm*100,0)+'% da meta do mês':''}
+ /* fontes */
+ var f=[['ly','Mesmo mês do ano anterior','peso '+P.wLY+'% na loja'],['m3','Média 90 dias','1º mês'],['m2','Média 90 dias','2º mês'],['m1','Mês anterior','peso '+P.wLM+'% loja · '+P.wVM+'% vendedor']];
+ $('fontes').innerHTML=f.map(function(x){var m=MS[x[0]],ok=m&&m.d;return '<div class="fonte'+(ok?'':' x')+'"><b>'+mesTx(m.k,1)+'</b> · '+x[1]+' · '+(ok?(m.sim?'repete a projeção do mês atual':m.d.parcial?'projetado pelo ritmo':'fechado')+' · '+pc(duMes(m.k))+' dias':'<b>sem dados no app</b>')+'</div>'}).join('');
+ $('nDias').innerHTML=MS.ly&&!MS.ly.d?'Sem '+mesTx(MS.ly.k)+' no histórico: os '+P.wLY+'% do ano anterior foram divididos entre média 90 dias e mês anterior.':'';
+ ['lojas','vend','sug'].forEach(function(t){document.querySelector('[data-tab="'+t+'"]').setAttribute('aria-selected',ST.tab===t);$({lojas:'pLojas',vend:'pVend',sug:'pSug'}[t]).hidden=ST.tab!==t});
+ if(ST.tab==='lojas')rLojas(ls);else if(ST.tab==='vend')rVend(ls);else rSug();
+ $('rodape').innerHTML='<b>Como a conta é feita.</b> Toda venda é convertida para os dias úteis do mês da meta: <b>venda ÷ dias úteis do período × dias úteis de '+mesTx(ALVO)+'</b> (sábado = ½, feriado = 0). '+
+  '<b>Loja</b>: '+P.wLY+'% mesmo mês do ano anterior + '+P.wL90+'% média 90 dias + '+P.wLM+'% mês anterior = base; a meta sugerida faz a soma dos vendedores ficar '+P.folga+'% acima da loja (o "% sug."), com teto de +'+P.teto+'% sobre a base. '+
+  '<b>Vendedor</b>: '+P.wV90+'% média 90 dias + '+P.wVM+'% mês anterior = base; cresce pela faixa (abaixo de 50 mil +'+P.f0+'%, 50–75 mil +'+P.f1+'%, 75–100 mil +'+P.f2+'%, acima de 100 mil +'+P.f3+'%) e <b>nunca fica abaixo da média 90 dias</b>. Gerente, assistente e auxiliar (metas 1,00 / 2,00 / 3,00) ficam fora. '+
+  '<b>Meta geral</b>: a diferença vai para as lojas cujos vendedores têm mais espaço de crescimento (base × % da faixa); quem tem % de ajuste lançado fica travado. Se a meta geral exigir cortar abaixo da média 90 dias, a meta geral prevalece e o vendedor recebe o alerta "abaixo do piso". '+
+  '<b>Simulação</b>: enquanto o mês não fecha, o mês em andamento entra pela projeção do ritmo (faturado ÷ dias úteis decorridos × dias úteis do mês).'}
+
+function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2><span class="nota">% ajuste sobrescreve o sugerido · − dias = feriado municipal</span></div><div class="scroll"><table class="tbl"><thead><tr>'+
+ '<th>Loja</th><th class="e">Supervisor</th><th>'+mesTx(MS.ly.k,1)+'<br>aj.</th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>aj.</th><th>Base</th><th>% sug.</th><th>% ajuste</th><th>− dias</th><th>Meta loja</th><th>vs. ritmo<br>'+mesTx(MS.m1.k,1)+'</th><th>Soma vend.</th><th>Alertas</th></tr></thead><tbody>';
+ ls.filter(function(l){return bus(l.cod+' '+l.nome+' '+l.sup)}).forEach(function(l){tot.b+=l.base;tot.m+=l.meta;tot.v+=l.sumV;tot.fM+=l.fM?l.fM/duMes(MS.m1.k)*l.dT:0;
+  var al=(l.tetoHit?'<span class="chip w">teto</span>':'')+(l.semLY?'<span class="chip n">sem ano ant.</span>':'')+(l.vs.some(function(x){return x.abaixoPiso})?'<span class="chip b">vend. abaixo do piso</span>':'')+(l.vs.some(function(x){return x.semMeta&&!x.inc})?'<span class="chip w">vend. sem meta</span>':'');
+  h+='<tr><td><b>'+l.cod+'</b> '+esc(l.nome)+'</td>'+cel(esc(l.sup),'e')+cel(l.bLY!=null?rsK(l.bLY):null)+cel(l.b90!=null?rsK(l.b90):null)+cel(l.bM!=null?rsK(l.bM):null)+cel('<b>'+rsK(l.base)+'</b>')+cel(pcs(l.pctSug))+
+   '<td><input data-al="'+l.cod+'" class="'+(l.aj!=null?'on':'')+'" value="'+(l.aj!=null?pc(l.aj,2):'')+'" placeholder="'+pc(l.pctSug,1)+'" inputmode="decimal"'+(PODE||DEMO?'':' disabled')+'></td>'+
+   '<td><input data-mun="'+l.cod+'" value="'+(CONF.mun[l.cod]?pc(CONF.mun[l.cod]):'')+'" placeholder="0" inputmode="decimal" style="width:44px"></td>'+
+   cel('<b>'+rs(l.meta)+'</b>')+cel(l.fM?pcs((l.meta/(l.fM/duMes(MS.m1.k)*l.dT)-1)*100):null)+cel(rsK(l.sumV))+'<td class="e">'+al+'</td></tr>'});
+ h+='<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td>'+cel(rsK(tot.b))+'<td></td><td></td><td></td>'+cel(rs(tot.m))+cel(tot.fM?pcs((tot.m/tot.fM-1)*100):null)+cel(rsK(tot.v))+'<td></td></tr></tbody></table></div>';
+ $('pLojas').innerHTML=h}
+
+function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span class="nota">% ajuste trava o vendedor · desmarque para tirar do cálculo</span></div>';
+ if(PODE||DEMO)h+='<div class="novo"><b class="sub">Incluir vendedor novo:</b><input id="nNome" placeholder="Nome" style="flex:1 1 180px"><select id="nLoja">'+R.lojas.map(function(l){return '<option value="'+l.cod+'"'+(l.cod===ST.loja?' selected':'')+'>'+l.cod+' · '+esc(l.nome)+'</option>'}).join('')+'</select><select id="nNv"><option>N1</option><option>N2</option><option>N3</option><option>N4</option><option>N5</option></select><select id="nMes"><option value="1">1º mês ('+P.r1+'%)</option><option value="2">2º mês ('+P.r2+'%)</option><option value="3">3º mês (100%)</option></select><button class="btn pri" id="nAdd" type="button">Incluir</button></div>';
+ h+='<div class="scroll"><table class="tbl"><thead><tr><th>Vendedor</th><th></th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>aj.</th><th>Base</th><th>Faixa</th><th>% ajuste</th><th>Sugerida</th><th>Meta final</th><th>vs. 90d</th><th>Meta atual</th><th>Alertas</th></tr></thead><tbody>';
+ ls.forEach(function(l){var vs=l.vs.filter(function(x){return !x.op&&bus(x.nome+' '+l.nome+' '+l.cod)});if(!vs.length)return;
+  vs.sort(function(a,b){return (b.inc-a.inc)||((b.meta||b.sug||0)-(a.meta||a.sug||0))});
+  h+='<tr class="grp"><td colspan="12">'+l.cod+' · '+esc(l.nome)+' · meta da loja <b>'+rs(l.meta)+'</b> · vendedores '+rs(l.sumV)+(l.meta?' ('+pcs((l.sumV/l.meta-1)*100)+')':'')+'</td></tr>';
+  vs.forEach(function(x){var al='';
+   if(x.novo)al+='<span class="chip n">novo · '+x.mesCasa+'º mês · '+x.rampa+'%</span> <button class="btn" style="min-height:24px;padding:1px 8px;font-size:11px" data-rmnovo="'+esc(x.key)+'" type="button">remover</button>';
+   if(x.semMeta)al+='<span class="chip w">sem meta no mês</span>';if(x.presoPiso)al+='<span class="chip n">no piso 90d</span>';if(x.abaixoPiso)al+='<span class="chip b">abaixo do piso</span>';
+   if(x.curto)al+='<span class="chip n">'+x.nm+' de 3 meses</span>';if(x.fora!=null&&x.fora>1.4)al+='<span class="chip w">mês ant. '+pc((x.fora-1)*100,0)+'% acima da média</span>';if(x.fora!=null&&x.fora<0.6)al+='<span class="chip w">mês ant. fraco</span>';
+   h+='<tr class="'+(x.inc?'':'fora')+'"><td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-inc="'+esc(x.key)+'"'+(x.inc?' checked':'')+(x.novo?' disabled':'')+' style="width:auto"> '+esc(x.nome)+'</label></td>'+cel(x.nv?'<span class="chip">'+x.nv+'</span>':'')+
+    cel(x.b90!=null?rsK(x.b90):null)+cel(x.bM!=null?rsK(x.bM):null)+cel(x.novo?null:'<b>'+rsK(x.base)+'</b>')+cel(x.novo?null:'+'+pc(x.fx)+'%')+
+    '<td>'+(x.novo?'':'<input data-av="'+esc(x.key)+'" class="'+(x.aj!=null?'on':'')+'" value="'+(x.aj!=null?pc(x.aj,2):'')+'" placeholder="'+pc(x.fx)+'" inputmode="decimal">')+'</td>'+
+    cel(rsK(x.sug))+cel(x.inc?'<b>'+rs(x.meta)+'</b>':null)+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+'</td></tr>'})});
+ h+='</tbody></table></div>';$('pVend').innerHTML=h;
+ var b=$('nAdd');if(b)b.onclick=function(){var n=$('nNome').value.trim();if(!n){$('nNome').focus();return}
+  CONF.novos.push({nome:n,cod:$('nLoja').value,nv:$('nNv').value,mes:+$('nMes').value});sujo();calcular();render()}}
+
+/* ===== sugestões automáticas ===== */
+function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(function(x){return x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
+ var add=function(c,t,p,ex){it.push('<div class="it '+c+'"><h4>'+t+'</h4><p>'+p+'</p>'+(ex?'<p class="ex">Exemplo: '+ex+'</p>':'')+'</div>')};
+ if(!MS.ly.d)add('w','Falta o '+mesTx(MS.ly.k)+' no histórico do app','Sem o mesmo mês do ano anterior, a sazonalidade fica de fora e o peso dele ('+P.wLY+'%) foi repartido entre média 90 dias e mês anterior. Suba o INDICADORES e o META de '+mesTx(MS.ly.k)+' pelo Painel de Metas ("Mês dos arquivos") para a conta completa.','dezembro costuma vender diferente de novembro; sem o dezembro passado, a meta repete o ritmo recente e pode ficar baixa (ou alta) demais para o mês.');
+ if(+ALVO.slice(5,7)===12&&CONF.dias[ALVO.slice(0,4)+'-12-24']==null)add('w','24/12 e 31/12 contados como dia cheio','Se as lojas fecham mais cedo nesses dias, marque ½ no calendário das Premissas. Cada dia cheio a mais aumenta a meta de todo mundo em cerca de '+pc(100/duMes(ALVO,CONF.dias),1)+'%.','uma loja com base de R$ 300 mil em 24 dias ganha cerca de R$ 12,5 mil de meta por dia cheio; com ½ dia, são R$ 6,2 mil.');
+ var piso=vs.filter(function(x){return x.presoPiso});if(piso.length)add('','Vendedores presos no piso da média 90 dias ('+piso.length+')','O mês anterior caiu tanto que a conta com a faixa ficou abaixo da média de 90 dias, então a meta subiu para o piso. Vale olhar o que aconteceu no mês passado antes de cobrar.',esc(piso.slice(0,3).map(function(x){return x.nome+' ('+x.cod+')'}).join(', ')));
+ var ab=vs.filter(function(x){return x.abaixoPiso});if(ab.length)add('b','Meta geral cortou abaixo do piso ('+ab.length+')','Para fechar a meta geral, estes vendedores ficaram abaixo da média de 90 dias. Ou a meta geral está baixa para a rede, ou dá para travar esses vendedores com % de ajuste e tirar de outra loja.',esc(ab.slice(0,4).map(function(x){return x.nome}).join(', ')));
+ var fora=vs.filter(function(x){return x.fora!=null&&x.fora>1.4}).sort(function(a,b){return b.fora-a.fora});
+ if(fora.length)add('w','Mês anterior fora da curva ('+fora.length+')','Venderam no mês passado bem acima da própria média. Se foi uma venda pontual (obra, CNPJ grande), a meta herda esse pico. Confira e, se for o caso, lance um % de ajuste menor.',esc(fora.slice(0,3).map(function(x){return x.nome+' +'+pc((x.fora-1)*100,0)+'%'}).join(' · ')));
+ var sm=R.vends.filter(function(x){return x.semMeta&&!x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
+ if(sm.length)add('w','Venderam sem meta no mês ('+sm.length+')','Estão fora da conta. Se são vendedores ativos, marque a caixinha na aba Vendedores.',esc(sm.slice(0,4).map(function(x){return x.nome+' ('+x.cod+', '+rsK(x.fM||0)+')'}).join(' · ')));
+ var perto=vs.filter(function(x){return !x.novo&&x.base>=FX[0]*0.9&&x.base<FX[0]});if(perto.length)add('g','Perto de virar a faixa dos 50 mil ('+perto.length+')','Com +'+P.f0+'% a meta já passa dos 50 mil. São os que mais crescem com acompanhamento de perto: cliente da carteira parado e orçamento em aberto.',esc(perto.slice(0,4).map(function(x){return x.nome+' (base '+rsK(x.base)+' → '+rsK(x.meta)+')'}).join(' · ')));
+ var alto=ls.filter(function(l){return l.fM&&l.meta/(l.fM/duMes(MS.m1.k)*l.dT)>1.25}),baixo=ls.filter(function(l){return l.fM&&l.meta/(l.fM/duMes(MS.m1.k)*l.dT)<1});
+ if(alto.length)add('w','Lojas com salto acima de 25% sobre o ritmo do mês anterior ('+alto.length+')','Geralmente é efeito do ano anterior forte ou da meta geral. Meta muito distante do ritmo desanima a equipe antes da metade do mês.',esc(alto.slice(0,4).map(function(l){return l.cod+' '+l.nome}).join(' · ')));
+ if(baixo.length)add('','Lojas com meta abaixo do ritmo do mês anterior ('+baixo.length+')','Costuma acontecer quando o mês anterior foi atípico ou o ano anterior foi fraco. Se a loja está em boa fase, um % de ajuste evita meta folgada.',esc(baixo.slice(0,4).map(function(l){return l.cod+' '+l.nome}).join(' · ')));
+ if(R.G){var top=ls.slice().sort(function(a,b){return (b.meta-b.metaSug)-(a.meta-a.metaSug)}).slice(0,5);add('','Para onde foi a meta geral','A diferença de '+rsK(R.D)+' foi para as lojas com mais vendedores nas faixas de crescimento mais altas.',esc(top.map(function(l){return l.cod+' '+l.nome+' '+(l.meta-l.metaSug>=0?'+':'')+rsK(l.meta-l.metaSug)}).join(' · ')))}
+ add('','Trave antes de divulgar','Depois de aprovar, salve os ajustes. A simulação do mês seguinte continua mexendo com o ritmo, mas o que foi salvo para '+mesTx(ALVO)+' fica guardado.','');
+ $('pSug').innerHTML='<div class="hd"><h2>Sugestões para '+mesTx(ALVO)+'</h2><span class="nota">geradas a partir dos números do filtro</span></div><div class="sug">'+it.join('')+'</div>'}
+
+/* ===== eventos ===== */
+var SUJO=false;function sujo(){SUJO=true;var b=$('btnSalvar');if(b&&PODE){b.textContent='💾 Salvar ajustes •';b.classList.add('ouro')}}
+function ligar(){
+ Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){ST.tab=b.getAttribute('data-tab');render()}});
+ $('fSup').onchange=function(){ST.sup=this.value;lojasFiltro();render()};$('fLoja').onchange=function(){ST.loja=this.value;render()};
+ $('fBusca').oninput=function(){ST.busca=this.value.trim().toLowerCase();render()};
+ $('iGeral').onchange=function(){var n=num(this.value);CONF.geral=n>0?n:null;this.value=CONF.geral?fmt(CONF.geral):'';sujo();calcular();render()};
+ $('dPar').addEventListener('change',function(e){var k=e.target.getAttribute('data-p');if(!k)return;var n=num(e.target.value);CONF.par[k]=n==null?PAR0[k]:n;e.target.value=pc(CONF.par[k],2);sujo();calcular();render()});
+ $('cal').onclick=function(e){var b=e.target.closest('[data-dia]');if(!b)return;var i=b.getAttribute('data-dia'),y=+i.slice(0,4),m=+i.slice(5,7)-1,d=+i.slice(8,10),p0=pesoPadrao(y,m,d),p=CONF.dias[i]!=null?CONF.dias[i]:p0,nx=p===1?0.5:p===0.5?0:1;
+  if(nx===p0)delete CONF.dias[i];else CONF.dias[i]=nx;sujo();montarCal();calcular();render()};
+ document.addEventListener('change',function(e){var t=e.target,a;
+  if((a=t.getAttribute('data-al'))){var n=num(t.value);if(n==null)delete CONF.aj.l[a];else CONF.aj.l[a]=n}
+  else if((a=t.getAttribute('data-mun'))){var n2=num(t.value);if(!n2)delete CONF.mun[a];else CONF.mun[a]=n2}
+  else if((a=t.getAttribute('data-av'))){var n3=num(t.value);if(n3==null)delete CONF.aj.v[a];else CONF.aj.v[a]=n3}
+  else if((a=t.getAttribute('data-inc'))){var x=R.vends.filter(function(v){return v.key===a})[0];if(!x)return;if(x.semMeta){if(t.checked)CONF.inc[a]=1;else delete CONF.inc[a]}else{if(t.checked)delete CONF.exc[a];else CONF.exc[a]=1}}
+  else return;sujo();calcular();render()});
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-rmnovo]');if(!b)return;var k=b.getAttribute('data-rmnovo');CONF.novos=CONF.novos.filter(function(n){return n.cod+'|NOVO|'+nomeChave(n.nome)!==k});sujo();calcular();render()});
+ $('btnSalvar').onclick=salvar;$('btnPlan').onclick=exportar}
+
+function salvar(){if(!PODE)return;var b=$('btnSalvar');b.disabled=true;b.textContent='Salvando…';
+ CONF.por=NOME_EU;CONF.em=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ CONF.metas={l:{},v:{}};R.lojas.forEach(function(l){CONF.metas.l[l.cod]=Math.round(l.meta);l.vs.forEach(function(x){if(x.inc)CONF.metas.v[x.key]=Math.round(x.meta)})});
+ var fim=function(ok,msg){b.disabled=false;b.classList.remove('ouro');b.textContent=ok?'✓ Salvo':'💾 Salvar ajustes';if(ok){SUJO=false;SALVO[ALVO]=JSON.parse(JSON.stringify(CONF));render();setTimeout(function(){b.textContent='💾 Salvar ajustes'},2500)}else aviso(esc(msg))};
+ if(DEMO){fim(true);return}
+ STDados.chamar('conteudoLer').then(function(r){var T=(r&&r.ok&&r.cont&&r.cont[TAB])?JSON.parse(JSON.stringify(contDe(r.cont[TAB]))):{};
+  var ms=Object.keys(T).sort();while(ms.length>=12&&ms.indexOf(ALVO)<0)delete T[ms.shift()];T[ALVO]=CONF;var env={};env[TAB]=[T];
+  return STDados.chamar('conteudoSalvar',{tabelas:env}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.erro)||'O servidor não confirmou.');fim(true)})}).catch(function(e){fim(false,'Não salvou: '+((e&&e.message)||'sem conexão'))})}
+
+/* ===== planilha ===== */
+var XLSX_URLS=['https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],COR_OK=false;
+function carregarXLSX(){if(window.XLSX)return Promise.resolve();
+ var tenta=function(i){return new Promise(function(ok,erro){var s=document.createElement('script');s.src=XLSX_URLS[i];s.onload=function(){if(window.XLSX){COR_OK=i===0;ok()}else erro()};s.onerror=function(){erro()};document.head.appendChild(s)})
+  .catch(function(){if(i+1<XLSX_URLS.length)return tenta(i+1);throw new Error('sem conexão para montar a planilha')})};return tenta(0)}
+function aba(tit,cols,rows){var ws=XLSX.utils.aoa_to_sheet([[tit],[]].concat([cols.map(function(c){return c[0]})],rows));
+ for(var i=0;i<rows.length;i++)for(var j=0;j<cols.length;j++){var c=ws[XLSX.utils.encode_cell({r:3+i,c:j})];if(c&&c.t==='n')c.z=cols[j][1]==='r'?'"R$" #,##0':cols[j][1]==='p'?'0.0"%"':'0.0'}
+ if(COR_OK){var a=XLSX.utils.encode_cell({r:0,c:0});ws[a].s={font:{bold:true,sz:14,color:{rgb:'1C3F8F'}}};for(var k=0;k<cols.length;k++){var h=ws[XLSX.utils.encode_cell({r:2,c:k})];if(h)h.s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1C3F8F'}},alignment:{wrapText:true}}}}
+ ws['!cols']=cols.map(function(c){return {wch:c[2]}});return ws}
+function exportar(){var b=$('btnPlan'),t=b.textContent;b.disabled=true;b.textContent='Montando…';
+ carregarXLSX().then(function(){var wb=XLSX.utils.book_new(),r1=function(v){return v==null?'':Math.round(v)},p1=function(v){return v==null?'':Math.round(v*10)/10};
+  var LC=[['Loja','t',8],['Nome','t',18],['Supervisor','t',16],[mesTx(MS.ly.k)+' ajustado','r',15],['Média 90d ajustada','r',15],[mesTx(MS.m1.k)+' ajustado','r',15],['Base ponderada','r',15],['% sugerido','p',10],['% ajuste','p',10],['Dias úteis','n',9],['META DA LOJA','r',16],['Soma vendedores','r',15],['Alertas','t',30]];
+  var lr=R.lojas.map(function(l){return [l.cod,l.nome,l.sup,r1(l.bLY),r1(l.b90),r1(l.bM),r1(l.base),p1(l.pctSug),l.aj==null?'':l.aj,l.dT,r1(l.meta),r1(l.sumV),[l.tetoHit?'teto':'',l.semLY?'sem ano anterior':''].filter(Boolean).join(', ')]});
+  XLSX.utils.book_append_sheet(wb,aba('Sugestão de Meta · Lojas · '+mesTx(ALVO),LC,lr),'Lojas');
+  var VC=[['Loja','t',8],['Vendedor','t',26],['Nível','t',6],['No cálculo','t',9],['Média 90d ajustada','r',15],[mesTx(MS.m1.k)+' ajustado','r',15],['Base','r',14],['Faixa %','p',8],['% ajuste','p',9],['Sugerida','r',14],['META FINAL','r',15],['Meta atual','r',13],['Alertas','t',34]];
+  var vr=[];R.lojas.forEach(function(l){l.vs.filter(function(x){return !x.op}).forEach(function(x){vr.push([l.cod,x.nome,x.nv,x.inc?'sim':'não',r1(x.b90),r1(x.bM),x.novo?'':r1(x.base),x.novo?'':x.fx,x.aj==null?'':x.aj,r1(x.sug),x.inc?r1(x.meta):'',x.metaAtual>3?r1(x.metaAtual):'',
+   [x.novo?'novo '+x.mesCasa+'º mês':'',x.semMeta?'sem meta no mês':'',x.presoPiso?'no piso 90d':'',x.abaixoPiso?'abaixo do piso':'',x.curto?x.nm+' de 3 meses':''].filter(Boolean).join(', ')])})});
+  XLSX.utils.book_append_sheet(wb,aba('Sugestão de Meta · Vendedores · '+mesTx(ALVO),VC,vr),'Vendedores');
+  var P=CONF.par,pr=[['Mês da meta',mesTx(ALVO)],['Dias úteis',duMes(ALVO,CONF.dias)],['Meta geral',CONF.geral||''],['Peso ano anterior (loja)',P.wLY],['Peso média 90d (loja)',P.wL90],['Peso mês anterior (loja)',P.wLM],['Peso média 90d (vendedor)',P.wV90],['Peso mês anterior (vendedor)',P.wVM],['Faixa < 50 mil',P.f0],['Faixa 50–75 mil',P.f1],['Faixa 75–100 mil',P.f2],['Faixa > 100 mil',P.f3],['Vendedores acima da loja %',P.folga],['Ajuste geral %',P.glob],['Teto loja %',P.teto],['Dias alterados',Object.keys(CONF.dias).map(function(k){return k.slice(8)+'/'+k.slice(5,7)+'='+CONF.dias[k]}).join(' ')]];
+  XLSX.utils.book_append_sheet(wb,aba('Premissas',[['Item','t',30],['Valor','t',20]],pr),'Premissas');
+  XLSX.writeFile(wb,'Sugestao_de_Meta_'+ALVO+'.xlsx')}).catch(function(e){aviso(esc(e.message))}).then(function(){b.disabled=false;b.textContent=t})}
+
+/* ===== entrada ===== */
+var q=new URLSearchParams(location.search);DEMO=!!q.get('demo');var DEMO_MESES={};
+if(DEMO){
+ var cods=Object.keys(CURTO),regs=['SUPERVISOR BRUNO SÓ TINTAS','SUPERVISOR DANILO SÓ TINTAS','SUPERVISOR RAMON SÓ TINTAS','SUPERVISOR CARLOS EDUARDO SÓ TINTAS'];
+ var sd=7,rnd=function(){sd=(sd*9301+49297)%233280;return sd/233280};
+ var nomes=['ANA SOUZA','BRUNO LIMA','CARLA DIAS','DIEGO ROCHA','EDUARDA MELO','FABIO NUNES','GABRIEL REIS','HELENA CRUZ','IGOR PAIVA','JULIA MOTA','KAUA SILVA','LARA PINTO'];
+ var base={};cods.forEach(function(c,i){var n=2+Math.floor(rnd()*3),vs=[];for(var k=0;k<n;k++)vs.push([String(100+i*10+k)+' - '+nomes[(i+k)%12]+' N'+(1+Math.floor(rnd()*3)),25000+rnd()*110000]);base[c]=vs});
+ var pac=function(k,fat,parc){var sz=+k.slice(5,7)===12?1.12:1,L=cods.map(function(c,i){var vs=base[c].map(function(v,j){var f=Math.round(v[1]*sz*(.75+rnd()*.5)*fat);if(k<'2026-10'&&j===2)f=0;return [v[0],Math.round(v[1]*1.1),f,Math.round(v[1])]});
+  if(i%5===0&&k>='2026-11')vs.push(['9'+i+' - NOVATO '+i+' N1',0,Math.round(8000+rnd()*15000),0]);
+  vs.push(['GERENTE '+c,1,Math.round(20000*fat),0]);vs.push(['ASSISTENTE '+c,2,0,0]);
+  var tf=vs.reduce(function(s,v){return s+v[2]},0)+Math.round(30000*fat*sz),mt=Math.round(tf/fat*1.05);return [c,'SO TINTAS '+c,regs[i%4],mt,mt,tf,parc?Math.round(tf/fat):0,Math.round(tf/fat*.95),[],vs]});
+  return {p:[MESES[+k.slice(5,7)-1].toUpperCase(),+k.slice(0,4),k+(parc?'-02':'-28'),0,0,0],L:L}};
+ ['2025-12','2026-09','2026-10','2026-11'].forEach(function(k){DEMO_MESES[k]=pac(k,1,false)});
+ var cur=pac('2026-12',1.5/24,true);cur.meses=[{k:'2025-12',f:1},{k:'2026-09',f:1},{k:'2026-10',f:1},{k:'2026-11',f:1}];
+ PODE=q.get('demo')!=='ver';NOME_EU='Bruno';comecar(cur);
+} else if(!window.STDados||!STDados.crachaGuardado){aviso('Abra este painel pelo <b>Só Tintas App</b>, já com o seu login.')}
+else {
+ var liberado=(function(){var s=null;try{s=JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null')}catch(e){}
+  var vis=null;try{vis=STDados.visao&&STDados.visao()}catch(e){}
+  var bruno=!vis&&!!s&&((String(s.nome||'').trim().toLowerCase()==='bruno'&&/coorden/i.test(String(s.papel||'')))||String(s.email||'').toLowerCase()==='supervisordelojas1@sotintasnet.com.br');
+  try{if(window.parent!==window&&typeof window.parent.podePainel==='function')return !!window.parent.podePainel('verSugMeta',bruno)}catch(e){}
+  return bruno})();
+ if(!liberado){aviso('Este painel é da coordenação.')}
+ else{aviso('Carregando os números do Painel de Metas…');
+  STDados.cracha().then(function(tk){TK=tk;
+   var pC=STDados.chamar('conteudoLer').then(function(j){return j&&j.ok&&j.cont?contDe(j.cont[TAB]):{}}).catch(function(){return {}});
+   return Promise.all([postPainel(tk),pC]).then(function(a){var r=a[0];SALVO=a[1]||{};
+    if(!r||!r.ok||!r.dados){aviso(esc((r&&r.erro)||'Não consegui buscar os números do Painel de Metas.'));return}
+    var c=STDados.crachaGuardado(),s=null;try{s=STDados.sessaoVisao()}catch(e){}
+    var vis2=null;try{vis2=STDados.visao&&STDados.visao()}catch(e){}
+    PODE=!!(c&&c.perfil==='coord'&&!vis2);NOME_EU=(s&&s.nome)||(c&&c.nome)||'';aviso('');comecar(r.dados)})
+  }).catch(function(e){aviso(esc((e&&e.message)||'Sem conexão com o servidor.'))})}
+}
+})();
+</script>
+</body></html>

@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v307",
+      "data": "02/12/2026",
+      "hora": "13:00",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta (teste)",
+          "o_que": "Painel novo na Gestão: meta da loja e do vendedor pelo mesmo mês do ano anterior, média de 90 dias e mês anterior, ajustados por dias úteis e feriados. Meta geral da empresa redistribuída nas lojas, % de ajuste por loja e vendedor, inclusão de vendedor novo, calendário do mês e simulação do mês seguinte pelo ritmo. Visível só para o Bruno (chave verSugMeta em Direitos de Acesso).",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v306",
       "data": "01/12/2026",
       "hora": "14:15",
