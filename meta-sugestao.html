@@ -145,7 +145,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
  <div class="aviso" id="aviso" hidden></div>
  <div id="app" hidden>
   <div class="kpis">
-   <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><label class="d" style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="cbAuto" style="width:auto;min-height:0"> Distribuir automaticamente nas lojas sem ajuste</label><div class="d" id="dGeral"></div></div>
+   <div class="k"><div class="l">Meta geral da empresa</div><input id="iGeral" inputmode="decimal" placeholder="opcional" aria-label="Meta geral da empresa em reais"><div class="d" id="dGeral"></div></div>
    <div class="k" id="kAjBox"><div class="l">Conforme ajustes manuais</div><div class="n" id="kAj">–</div><div class="d" id="dAj"></div></div>
    <div class="k"><div class="l">Soma das lojas</div><div class="n" id="kLojas">–</div><div class="d" id="dLojas"></div></div>
    <div class="k"><div class="l">Soma dos vendedores</div><div class="n" id="kVend">–</div><div class="d" id="dVend"></div></div>
@@ -355,9 +355,9 @@ function calcular(){var P=CONF.par;
   lo.tetoHit=false;if(lo.aj==null&&lo.base&&P.teto>0&&lo.meta>lo.base*(1+P.teto/100)){lo.meta=lo.base*(1+P.teto/100);lo.tetoHit=true}
   lo.metaSug=lo.meta});
  /* meta geral da empresa: a diferença vai para as lojas com mais espaço de crescimento (vendedores nas faixas mais baixas) */
- var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D,auto:!!CONF.autoGeral};
- /* 02/12/2026: a meta geral só redistribui se a chave estiver ligada; desligada, ela é só referência (o ajuste de uma loja não mexe nas outras) */
- if(G>0&&CONF.autoGeral&&Math.abs(D)>1){
+ var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D};
+ /* 02/12/2026 (Bruno): a meta geral é só referência; nada é redistribuído. O card "Conforme ajustes manuais" mostra se a soma está acima ou abaixo dela */
+ if(false){
   var livres=lojas.filter(function(l){return l.aj==null&&l.base>0});
   for(var it=0;it<6&&Math.abs(D)>1&&livres.length;it++){
    var w=livres.map(function(l){if(D>0)return l.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+(x.base||x.sug)*Math.max(x.fx||10,1)/100},0)||l.meta*.05;
@@ -405,7 +405,7 @@ var pcs=function(v){return v==null?null:'<span class="'+(v>=0?'up':'dn')+'">'+(v
 function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.reduce(function(s,l){return s+l.meta},0),SV=R.lojas.reduce(function(s,l){return s+l.sumV},0);
  var fM=R.lojas.reduce(function(s,l){return s+(l.fM?l.fM/duMes(MS.m1.k)*l.dT:0)},0);   /* mês anterior no ritmo de dias do mês da meta */
  $('sub').innerHTML='Meta de <b>'+mesTx(ALVO)+'</b> · '+pc(duMes(ALVO,CONF.dias))+' dias úteis'+(SALVO[ALVO]&&SALVO[ALVO].em?' · ajustes salvos por '+esc(SALVO[ALVO].por||'')+' em '+esc(SALVO[ALVO].em):'');
- $('kLojas').textContent=rsK(S);var nAbx=R.lojas.filter(function(l){return (+PE[l.cod]||0)>0&&l.meta<PE[l.cod]}).length;$('dLojas').innerHTML=(fM?'vs. ritmo de '+mesTx(MS.m1.k,1)+(MS.m1.d&&MS.m1.d.parcial?' (projetado)':'')+': '+pcs((S/fM-1)*100):'')+(R.G?' · sem a meta geral seria '+rsK(R.S0):'')+(Object.keys(PE).length?(nAbx?' · <b class="dn">⚠ '+nAbx+(nAbx>1?' lojas':' loja')+' abaixo do ponto de equilíbrio</b>':' · <b class="up">✓ nenhuma loja abaixo do ponto de equilíbrio</b>'):'');
+ $('kLojas').textContent=rsK(S);var nAbx=R.lojas.filter(function(l){return (+PE[l.cod]||0)>0&&l.meta<PE[l.cod]}).length;$('dLojas').innerHTML=(fM?'vs. ritmo de '+mesTx(MS.m1.k,1)+(MS.m1.d&&MS.m1.d.parcial?' (projetado)':'')+': '+pcs((S/fM-1)*100):'')+(Object.keys(PE).length?(nAbx?' · <b class="dn">⚠ '+nAbx+(nAbx>1?' lojas':' loja')+' abaixo do ponto de equilíbrio</b>':' · <b class="up">✓ nenhuma loja abaixo do ponto de equilíbrio</b>'):'');
  /* 02/12/2026: soma conforme os ajustes manuais (% de loja e de vendedor, vendedores incluídos/excluídos, novos), sem a redistribuição da meta geral, comparada com a meta geral */
  var nAjL=Object.keys(CONF.aj.l).length+Object.keys(CONF.fix.l).length,nAjV=Object.keys(CONF.aj.v).length+Object.keys(CONF.fix.v).length,box=$('kAjBox');box.classList.remove('acima','abaixo');
  $('kAj').textContent=rsK(R.S0);
@@ -414,9 +414,7 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
   $('dAj').innerHTML='<b class="'+(df>=0?'up':'dn')+'">'+(Math.abs(df)<1?'igual à meta geral':(df>0?'▲ ':'▼ ')+rsK(Math.abs(df))+' ('+(df>0?'+':'−')+pc(Math.abs(pp))+'%) '+(df>0?'acima':'abaixo')+' da meta geral')+'</b> · '+qtd}
  else $('dAj').innerHTML='Digite a meta geral para comparar · '+qtd;
  $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
- $('cbAuto').checked=!!CONF.autoGeral;$('cbAuto').disabled=!R.G;
- if(R.G&&!R.auto){var dd=R.G-R.S0;$('dGeral').innerHTML='Só comparação: cada loja fica com a sua meta. '+(Math.abs(dd)<1?'<b class="up">Soma igual à meta geral</b>':'<b class="'+(dd>0?'dn':'up')+'">'+(dd>0?'Faltam ':'Sobram ')+rsK(Math.abs(dd))+'</b> para a meta geral')}
- else $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
+ $('dGeral').innerHTML=R.G?'Referência para a rede · acompanhe no card ao lado':'Digite a meta da empresa para comparar';
  /* mês em andamento: ritmo e projeção */
  if(VAZIO){$('lAnd').textContent=mesTx(CURK)+' em andamento';$('kAnd').textContent='–';$('dAnd').innerHTML='o Painel ainda não tem a meta e as vendas de '+mesTx(CURK)+'; quadro de lojas e vendedores de '+mesTx(QUADRO_K)}
  else if(!CUR_FECH){var fr=0,pj=0,mt=0;(CUR.L||[]).forEach(function(a){var f=+a[5]||0;fr+=f;pj+=(+a[6]>0)?+a[6]:(UD?f/UD*UT:f);mt+=+a[3]||0});
@@ -432,7 +430,7 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
  $('rodape').innerHTML='<b>Como a conta é feita.</b> Toda venda é convertida para os dias úteis do mês da meta: <b>venda ÷ dias úteis do período × dias úteis de '+mesTx(ALVO)+'</b> (sábado = ½, feriado = 0). '+
   '<b>Loja</b>: '+P.wLY+'% mesmo mês do ano anterior + '+P.wL90+'% média 90 dias + '+P.wLM+'% mês anterior = base; a meta sugerida faz a soma dos vendedores ficar '+P.folga+'% acima da loja (o "% sug."), com teto de +'+P.teto+'% sobre a base. '+
   '<b>Vendedor</b>: '+P.wV90+'% média 90 dias + '+P.wVM+'% mês anterior = base; cresce pela faixa (abaixo de 50 mil +'+P.f0+'%, 50–75 mil +'+P.f1+'%, 75–100 mil +'+P.f2+'%, acima de 100 mil +'+P.f3+'%) e <b>nunca fica abaixo da média 90 dias</b>. Gerente, assistente e auxiliar (metas 1,00 / 2,00 / 3,00) ficam fora. '+
-  '<b>Meta geral</b>: a diferença vai para as lojas cujos vendedores têm mais espaço de crescimento (base × % da faixa); quem tem % de ajuste lançado fica travado. Se a meta geral exigir cortar abaixo da média 90 dias, a meta geral prevalece e o vendedor recebe o alerta "abaixo do piso". '+
+  '<b>Meta geral</b>: é só referência; o card "Conforme ajustes manuais" mostra se a soma das lojas está acima ou abaixo dela. Nada é redistribuído sozinho. '+
   '<b>Simulação</b>: enquanto o mês não fecha, o mês em andamento entra pela projeção do ritmo (faturado ÷ dias úteis decorridos × dias úteis do mês).'}
 
 function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2><span class="nota">% sobre a base: Meta = Base × (1 + %) · vazio = sugestão · ou digite a meta em R$ na coluna Meta loja · − dias = feriado municipal · ponto de equilíbrio '+(PE_INFO?'de '+esc(PE_INFO.em||'')+' ('+esc(PE_INFO.arq||'planilha PE')+')':'não carregado')+'</span>'+(PODE?'<label class="btn" style="min-height:32px;padding:5px 12px;font-size:12.5px;cursor:pointer">↑ Ponto de equilíbrio<input type="file" id="upPE" accept=".xlsx,.xls" hidden></label>':'')+'<span id="cx_tL"></span></div><div class="scroll"><table class="tbl" id="tL"><thead><tr>'+
@@ -519,7 +517,7 @@ function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(fu
  if(!MS.ly.d)add('w','Falta o '+mesTx(MS.ly.k)+' no histórico do app','Sem o mesmo mês do ano anterior, a sazonalidade fica de fora e o peso dele ('+P.wLY+'%) foi repartido entre média 90 dias e mês anterior. Suba o INDICADORES e o META de '+mesTx(MS.ly.k)+' pelo Painel de Metas ("Mês dos arquivos") para a conta completa.','dezembro costuma vender diferente de novembro; sem o dezembro passado, a meta repete o ritmo recente e pode ficar baixa (ou alta) demais para o mês.');
  if(+ALVO.slice(5,7)===12)add('g','24/12 e 31/12 contados como meio dia','As lojas fecham às 13h nesses dias, então cada um vale ½ dia útil (o Solcast conta inteiros). Dezembro fica com '+pc(duMes(ALVO,CONF.dias))+' dias úteis, e o dezembro do ano anterior também foi convertido com os mesmos meios dias.','uma loja que vende R$ 12 mil por dia cheio tem R$ 6 mil de meta em cada um desses dois dias, em vez de R$ 12 mil.');
  var piso=vs.filter(function(x){return x.presoPiso});if(piso.length)add('','Vendedores presos no piso da média 90 dias ('+piso.length+')','O mês anterior caiu tanto que a conta com a faixa ficou abaixo da média de 90 dias, então a meta subiu para o piso. Vale olhar o que aconteceu no mês passado antes de cobrar.',esc(piso.slice(0,3).map(function(x){return x.nome+' ('+x.cod+')'}).join(', ')));
- var ab=vs.filter(function(x){return x.abaixoPiso});if(ab.length)add('b','Meta geral cortou abaixo do piso ('+ab.length+')','Para fechar a meta geral, estes vendedores ficaram abaixo da média de 90 dias. Ou a meta geral está baixa para a rede, ou dá para travar esses vendedores com % de ajuste e tirar de outra loja.',esc(ab.slice(0,4).map(function(x){return x.nome}).join(', ')));
+ var ab=vs.filter(function(x){return x.abaixoPiso});if(ab.length)add('b','Vendedores abaixo do piso ('+ab.length+')','A meta lançada para a loja ficou baixa demais para os vendedores: para fechar a soma, estes ficaram abaixo da própria média de 90 dias. Suba a meta da loja ou trave esses vendedores com % sobre a base.',esc(ab.slice(0,4).map(function(x){return x.nome}).join(', ')));
  var fora=vs.filter(function(x){return x.fora!=null&&x.fora>1.4}).sort(function(a,b){return b.fora-a.fora});
  if(fora.length)add('w','Mês anterior fora da curva ('+fora.length+')','Venderam no mês passado bem acima da própria média. Se foi uma venda pontual (obra, CNPJ grande), a meta herda esse pico. Confira e, se for o caso, lance um % de ajuste menor.',esc(fora.slice(0,3).map(function(x){return x.nome+' +'+pc((x.fora-1)*100,0)+'%'}).join(' · ')));
  var sm=R.vends.filter(function(x){return x.semMeta&&!x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
@@ -528,7 +526,6 @@ function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(fu
  var alto=ls.filter(function(l){return l.fM&&l.meta/(l.fM/duMes(MS.m1.k)*l.dT)>1.25}),baixo=ls.filter(function(l){return l.fM&&l.meta/(l.fM/duMes(MS.m1.k)*l.dT)<1});
  if(alto.length)add('w','Lojas com salto acima de 25% sobre o ritmo do mês anterior ('+alto.length+')','Geralmente é efeito do ano anterior forte ou da meta geral. Meta muito distante do ritmo desanima a equipe antes da metade do mês.',esc(alto.slice(0,4).map(function(l){return l.cod+' '+l.nome}).join(' · ')));
  if(baixo.length)add('','Lojas com meta abaixo do ritmo do mês anterior ('+baixo.length+')','Costuma acontecer quando o mês anterior foi atípico ou o ano anterior foi fraco. Se a loja está em boa fase, um % de ajuste evita meta folgada.',esc(baixo.slice(0,4).map(function(l){return l.cod+' '+l.nome}).join(' · ')));
- if(R.G){var top=ls.slice().sort(function(a,b){return (b.meta-b.metaSug)-(a.meta-a.metaSug)}).slice(0,5);add('','Para onde foi a meta geral','A diferença de '+rsK(R.D)+' foi para as lojas com mais vendedores nas faixas de crescimento mais altas.',esc(top.map(function(l){return l.cod+' '+l.nome+' '+(l.meta-l.metaSug>=0?'+':'')+rsK(l.meta-l.metaSug)}).join(' · ')))}
  add('','Trave antes de divulgar','Depois de aprovar, salve os ajustes. A simulação do mês seguinte continua mexendo com o ritmo, mas o que foi salvo para '+mesTx(ALVO)+' fica guardado.','');
  $('pSug').innerHTML='<div class="hd"><h2>Sugestões para '+mesTx(ALVO)+'</h2><span class="nota">geradas a partir dos números do filtro</span></div><div class="sug">'+it.join('')+'</div>'}
 
@@ -538,7 +535,6 @@ function ligar(){
  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){ST.tab=b.getAttribute('data-tab');render()}});
  $('fSup').onchange=function(){ST.sup=this.value;lojasFiltro();render()};$('fLoja').onchange=function(){ST.loja=this.value;render()};
  $('fBusca').oninput=function(){ST.busca=this.value.trim().toLowerCase();render()};
- $('cbAuto').onchange=function(){CONF.autoGeral=this.checked;sujo();calcular();render()};
  $('iGeral').onchange=function(){var n=num(this.value);CONF.geral=n>0?n:null;this.value=CONF.geral?fmt(CONF.geral):'';sujo();calcular();render()};
  $('dPar').addEventListener('change',function(e){var k=e.target.getAttribute('data-p');if(!k)return;var n=num(e.target.value);CONF.par[k]=n==null?PAR0[k]:n;e.target.value=pc(CONF.par[k],2);sujo();calcular();render()});
  $('calNota').onclick=function(e){if(!e.target.closest('#calPadrao'))return;Object.keys(CONF.dias).forEach(function(k){if(k.slice(0,7)===ALVO)delete CONF.dias[k]});sujo();montarCal();calcular();render()};
