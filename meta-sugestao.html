@@ -156,11 +156,13 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
   <div class="tabs" role="tablist" aria-label="Visão">
    <button type="button" role="tab" aria-selected="true" data-tab="lojas">Lojas</button>
    <button type="button" role="tab" aria-selected="false" data-tab="vend">Vendedores</button>
+   <button type="button" role="tab" aria-selected="false" data-tab="sup">Supervisores</button>
    <button type="button" role="tab" aria-selected="false" data-tab="sug">Sugestões</button>
   </div>
   <div class="filtros2"><select id="fSup" aria-label="Supervisor"></select><select id="fLoja" aria-label="Loja"></select><input id="fBusca" placeholder="Buscar" aria-label="Buscar" autocomplete="off"></div>
   <section class="card" id="pLojas"></section>
   <section class="card" id="pVend" hidden></section>
+  <section class="card" id="pSup" hidden></section>
   <section class="card" id="pSug" hidden></section>
   <div class="rodape" id="rodape"></div>
  </div>
@@ -208,7 +210,7 @@ var PAR0={wLY:40,wL90:30,wLM:30,wV90:50,wVM:50,f0:20,f1:15,f2:10,f3:5,folga:10,g
 var FX=[50000,75000,100000];
 
 /* ===== estado ===== */
-var CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
+var QUADRO=null,VAZIO=false,RAW={},HIST={},CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
 var ST={tab:'lojas',sup:'',loja:'',busca:''};
 var R=null;   /* resultado do cálculo */
 
@@ -238,11 +240,11 @@ function postPainel(tk,mes){var b={tipo:'dados',u:'cracha',p:tk};if(mes)b.mes=me
  return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
 var TK=null;
 function buscarMes(k){
- if(k===CURK)return Promise.resolve(mesDoPacote(CUR,!CUR_FECH));
+ if(k===CURK)return Promise.resolve(VAZIO?null:mesDoPacote(CUR,!CUR_FECH));
  if(CACHE[k]!==undefined)return Promise.resolve(CACHE[k]);
  if(!MESES_OK[k]){CACHE[k]=null;return Promise.resolve(null)}
- if(DEMO){CACHE[k]=mesDoPacote(DEMO_MESES[k],false);return Promise.resolve(CACHE[k])}
- return postPainel(TK,k).then(function(r){CACHE[k]=(r&&r.ok&&r.dados&&(r.dados.L||[]).length)?mesDoPacote(r.dados,false):null;return CACHE[k]}).catch(function(){CACHE[k]=null;return null})}
+ if(DEMO){RAW[k]=DEMO_MESES[k];CACHE[k]=mesDoPacote(DEMO_MESES[k],false);return Promise.resolve(CACHE[k])}
+ return postPainel(TK,k).then(function(r){var ok=r&&r.ok&&r.dados&&(r.dados.L||[]).length;if(ok)RAW[k]=r.dados;CACHE[k]=ok?mesDoPacote(r.dados,false):null;return CACHE[k]}).catch(function(){CACHE[k]=null;return null})}
 
 /* ===== início: lê o mês corrente e decide qual meta sugerir ===== */
 function comecar(dados){CUR=dados;var p=dados.p||[],k0=chaveDoPacote(dados);
@@ -250,18 +252,24 @@ function comecar(dados){CUR=dados;var p=dados.p||[],k0=chaveDoPacote(dados);
  (dados.meses||[]).forEach(function(m){if(m&&m.k)MESES_OK[m.k]=m.f?'f':'p'});
  var L=dados.L||[],sF=0,sP=0,sM=0;L.forEach(function(l){sF+=+l[5]||0;sP+=+l[6]||0;sM+=+l[3]||0});
  CURK=k0;CUR_FECH=!!dados.f;
+ /* 02/12/2026: mês novo ainda sem lojas no Painel (META do mês não carregada): a meta é a do próprio mês e o quadro de lojas e vendedores vem do último mês fechado */
+ VAZIO=!L.length;
  /* mesmo teste do Painel: no dia 1º o "ATUAL" do Solcast ainda é o mês anterior inteiro */
- if(!CUR_FECH&&sF>0&&UD<=2&&sP<=sF*1.02&&!(sM>0&&sF<sM*0.5)){CURK=addM(k0,-1);CUR_FECH=true}
+ if(!VAZIO&&!CUR_FECH&&sF>0&&UD<=2&&sP<=sF*1.02&&!(sM>0&&sF<sM*0.5)){CURK=addM(k0,-1);CUR_FECH=true}
  if(CUR_FECH){UD=UT=duMes(CURK)}
  MESES_OK[CURK]=CUR_FECH?'f':'p';
  /* meta do mês atual se ele mal começou (até 3 dias úteis), senão já simula a do próximo */
  var opts=[];if(!CUR_FECH)opts.push([CURK,mesTx(CURK)+' · mês atual']);opts.push([addM(CURK,1),mesTx(addM(CURK,1))+(CUR_FECH?' · próximo mês':' · simulação')]);
  if(!CUR_FECH)opts.push([addM(CURK,2),mesTx(addM(CURK,2))+' · simulação']);
- ALVO=(!CUR_FECH&&UD<3)?CURK:addM(CURK,1);
+ ALVO=(VAZIO||(!CUR_FECH&&UD<3))?CURK:addM(CURK,1);
  $('fAlvo').innerHTML=opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===ALVO?' selected':'')+'>'+esc(o[1])+'</option>'}).join('');
  $('fAlvo').onchange=function(){ALVO=this.value;carregarAlvo()};
- $('app').hidden=false;$('btnPlan').disabled=false;$('btnSalvar').disabled=!PODE;$('btnSalvar').hidden=!PODE;
- ligar();carregarAlvo()}
+ var ult=Object.keys(MESES_OK).filter(function(k){return MESES_OK[k]==='f'&&k<CURK}).sort().pop();
+ var pq=(VAZIO&&ult)?buscarMes(ult).then(function(){QUADRO=RAW[ult]||null;QUADRO_K=ult}):Promise.resolve();
+ pq.then(function(){if(VAZIO&&!QUADRO){aviso('Ainda não há meses fechados no Painel de Metas para montar a sugestão.');return}
+  $('app').hidden=false;$('btnPlan').disabled=false;$('btnSalvar').disabled=!PODE;$('btnSalvar').hidden=!PODE;
+  ligar();carregarAlvo()})}
+var QUADRO_K='';
 
 var MS={};   /* meses usados no cálculo do alvo: ly, m1, m2, m3 */
 function carregarAlvo(){aviso('Buscando o histórico dos meses…');
@@ -270,7 +278,9 @@ function carregarAlvo(){aviso('Buscando o histórico dos meses…');
  return Promise.all(nm.map(function(n){var k=ks[n];if(k>CURK)return Promise.resolve(null);return buscarMes(k)})).then(function(a){
   MS={};nm.forEach(function(n,i){MS[n]={k:ks[n],d:a[i],fut:ks[n]>CURK}});
   /* simulação dois meses à frente: mês que ainda não existe = repete a projeção do mês atual */
-  ['m1','m2','m3'].forEach(function(n){if(MS[n].fut&&!MS[n].d){MS[n].d=mesDoPacote(CUR,!CUR_FECH);MS[n].sim=true}});
+  ['m1','m2','m3'].forEach(function(n){if(MS[n].fut&&!MS[n].d&&!VAZIO){MS[n].d=mesDoPacote(CUR,!CUR_FECH);MS[n].sim=true}});
+  /* mês do ano anterior fora do histórico do app: usa o faturado por loja lançado do Solcast (tabela sugmeta, chave _hist) */
+  if(!MS.ly.d&&HIST[MS.ly.k]){var h=HIST[MS.ly.k],o={lojas:{},man:true};Object.keys(h).forEach(function(c){if(/^\d{3}$/.test(c))o.lojas[c]={cod:c,fat:+h[c]||0,v:{}}});MS.ly.d=o}
   CONF=SALVO[ALVO]?JSON.parse(JSON.stringify(SALVO[ALVO])):confVazia();
   var c0=confVazia();Object.keys(c0).forEach(function(k){if(CONF[k]==null)CONF[k]=c0[k]});Object.keys(PAR0).forEach(function(k){if(CONF.par[k]==null)CONF.par[k]=PAR0[k]});
   aviso('');preencherPar();montarFiltros();calcular();render()})}
@@ -282,7 +292,7 @@ function vDe(m,c,nk){if(!m||!m.d)return null;var l=m.d.lojas[c];if(l&&l.v[nk])re
  var x=null;Object.keys(m.d.lojas).some(function(cc){var v=m.d.lojas[cc].v[nk];if(v){x=v;return true}});return x}   /* trocou de loja: acha pelo nome */
 function calcular(){var P=CONF.par;
  var duM={};['ly','m1','m2','m3'].forEach(function(n){duM[n]=MS[n].d?duMes(MS[n].k):0});
- var lojas=[],vends=[],ref=CUR;   /* quadro de vendedores = o do Painel de hoje */
+ var lojas=[],vends=[],ref=QUADRO||CUR;   /* quadro de vendedores = o do Painel de hoje (ou o do último mês fechado, se o mês ainda está vazio) */
  (ref.L||[]).forEach(function(a){var c=cod3(a[0]);if(c==='000')return;var dT=duLoja(c);
   var lo={cod:c,nome:lojaNome(c,a[1]),reg:a[2],sup:regCurta(a[2]),dT:dT,vs:[],metaAtual:+a[3]||0};
   var st=function(n){var m=MS[n];return m&&m.d&&m.d.lojas[c]?m.d.lojas[c]:null};
@@ -352,9 +362,9 @@ function montarCal(){var y=+ALVO.slice(0,4),m=+ALVO.slice(5,7)-1,n=new Date(y,m+
  var nota='Dias úteis de '+mesTx(ALVO)+': <b>'+pc(duMes(ALVO,CONF.dias))+'</b> (padrão do Solcast: '+pc(duMes(ALVO))+').';
  if(m===11)nota+=' Dica: 24/12 e 31/12 costumam ter expediente reduzido. Se as lojas fecharem mais cedo, marque como meio dia (½) para não inflar a meta.';
  nota+=' Feriado municipal de uma loja só: use a coluna "− dias" na aba Lojas.';$('calNota').innerHTML=nota}
-function montarFiltros(){var sups={};(CUR.L||[]).forEach(function(a){sups[regCurta(a[2])]=1});
+function montarFiltros(){var sups={};((QUADRO||CUR).L||[]).forEach(function(a){sups[regCurta(a[2])]=1});
  $('fSup').innerHTML='<option value="">Rede inteira</option>'+Object.keys(sups).sort().map(function(s){return '<option'+(s===ST.sup?' selected':'')+'>'+esc(s)+'</option>'}).join('');lojasFiltro()}
-function lojasFiltro(){var ls=(CUR.L||[]).filter(function(a){return !ST.sup||regCurta(a[2])===ST.sup}).map(function(a){return cod3(a[0])}).sort();
+function lojasFiltro(){var ls=((QUADRO||CUR).L||[]).filter(function(a){return !ST.sup||regCurta(a[2])===ST.sup}).map(function(a){return cod3(a[0])}).sort();
  if(ST.loja&&ls.indexOf(ST.loja)<0)ST.loja='';
  $('fLoja').innerHTML='<option value="">Todas as lojas</option>'+ls.map(function(c){return '<option value="'+c+'"'+(c===ST.loja?' selected':'')+'>'+c+' · '+esc(lojaNome(c))+'</option>'}).join('')}
 var vis=function(l){return (!ST.sup||l.sup===ST.sup)&&(!ST.loja||l.cod===ST.loja)};
@@ -369,16 +379,17 @@ function render(){if(!R)return;var P=CONF.par,ls=R.lojas.filter(vis),S=R.lojas.r
  $('kVend').textContent=rsK(SV);$('dVend').innerHTML=(S?pc((SV/S-1)*100)+'% acima da soma das lojas':'')+' · '+R.vends.filter(function(x){return x.inc}).length+' vendedores';
  $('dGeral').innerHTML=R.G?(Math.abs(R.D)<1?'<span class="up">Redistribuída nas lojas</span>':'Diferença distribuída: <b>'+(R.D>0?'+':'')+rsK(R.D)+'</b>')+(R.sobra&&Math.abs(R.sobra)>1?' · <span class="dn">'+rsK(R.sobra)+' não couberam no teto das lojas</span>':''):'Digite e o painel redistribui nas lojas';
  /* mês em andamento: ritmo e projeção */
- if(!CUR_FECH){var fr=0,pj=0,mt=0;(CUR.L||[]).forEach(function(a){var f=+a[5]||0;fr+=f;pj+=(+a[6]>0)?+a[6]:(UD?f/UD*UT:f);mt+=+a[3]||0});
+ if(VAZIO){$('lAnd').textContent=mesTx(CURK)+' em andamento';$('kAnd').textContent='–';$('dAnd').innerHTML='o Painel ainda não tem a meta e as vendas de '+mesTx(CURK)+'; quadro de lojas e vendedores de '+mesTx(QUADRO_K)}
+ else if(!CUR_FECH){var fr=0,pj=0,mt=0;(CUR.L||[]).forEach(function(a){var f=+a[5]||0;fr+=f;pj+=(+a[6]>0)?+a[6]:(UD?f/UD*UT:f);mt+=+a[3]||0});
   $('lAnd').textContent=mesTx(CURK)+' em andamento';$('kAnd').textContent=rsK(pj);
   $('dAnd').innerHTML='projeção pelo ritmo · faturado '+rsK(fr)+' em '+pc(UD)+' de '+pc(UT)+' dias úteis'+(mt?' · '+pc(pj/mt*100,0)+'% da meta':'')}
  else{$('lAnd').textContent=mesTx(CURK)+' fechado';var ff=(CUR.L||[]).reduce(function(s,a){return s+(+a[5]||0)},0),mm=(CUR.L||[]).reduce(function(s,a){return s+(+a[3]||0)},0);$('kAnd').textContent=rsK(ff);$('dAnd').innerHTML=mm?pc(ff/mm*100,0)+'% da meta do mês':''}
  /* fontes */
  var f=[['ly','Mesmo mês do ano anterior','peso '+P.wLY+'% na loja'],['m3','Média 90 dias','1º mês'],['m2','Média 90 dias','2º mês'],['m1','Mês anterior','peso '+P.wLM+'% loja · '+P.wVM+'% vendedor']];
- $('fontes').innerHTML=f.map(function(x){var m=MS[x[0]],ok=m&&m.d;return '<div class="fonte'+(ok?'':' x')+'"><b>'+mesTx(m.k,1)+'</b> · '+x[1]+' · '+(ok?(m.sim?'repete a projeção do mês atual':m.d.parcial?'projetado pelo ritmo':'fechado')+' · '+pc(duMes(m.k))+' dias':'<b>sem dados no app</b>')+'</div>'}).join('');
+ $('fontes').innerHTML=f.map(function(x){var m=MS[x[0]],ok=m&&m.d;return '<div class="fonte'+(ok?'':' x')+'"><b>'+mesTx(m.k,1)+'</b> · '+x[1]+' · '+(ok?(m.d.man?'faturado por loja lançado do Solcast':m.sim?'repete a projeção do mês atual':m.d.parcial?'projetado pelo ritmo':'fechado')+' · '+pc(duMes(m.k))+' dias':'<b>sem dados no app</b>')+'</div>'}).join('');
  $('nDias').innerHTML=MS.ly&&!MS.ly.d?'Sem '+mesTx(MS.ly.k)+' no histórico: os '+P.wLY+'% do ano anterior foram divididos entre média 90 dias e mês anterior.':'';
- ['lojas','vend','sug'].forEach(function(t){document.querySelector('[data-tab="'+t+'"]').setAttribute('aria-selected',ST.tab===t);$({lojas:'pLojas',vend:'pVend',sug:'pSug'}[t]).hidden=ST.tab!==t});
- if(ST.tab==='lojas')rLojas(ls);else if(ST.tab==='vend')rVend(ls);else rSug();
+ ['lojas','vend','sup','sug'].forEach(function(t){document.querySelector('[data-tab="'+t+'"]').setAttribute('aria-selected',ST.tab===t);$({lojas:'pLojas',vend:'pVend',sup:'pSup',sug:'pSug'}[t]).hidden=ST.tab!==t});
+ if(ST.tab==='lojas')rLojas(ls);else if(ST.tab==='vend')rVend(ls);else if(ST.tab==='sup')rSup();else rSug();
  $('rodape').innerHTML='<b>Como a conta é feita.</b> Toda venda é convertida para os dias úteis do mês da meta: <b>venda ÷ dias úteis do período × dias úteis de '+mesTx(ALVO)+'</b> (sábado = ½, feriado = 0). '+
   '<b>Loja</b>: '+P.wLY+'% mesmo mês do ano anterior + '+P.wL90+'% média 90 dias + '+P.wLM+'% mês anterior = base; a meta sugerida faz a soma dos vendedores ficar '+P.folga+'% acima da loja (o "% sug."), com teto de +'+P.teto+'% sobre a base. '+
   '<b>Vendedor</b>: '+P.wV90+'% média 90 dias + '+P.wVM+'% mês anterior = base; cresce pela faixa (abaixo de 50 mil +'+P.f0+'%, 50–75 mil +'+P.f1+'%, 75–100 mil +'+P.f2+'%, acima de 100 mil +'+P.f3+'%) e <b>nunca fica abaixo da média 90 dias</b>. Gerente, assistente e auxiliar (metas 1,00 / 2,00 / 3,00) ficam fora. '+
@@ -413,6 +424,17 @@ function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span cl
  h+='</tbody></table></div>';$('pVend').innerHTML=h;
  var b=$('nAdd');if(b)b.onclick=function(){var n=$('nNome').value.trim();if(!n){$('nNome').focus();return}
   CONF.novos.push({nome:n,cod:$('nLoja').value,nv:$('nNv').value,mes:+$('nMes').value});sujo();calcular();render()}}
+
+/* ===== supervisores: soma das lojas da carteira ===== */
+function porSup(){var g={};R.lojas.forEach(function(l){var x=g[l.sup]=g[l.sup]||{sup:l.sup,n:0,nv:0,base:0,meta:0,sumV:0,rit:0,fM:0,ly:0,b90:0};x.n++;x.nv+=l.vs.filter(function(v){return v.inc}).length;
+ x.base+=l.base;x.meta+=l.meta;x.sumV+=l.sumV;x.b90+=l.b90||0;x.ly+=l.bLY||0;if(l.fM){x.fM+=l.fM;x.rit+=l.fM/duMes(MS.m1.k)*l.dT}});return Object.keys(g).sort().map(function(k){return g[k]})}
+function rSup(){var S=porSup(),t={n:0,nv:0,base:0,meta:0,sumV:0,rit:0,fM:0,ly:0,b90:0};
+ var h='<div class="hd"><h2>Supervisores</h2><span class="nota">soma das lojas de cada carteira</span></div><div class="scroll"><table class="tbl"><thead><tr><th>Supervisor</th><th>Lojas</th><th>Vend.</th><th>'+mesTx(MS.ly.k,1)+'<br>aj.</th><th>Média 90d<br>aj.</th><th>'+mesTx(MS.m1.k,1)+'<br>faturado</th><th>Base</th><th>META SUGERIDA</th><th>vs. ritmo<br>'+mesTx(MS.m1.k,1)+'</th><th>Soma vend.</th><th>% da rede</th></tr></thead><tbody>';
+ var tot=S.reduce(function(a,x){return a+x.meta},0);
+ S.forEach(function(x){Object.keys(t).forEach(function(k){t[k]+=x[k]});
+  h+='<tr><td><b>'+esc(x.sup)+'</b></td>'+cel(x.n)+cel(x.nv)+cel(x.ly?rsK(x.ly):null)+cel(rsK(x.b90))+cel(rsK(x.fM))+cel(rsK(x.base))+cel('<b>'+rs(x.meta)+'</b>')+cel(x.rit?pcs((x.meta/x.rit-1)*100):null)+cel(rsK(x.sumV))+cel(pc(tot?x.meta/tot*100:0)+'%')+'</tr>'});
+ h+='<tr class="tot"><td>Rede</td>'+cel(t.n)+cel(t.nv)+cel(t.ly?rsK(t.ly):null)+cel(rsK(t.b90))+cel(rsK(t.fM))+cel(rsK(t.base))+cel(rs(t.meta))+cel(t.rit?pcs((t.meta/t.rit-1)*100):null)+cel(rsK(t.sumV))+cel('100%')+'</tr></tbody></table></div>';
+ $('pSup').innerHTML=h}
 
 /* ===== sugestões automáticas ===== */
 function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(function(x){return x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
@@ -480,6 +502,8 @@ function exportar(){var b=$('btnPlan'),t=b.textContent;b.disabled=true;b.textCon
    [x.novo?'novo '+x.mesCasa+'º mês':'',x.semMeta?'sem meta no mês':'',x.presoPiso?'no piso 90d':'',x.abaixoPiso?'abaixo do piso':'',x.curto?x.nm+' de 3 meses':''].filter(Boolean).join(', ')])})});
   XLSX.utils.book_append_sheet(wb,aba('Sugestão de Meta · Vendedores · '+mesTx(ALVO),VC,vr),'Vendedores');
   var P=CONF.par,pr=[['Mês da meta',mesTx(ALVO)],['Dias úteis',duMes(ALVO,CONF.dias)],['Meta geral',CONF.geral||''],['Peso ano anterior (loja)',P.wLY],['Peso média 90d (loja)',P.wL90],['Peso mês anterior (loja)',P.wLM],['Peso média 90d (vendedor)',P.wV90],['Peso mês anterior (vendedor)',P.wVM],['Faixa < 50 mil',P.f0],['Faixa 50–75 mil',P.f1],['Faixa 75–100 mil',P.f2],['Faixa > 100 mil',P.f3],['Vendedores acima da loja %',P.folga],['Ajuste geral %',P.glob],['Teto loja %',P.teto],['Dias alterados',Object.keys(CONF.dias).map(function(k){return k.slice(8)+'/'+k.slice(5,7)+'='+CONF.dias[k]}).join(' ')]];
+  var SC=[['Supervisor','t',18],['Lojas','n',7],['Vendedores','n',10],['Média 90d ajustada','r',15],[mesTx(MS.m1.k)+' faturado','r',15],['Base','r',15],['META SUGERIDA','r',16],['Soma vendedores','r',15]];
+  XLSX.utils.book_append_sheet(wb,aba('Sugestão de Meta · Supervisores · '+mesTx(ALVO),SC,porSup().map(function(x){return [x.sup,x.n,x.nv,r1(x.b90),r1(x.fM),r1(x.base),r1(x.meta),r1(x.sumV)]})),'Supervisores');
   XLSX.utils.book_append_sheet(wb,aba('Premissas',[['Item','t',30],['Valor','t',20]],pr),'Premissas');
   XLSX.writeFile(wb,'Sugestao_de_Meta_'+ALVO+'.xlsx')}).catch(function(e){aviso(esc(e.message))}).then(function(){b.disabled=false;b.textContent=t})}
 
@@ -497,6 +521,7 @@ if(DEMO){
   return {p:[MESES[+k.slice(5,7)-1].toUpperCase(),+k.slice(0,4),k+(parc?'-02':'-28'),0,0,0],L:L}};
  ['2025-12','2026-09','2026-10','2026-11'].forEach(function(k){DEMO_MESES[k]=pac(k,1,false)});
  var cur=pac('2026-12',1.5/24,true);cur.meses=[{k:'2025-12',f:1},{k:'2026-09',f:1},{k:'2026-10',f:1},{k:'2026-11',f:1}];
+ if(q.get('vazio')){cur.L=[];cur.meses=cur.meses.slice(1);cur.meses.push({k:'2026-12',f:0})}
  PODE=q.get('demo')!=='ver';NOME_EU='Bruno';comecar(cur);
 } else if(!window.STDados||!STDados.crachaGuardado){aviso('Abra este painel pelo <b>Só Tintas App</b>, já com o seu login.')}
 else {
@@ -509,7 +534,7 @@ else {
  else{aviso('Carregando os números do Painel de Metas…');
   STDados.cracha().then(function(tk){TK=tk;
    var pC=STDados.chamar('conteudoLer').then(function(j){return j&&j.ok&&j.cont?contDe(j.cont[TAB]):{}}).catch(function(){return {}});
-   return Promise.all([postPainel(tk),pC]).then(function(a){var r=a[0];SALVO=a[1]||{};
+   return Promise.all([postPainel(tk),pC]).then(function(a){var r=a[0];SALVO=a[1]||{};HIST=SALVO._hist||{};
     if(!r||!r.ok||!r.dados){aviso(esc((r&&r.erro)||'Não consegui buscar os números do Painel de Metas.'));return}
     var c=STDados.crachaGuardado(),s=null;try{s=STDados.sessaoVisao()}catch(e){}
     var vis2=null;try{vis2=STDados.visao&&STDados.visao()}catch(e){}
