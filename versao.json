@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v316",
+      "data": "02/12/2026",
+      "hora": "16:50",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Meta em R$ direto: digite o valor na coluna Meta loja (ou Meta final do vendedor), como 180000, 180.000 ou 180 mil, e a meta fica travada nesse valor (✎). O % de ajuste é calculado sozinho; apagar o valor volta à sugestão.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v315",
       "data": "02/12/2026",
       "hora": "16:35",
