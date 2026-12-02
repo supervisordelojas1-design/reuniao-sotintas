@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v321",
+      "data": "02/12/2026",
+      "hora": "17:45",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Ajuste de vendedor e vendedor novo agora somam na meta da loja e do supervisor: a diferença que você lança num vendedor (e a meta do vendedor novo, que pode ser digitada) entra por cima da meta definida da loja, mantendo os vendedores 10% acima. Os outros vendedores não mudam.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v320",
       "data": "02/12/2026",
       "hora": "17:20",

@@ -342,18 +342,20 @@ function calcular(){var P=CONF.par;
   x.base=sw?ws.reduce(function(s,y){return s+y[0]*y[1]},0)/sw:0;x.fx=faixa(x.base);
   x.aj=CONF.aj.v[x.key];var pct=x.aj!=null?x.aj:x.fx;
   x.m0=x.base*(1+pct/100)*(1+(+P.glob||0)/100);x.piso=x.b90||0;x.presoPiso=x.m0<x.piso;x.sug=Math.max(x.m0,x.piso);
+  x.nat=Math.max(x.base*(1+x.fx/100)*(1+(+P.glob||0)/100),x.piso);x.manual=x.aj!=null;   /* nat = meta pela regra, sem ajuste manual */
   /* valor digitado direto (02/12/2026): trava o vendedor nesse valor; o % mostrado é sobre a base */
-  x.fixo=CONF.fix.v[x.key]!=null;if(x.fixo){x.sug=+CONF.fix.v[x.key];x.aj=x.base?(x.sug/x.base-1)*100:0;x.presoPiso=false}
+  x.fixo=CONF.fix.v[x.key]!=null;if(x.fixo){x.sug=+CONF.fix.v[x.key];x.aj=x.base?(x.sug/x.base-1)*100:0;x.presoPiso=false;x.manual=true}
   x.fora=x.bM!=null&&x.b90?(x.bM/x.b90):null});
  lojas.forEach(function(lo){var ok=lo.vs.filter(function(x){return x.inc&&!x.novo&&!x.op&&x.sug>0}),med=ok.length?ok.reduce(function(s,x){return s+x.sug},0)/ok.length:0;
-  lo.vs.forEach(function(x){if(!x.novo)return;var r=x.mesCasa>=3?100:x.mesCasa===2?P.r2:P.r1;x.base=0;x.fx=0;x.piso=0;x.aj=null;x.sug=med*r/100;x.rampa=r})});
+  lo.vs.forEach(function(x){if(!x.novo)return;var r=x.mesCasa>=3?100:x.mesCasa===2?P.r2:P.r1;x.base=0;x.fx=0;x.piso=0;x.aj=null;x.sug=med*r/100;x.rampa=r;x.nat=0;x.manual=true;
+   x.fixo=CONF.fix.v[x.key]!=null;if(x.fixo)x.sug=+CONF.fix.v[x.key]})});   /* vendedor novo soma por inteiro na loja */
  /* meta sugerida da loja: a soma dos vendedores fica "folga"% acima dela; o % de ajuste sobrescreve; teto de crescimento */
- lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc}),sv=vs.reduce(function(s,x){return s+x.sug},0);lo.sumSug=sv;
+ lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc&&!x.novo}),sv=vs.reduce(function(s,x){return s+x.nat},0);lo.sumSug=sv;   /* sugestão da loja pela regra (sem os ajustes dos vendedores) */
   var mS=vs.length?sv/(1+P.folga/100):lo.base*(1+(+P.glob||0)/100);lo.pctSug=lo.base?(mS/lo.base-1)*100:0;
   lo.aj=CONF.aj.l[lo.cod];lo.meta=lo.aj!=null?lo.base*(1+lo.aj/100):mS;
   lo.fixo=CONF.fix.l[lo.cod]!=null;if(lo.fixo){lo.meta=+CONF.fix.l[lo.cod];lo.aj=lo.base?(lo.meta/lo.base-1)*100:0}   /* valor digitado direto: trava a loja */
   lo.tetoHit=false;if(lo.aj==null&&lo.base&&P.teto>0&&lo.meta>lo.base*(1+P.teto/100)){lo.meta=lo.base*(1+P.teto/100);lo.tetoHit=true}
-  lo.metaSug=lo.meta});
+  lo.metaSug=lo.meta;lo.metaDef=lo.meta});
  /* meta geral da empresa: a diferença vai para as lojas com mais espaço de crescimento (vendedores nas faixas mais baixas) */
  var S=lojas.reduce(function(s,l){return s+l.meta},0),G=+CONF.geral||0,D=G>0?G-S:0;R={lojas:lojas,vends:vends,S0:S,G:G,D:D};
  /* 02/12/2026 (Bruno): a meta geral é só referência; nada é redistribuído. O card "Conforme ajustes manuais" mostra se a soma está acima ou abaixo dela */
@@ -369,15 +371,21 @@ function calcular(){var P=CONF.par;
    D=resto;livres=prox}
   R.sobra=D;   /* não coube por causa do teto */
  }
- /* vendedores acompanham a loja: soma = meta da loja × (1 + folga); quem tem ajuste manual fica travado */
- lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc});vs.forEach(function(x){x.meta=x.sug;x.abaixoPiso=false});
-  if(!vs.length)return;var alvo=lo.meta*(1+P.folga/100),soma=vs.reduce(function(s,x){return s+x.meta},0),dif=alvo-soma;
-  var mov=vs.filter(function(x){return x.aj==null&&!x.novo});if(Math.abs(dif)<1||!mov.length)return;
-  if(dif>0){var w=mov.map(function(x){return (x.base||x.meta)*Math.max(x.fx,1)}),sw=w.reduce(function(s,y){return s+y},0)||1;mov.forEach(function(x,i){x.meta+=dif*w[i]/sw})}
-  else{var marg=mov.map(function(x){return Math.max(x.meta-x.piso,0)}),sm=marg.reduce(function(s,y){return s+y},0);
-   if(sm>=-dif){mov.forEach(function(x,i){x.meta+=dif*marg[i]/sm})}
-   else{mov.forEach(function(x,i){x.meta-=marg[i]});var rest=-dif-sm,sw2=mov.reduce(function(s,x){return s+x.meta},0)||1;mov.forEach(function(x){x.meta-=rest*x.meta/sw2;x.abaixoPiso=true})}}});
- lojas.forEach(function(lo){lo.sumV=lo.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+x.meta},0)})}
+ /* vendedores acompanham a meta definida da loja (soma = meta × (1 + folga)); quem tem ajuste manual entra pela meta da regra na divisão
+    e a diferença do ajuste (e a meta do vendedor novo) SOMA na meta da loja (02/12/2026, Bruno) */
+ lojas.forEach(function(lo){var vs=lo.vs.filter(function(x){return x.inc}),pool=vs.filter(function(x){return !x.novo});lo.extraV=0;
+  vs.forEach(function(x){x.abaixoPiso=false;x.meta=x.novo?x.sug:x.nat});
+  var alvo=lo.metaDef*(1+P.folga/100),soma=pool.reduce(function(s,x){return s+x.meta},0),dif=alvo-soma;
+  var mov=pool;   /* todos dividem a meta da loja como se não houvesse ajuste; o ajuste vem depois, por cima */
+  if(Math.abs(dif)>=1&&mov.length){
+   if(dif>0){var w=mov.map(function(x){return (x.base||x.meta)*Math.max(x.fx,1)}),sw=w.reduce(function(s,y){return s+y},0)||1;mov.forEach(function(x,i){x.meta+=dif*w[i]/sw})}
+   else{var marg=mov.map(function(x){return Math.max(x.meta-x.piso,0)}),sm=marg.reduce(function(s,y){return s+y},0);
+    if(sm>=-dif){mov.forEach(function(x,i){x.meta+=dif*marg[i]/sm})}
+    else{mov.forEach(function(x,i){x.meta-=marg[i]});var rest=-dif-sm,sw2=mov.reduce(function(s,x){return s+x.meta},0)||1;mov.forEach(function(x){x.meta-=rest*x.meta/sw2;x.abaixoPiso=true})}}}
+  vs.forEach(function(x){if(!x.manual)return;x.autoMeta=x.novo?0:x.meta;x.dLoja=x.sug-x.autoMeta;lo.extraV+=x.dLoja;x.meta=x.sug});
+  lo.meta=lo.metaDef+lo.extraV/(1+P.folga/100)});
+ lojas.forEach(function(lo){lo.sumV=lo.vs.filter(function(x){return x.inc}).reduce(function(s,x){return s+x.meta},0)});
+ R.S0=lojas.reduce(function(s,l){return s+l.meta},0);R.D=R.G>0?R.G-R.S0:0}
 
 /* ===== tela ===== */
 function preencherPar(){Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(i){i.value=pc(CONF.par[i.getAttribute('data-p')],2)});
@@ -444,7 +452,7 @@ function rLojas(ls){var tot={b:0,m:0,v:0,fM:0},h='<div class="hd"><h2>Lojas</h2>
   h+='<tr'+(abx?' class="abxcc"':'')+'><td><b>'+l.cod+'</b> '+esc(l.nome)+'</td>'+cel(esc(l.sup),'e')+cel(l.bLY!=null?rsK(l.bLY):null)+cel(l.b90!=null?rsK(l.b90):null)+cel(l.bM!=null?rsK(l.bM):null)+cel('<b>'+rsK(l.base)+'</b>')+cel(pcs(l.pctSug))+
    '<td><input data-al="'+l.cod+'" class="'+(l.aj!=null&&!l.fixo?'on':'')+'" value="'+(l.aj!=null&&!l.fixo?pc(l.aj,2):'')+'" placeholder="" inputmode="decimal"'+(PODE||DEMO?'':' disabled')+' title="Meta = Base × (1 + %). Ex.: 10 → Base + 10%. Vazio = meta sugerida. Valor em R$: use a coluna Meta loja"></td>'+
    '<td><input data-mun="'+l.cod+'" value="'+(CONF.mun[l.cod]?pc(CONF.mun[l.cod]):'')+'" placeholder="0" inputmode="decimal" style="width:44px"></td>'+
-   '<td><input data-ml="'+l.cod+'" class="vlr'+(l.fixo?' on':'')+'" value="'+fmt(l.meta)+'" inputmode="decimal"'+(PODE||DEMO?'':' disabled')+' title="Digite a meta da loja em R$ (180000, 180.000 ou 180 mil). Apague para voltar à sugestão">'+(l.fixo?'<span class="chip n" title="valor digitado">✎</span>':'')+'</td>'+cel(cc?rs(cc):null)+cel(cc?'<b class="'+(abx?'dn':'up')+'">'+(l.meta>=cc?'+':'−')+rsK(Math.abs(l.meta-cc))+' ('+pc((l.meta/cc-1)*100)+'%)</b>':null)+cel(l.fM?pcs((l.meta/(l.fM/duMes(MS.m1.k)*l.dT)-1)*100):null)+cel(rsK(l.sumV))+'<td class="e">'+al+'</td></tr>'});
+   '<td><input data-ml="'+l.cod+'" class="vlr'+(l.fixo?' on':'')+'" value="'+fmt(l.metaDef)+'" inputmode="decimal"'+(PODE||DEMO?'':' disabled')+' title="Digite a meta da loja em R$ (180000, 180.000 ou 180 mil). Apague para voltar à sugestão">'+(l.fixo?'<span class="chip n" title="valor digitado">✎</span>':'')+(Math.abs(l.extraV)>=1?'<div class="sub" style="font-size:11.5px;margin-top:3px">'+(l.extraV>0?'+':'−')+rsK(Math.abs(l.extraV/(1+CONF.par.folga/100)))+' dos vendedores = <b>'+rs(l.meta)+'</b></div>':'')+'</td>'+cel(cc?rs(cc):null)+cel(cc?'<b class="'+(abx?'dn':'up')+'">'+(l.meta>=cc?'+':'−')+rsK(Math.abs(l.meta-cc))+' ('+pc((l.meta/cc-1)*100)+'%)</b>':null)+cel(l.fM?pcs((l.meta/(l.fM/duMes(MS.m1.k)*l.dT)-1)*100):null)+cel(rsK(l.sumV))+'<td class="e">'+al+'</td></tr>'});
  h+='<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td>'+cel(rsK(tot.b))+'<td></td><td></td><td></td>'+cel(rs(tot.m))+cel(tot.cc?rs(tot.cc):null)+cel(tot.cc?pcs((tot.m/tot.cc-1)*100):null)+cel(tot.fM?pcs((tot.m/tot.fM-1)*100):null)+cel(rsK(tot.v))+'<td></td></tr></tbody></table></div>';
  $('pLojas').innerHTML=h;colunas('tL');var up=$('upPE');if(up)up.onchange=function(){if(this.files[0])subirPE(this.files[0])}}
 
@@ -457,14 +465,14 @@ function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span cl
   h+='<tr class="grp"><td colspan="13">'+l.cod+' · '+esc(l.nome)+' · meta da loja <b>'+rs(l.meta)+'</b> · vendedores '+rs(l.sumV)+(l.meta?' ('+pcs((l.sumV/l.meta-1)*100)+')':'')+'</td></tr>';
   vs.forEach(function(x){var al='',cd=x.novo?'':codDe(l.cod,x.nk);
    if(x.op){h+='<tr class="op"><td>'+esc(x.nome)+'</td>'+cel(cd?esc(cd):null,'e')+cel('<span class="chip n">'+x.cargo+'</span>','e')+cel(null)+cel(x.fM?rsK(x.fM):null)+cel(null)+cel(null)+'<td></td>'+cel(null)+cel('<b>'+pc(x.opMeta,2)+'</b>')+cel(null)+cel(pc(x.metaAtual,2))+'<td class="e"><span class="chip">fora da soma</span></td></tr>';return}
-   if(x.novo)al+='<span class="chip n">novo · '+x.mesCasa+'º mês · '+x.rampa+'%</span> <button class="btn" style="min-height:24px;padding:1px 8px;font-size:11px" data-rmnovo="'+esc(x.key)+'" type="button">remover</button>';
-   if(x.semMeta)al+='<span class="chip w">sem meta no mês</span>';if(x.presoPiso)al+='<span class="chip n">no piso 90d</span>';if(x.abaixoPiso)al+='<span class="chip b">abaixo do piso</span>';
+   if(x.novo)al+='<span class="chip n">novo · '+(x.fixo?'meta individual':x.mesCasa+'º mês · '+x.rampa+'%')+' · soma na loja</span> <button class="btn" style="min-height:24px;padding:1px 8px;font-size:11px" data-rmnovo="'+esc(x.key)+'" type="button">remover</button>';
+   if(x.semMeta)al+='<span class="chip w">sem meta no mês</span>';if(x.presoPiso)al+='<span class="chip n">no piso 90d</span>';if(x.manual&&!x.novo&&Math.abs(x.dLoja||0)>=1)al+='<span class="chip n" title="sem o ajuste seria '+rs(x.autoMeta)+'">'+(x.dLoja>0?'+':'−')+rsK(Math.abs(x.dLoja))+' vs. sem ajuste</span>';if(x.abaixoPiso)al+='<span class="chip b">abaixo do piso</span>';
    if(x.curto)al+='<span class="chip n">'+x.nm+' de 3 meses</span>';if(x.fora!=null&&x.fora>1.4)al+='<span class="chip w">mês ant. '+pc((x.fora-1)*100,0)+'% acima da média</span>';if(x.fora!=null&&x.fora<0.6)al+='<span class="chip w">mês ant. fraco</span>';
    h+='<tr class="'+(x.inc?'':'fora')+'"><td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-inc="'+esc(x.key)+'"'+(x.inc?' checked':'')+(x.novo?' disabled':'')+' style="width:auto"> '+esc(x.nome)+'</label></td>'+
     cel(cd?esc(cd):null,'e')+cel('Vendedor'+(x.nv?' <span class="chip">'+x.nv+'</span>':''),'e')+
     cel(x.b90!=null?rsK(x.b90):null)+cel(x.bM!=null?rsK(x.bM):null)+cel(x.novo?null:'<b>'+rsK(x.base)+'</b>')+cel(x.novo?null:'+'+pc(x.fx)+'%')+
     '<td>'+(x.novo?'':'<input data-av="'+esc(x.key)+'" class="'+(x.aj!=null&&!x.fixo?'on':'')+'" value="'+(x.aj!=null&&!x.fixo?pc(x.aj,2):'')+'" placeholder="" inputmode="decimal" title="Meta = Base × (1 + %). Vazio = meta sugerida (base + faixa)">')+'</td>'+
-    cel(rsK(x.sug))+(x.inc&&!x.novo?'<td><input data-mv="'+esc(x.key)+'" class="vlr'+(x.fixo?' on':'')+'" value="'+fmt(x.meta)+'" inputmode="decimal" title="Digite a meta em R$ (ex.: 60 mil). Apague para voltar à sugestão">'+(x.fixo?'<span class="chip n">✎</span>':'')+'</td>':cel(x.inc?'<b>'+rs(x.meta)+'</b>':null))+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+'</td></tr>'})});
+    cel(rsK(x.novo?(x.rampa?x.sug:0):x.nat))+(x.inc?'<td><input data-mv="'+esc(x.key)+'" class="vlr'+(x.fixo?' on':'')+'" value="'+fmt(x.meta)+'" inputmode="decimal" title="Digite a meta em R$ (ex.: 60 mil). Apague para voltar à sugestão">'+(x.fixo?'<span class="chip n">✎</span>':'')+'</td>':cel(x.inc?'<b>'+rs(x.meta)+'</b>':null))+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+'</td></tr>'})});
  h+='</tbody></table></div>';$('pVend').innerHTML=h;colunas('tV');
  $('cbOps').onchange=function(){SHOWOPS=this.checked;try{localStorage.setItem('sugmeta_ops',SHOWOPS?'1':'0')}catch(e){}render()};
  var b=$('nAdd');if(b)b.onclick=function(){var n=$('nNome').value.trim();if(!n){$('nNome').focus();return}
@@ -551,7 +559,7 @@ function ligar(){
   else if((a=t.getAttribute('data-av'))){var n3=num(t.value);delete CONF.fix.v[a];if(n3==null)delete CONF.aj.v[a];else if(Math.abs(n3)>=1000){CONF.fix.v[a]=n3;delete CONF.aj.v[a]}else CONF.aj.v[a]=n3}
   else if((a=t.getAttribute('data-inc'))){var x=R.vends.filter(function(v){return v.key===a})[0];if(!x)return;if(x.semMeta){if(t.checked)CONF.inc[a]=1;else delete CONF.inc[a]}else{if(t.checked)delete CONF.exc[a];else CONF.exc[a]=1}}
   else return;sujo();calcular();render()});
- document.addEventListener('click',function(e){var b=e.target.closest('[data-rmnovo]');if(!b)return;var k=b.getAttribute('data-rmnovo');CONF.novos=CONF.novos.filter(function(n){return n.cod+'|NOVO|'+nomeChave(n.nome)!==k});sujo();calcular();render()});
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-rmnovo]');if(!b)return;var k=b.getAttribute('data-rmnovo');CONF.novos=CONF.novos.filter(function(n){return n.cod+'|NOVO|'+nomeChave(n.nome)!==k});delete CONF.fix.v[k];sujo();calcular();render()});
  $('btnSalvar').onclick=salvar;$('btnPlan').onclick=exportar}
 
 function salvar(){if(!PODE)return;var b=$('btnSalvar');b.disabled=true;b.textContent='Salvando…';
