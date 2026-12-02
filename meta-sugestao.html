@@ -113,6 +113,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
 .cal{display:flex;flex-wrap:wrap;gap:5px}
 .cal button{width:52px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);font:700 12px var(--f-body);padding:5px 0;cursor:pointer;line-height:1.2}
 .cal button small{display:block;font-size:10px;color:var(--muted)}
+.cal button.man{outline:2px dashed var(--ouro);outline-offset:1px}
 .cal button.p0{background:rgba(255,107,116,.16);border-color:var(--bad)}.cal button.p5{background:rgba(255,201,77,.18);border-color:var(--warn)}
 .fontes{display:flex;flex-wrap:wrap;gap:8px}
 .fonte{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;background:var(--surface2)}
@@ -374,9 +375,12 @@ function preencherPar(){Array.prototype.forEach.call(document.querySelectorAll('
  $('iGeral').value=CONF.geral?fmt(CONF.geral):'';montarCal()}
 function montarCal(){var y=+ALVO.slice(0,4),m=+ALVO.slice(5,7)-1,n=new Date(y,m+1,0).getDate(),h='',DS=['dom','seg','ter','qua','qui','sex','sáb'];
  for(var d=1;d<=n;d++){var i=isoD(y,m,d),p0=pesoPadrao(y,m,d),p=CONF.dias[i]!=null?CONF.dias[i]:p0,w=new Date(y,m,d,12).getDay();
-  h+='<button type="button" data-dia="'+i+'" class="'+(p===0?'p0':p===0.5?'p5':'')+'"'+(w===0?' disabled':'')+' title="'+(FERIADOS.has(i)?'feriado':'')+'">'+d+'<small>'+DS[w]+' · '+(p===1?'1':p===0.5?'½':'0')+'</small></button>'}
+  var man=CONF.dias[i]!=null,mot=man?'alterado à mão (padrão: '+(p0===1?'dia cheio':p0===0.5?'meio dia':'fechado')+')':FERIADOS.has(i)?'feriado':w===6?'sábado = meio dia':MEIO_DIA[i.slice(5)]?'lojas fecham às 13h = meio dia':'dia cheio';
+  h+='<button type="button" data-dia="'+i+'" class="'+(p===0?'p0':p===0.5?'p5':'')+(man?' man':'')+'"'+(w===0?' disabled':'')+' title="'+mot+'">'+d+(man?'✎':'')+'<small>'+DS[w]+' · '+(p===1?'1':p===0.5?'½':'0')+'</small></button>'}
  $('cal').innerHTML=h;
- var nota='Dias úteis de '+mesTx(ALVO)+': <b>'+pc(duMes(ALVO,CONF.dias))+'</b> (padrão do Solcast: '+pc(duMes(ALVO))+').';
+ var nMan=Object.keys(CONF.dias).filter(function(k){return k.slice(0,7)===ALVO}).length,sol=duMes(ALVO,(function(){var o={};Object.keys(MEIO_DIA).forEach(function(md){var i=ALVO.slice(0,4)+'-'+md;if(i.slice(0,7)===ALVO){var dd=new Date(i+'T12:00');if(dd.getDay()>0&&dd.getDay()<6&&!FERIADOS.has(i))o[i]=1}});return o})());
+ var nota='Dias úteis de '+mesTx(ALVO)+': <b>'+pc(duMes(ALVO,CONF.dias))+'</b> · no Solcast: '+pc(sol)+'. Seg a sex = 1 · sábado = ½ · domingo e feriado = 0.'+
+  (nMan?' <b>'+nMan+(nMan>1?' dias alterados':' dia alterado')+' à mão</b> (marcados com ✎). <button type="button" class="btn" id="calPadrao" style="min-height:26px;padding:2px 10px;font-size:12px">Voltar ao padrão</button>':'');
  if(m===11)nota+=' 24/12 e 31/12 já contam como ½ dia: as lojas fecham às 13h. Ao contrário do Solcast, que conta esses dias inteiros.';
  nota+=' Feriado municipal de uma loja só: use a coluna "− dias" na aba Lojas.';$('calNota').innerHTML=nota}
 function montarFiltros(){var sups={};((QUADRO||CUR).L||[]).forEach(function(a){sups[regCurta(a[2])]=1});
@@ -513,6 +517,7 @@ function ligar(){
  $('fBusca').oninput=function(){ST.busca=this.value.trim().toLowerCase();render()};
  $('iGeral').onchange=function(){var n=num(this.value);CONF.geral=n>0?n:null;this.value=CONF.geral?fmt(CONF.geral):'';sujo();calcular();render()};
  $('dPar').addEventListener('change',function(e){var k=e.target.getAttribute('data-p');if(!k)return;var n=num(e.target.value);CONF.par[k]=n==null?PAR0[k]:n;e.target.value=pc(CONF.par[k],2);sujo();calcular();render()});
+ $('calNota').onclick=function(e){if(!e.target.closest('#calPadrao'))return;Object.keys(CONF.dias).forEach(function(k){if(k.slice(0,7)===ALVO)delete CONF.dias[k]});sujo();montarCal();calcular();render()};
  $('cal').onclick=function(e){var b=e.target.closest('[data-dia]');if(!b)return;var i=b.getAttribute('data-dia'),y=+i.slice(0,4),m=+i.slice(5,7)-1,d=+i.slice(8,10),p0=pesoPadrao(y,m,d),p=CONF.dias[i]!=null?CONF.dias[i]:p0,nx=p===1?0.5:p===0.5?0:1;
   if(nx===p0)delete CONF.dias[i];else CONF.dias[i]=nx;sujo();montarCal();calcular();render()};
  document.addEventListener('change',function(e){var t=e.target,a;
