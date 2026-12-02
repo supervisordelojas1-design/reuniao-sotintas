@@ -205,7 +205,9 @@ var FERIADOS=new Set(['2025-01-01','2025-04-18','2025-04-21','2025-04-23','2025-
  '2026-01-01','2026-04-03','2026-04-21','2026-04-23','2026-05-01','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25',
  '2027-01-01','2027-03-26','2027-04-21','2027-04-23','2027-05-01','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25']);
 var isoD=function(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
-function pesoPadrao(y,m,d){var w=new Date(y,m,d,12).getDay(),i=isoD(y,m,d);return (w===0||FERIADOS.has(i))?0:(w===6?0.5:1)}
+/* 02/12/2026: véspera de Natal e de Ano Novo as lojas fecham às 13h (Bruno) = meio dia, em todos os anos (o mês do ano anterior também) */
+var MEIO_DIA={'12-24':1,'12-31':1};
+function pesoPadrao(y,m,d){var w=new Date(y,m,d,12).getDay(),i=isoD(y,m,d);if(w===0||FERIADOS.has(i))return 0;if(w===6||MEIO_DIA[i.slice(5)])return 0.5;return 1}
 function duMes(k,ov){var y=+k.slice(0,4),m=+k.slice(5,7)-1,n=new Date(y,m+1,0).getDate(),t=0;
  for(var d=1;d<=n;d++){var i=isoD(y,m,d);t+=(ov&&ov[i]!=null)?ov[i]:pesoPadrao(y,m,d)}return t}
 function duAte(k,dia){var y=+k.slice(0,4),m=+k.slice(5,7)-1,t=0;for(var d=1;d<=dia;d++)t+=pesoPadrao(y,m,d);return t}
@@ -365,7 +367,7 @@ function montarCal(){var y=+ALVO.slice(0,4),m=+ALVO.slice(5,7)-1,n=new Date(y,m+
   h+='<button type="button" data-dia="'+i+'" class="'+(p===0?'p0':p===0.5?'p5':'')+'"'+(w===0?' disabled':'')+' title="'+(FERIADOS.has(i)?'feriado':'')+'">'+d+'<small>'+DS[w]+' · '+(p===1?'1':p===0.5?'½':'0')+'</small></button>'}
  $('cal').innerHTML=h;
  var nota='Dias úteis de '+mesTx(ALVO)+': <b>'+pc(duMes(ALVO,CONF.dias))+'</b> (padrão do Solcast: '+pc(duMes(ALVO))+').';
- if(m===11)nota+=' Dica: 24/12 e 31/12 costumam ter expediente reduzido. Se as lojas fecharem mais cedo, marque como meio dia (½) para não inflar a meta.';
+ if(m===11)nota+=' 24/12 e 31/12 já contam como ½ dia: as lojas fecham às 13h. Ao contrário do Solcast, que conta esses dias inteiros.';
  nota+=' Feriado municipal de uma loja só: use a coluna "− dias" na aba Lojas.';$('calNota').innerHTML=nota}
 function montarFiltros(){var sups={};((QUADRO||CUR).L||[]).forEach(function(a){sups[regCurta(a[2])]=1});
  $('fSup').innerHTML='<option value="">Rede inteira</option>'+Object.keys(sups).sort().map(function(s){return '<option'+(s===ST.sup?' selected':'')+'>'+esc(s)+'</option>'}).join('');lojasFiltro()}
@@ -459,7 +461,7 @@ function rSup(){var S=porSup(),t={n:0,nv:0,base:0,meta:0,sumV:0,rit:0,fM:0,ly:0,
 function rSug(){var P=CONF.par,it=[],ls=R.lojas.filter(vis),vs=R.vends.filter(function(x){return x.inc&&vis(R.lojas.filter(function(l){return l.cod===x.cod})[0]||{})});
  var add=function(c,t,p,ex){it.push('<div class="it '+c+'"><h4>'+t+'</h4><p>'+p+'</p>'+(ex?'<p class="ex">Exemplo: '+ex+'</p>':'')+'</div>')};
  if(!MS.ly.d)add('w','Falta o '+mesTx(MS.ly.k)+' no histórico do app','Sem o mesmo mês do ano anterior, a sazonalidade fica de fora e o peso dele ('+P.wLY+'%) foi repartido entre média 90 dias e mês anterior. Suba o INDICADORES e o META de '+mesTx(MS.ly.k)+' pelo Painel de Metas ("Mês dos arquivos") para a conta completa.','dezembro costuma vender diferente de novembro; sem o dezembro passado, a meta repete o ritmo recente e pode ficar baixa (ou alta) demais para o mês.');
- if(+ALVO.slice(5,7)===12&&CONF.dias[ALVO.slice(0,4)+'-12-24']==null)add('w','24/12 e 31/12 contados como dia cheio','Se as lojas fecham mais cedo nesses dias, marque ½ no calendário das Premissas. Cada dia cheio a mais aumenta a meta de todo mundo em cerca de '+pc(100/duMes(ALVO,CONF.dias),1)+'%.','uma loja com base de R$ 300 mil em 24 dias ganha cerca de R$ 12,5 mil de meta por dia cheio; com ½ dia, são R$ 6,2 mil.');
+ if(+ALVO.slice(5,7)===12)add('g','24/12 e 31/12 contados como meio dia','As lojas fecham às 13h nesses dias, então cada um vale ½ dia útil (o Solcast conta inteiros). Dezembro fica com '+pc(duMes(ALVO,CONF.dias))+' dias úteis, e o dezembro do ano anterior também foi convertido com os mesmos meios dias.','uma loja que vende R$ 12 mil por dia cheio tem R$ 6 mil de meta em cada um desses dois dias, em vez de R$ 12 mil.');
  var piso=vs.filter(function(x){return x.presoPiso});if(piso.length)add('','Vendedores presos no piso da média 90 dias ('+piso.length+')','O mês anterior caiu tanto que a conta com a faixa ficou abaixo da média de 90 dias, então a meta subiu para o piso. Vale olhar o que aconteceu no mês passado antes de cobrar.',esc(piso.slice(0,3).map(function(x){return x.nome+' ('+x.cod+')'}).join(', ')));
  var ab=vs.filter(function(x){return x.abaixoPiso});if(ab.length)add('b','Meta geral cortou abaixo do piso ('+ab.length+')','Para fechar a meta geral, estes vendedores ficaram abaixo da média de 90 dias. Ou a meta geral está baixa para a rede, ou dá para travar esses vendedores com % de ajuste e tirar de outra loja.',esc(ab.slice(0,4).map(function(x){return x.nome}).join(', ')));
  var fora=vs.filter(function(x){return x.fora!=null&&x.fora>1.4}).sort(function(a,b){return b.fora-a.fora});
