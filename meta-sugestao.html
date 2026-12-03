@@ -309,7 +309,10 @@ function carregarAlvo(){aviso('Buscando o histórico dos meses…');
   CONF=SALVO[ALVO]?JSON.parse(JSON.stringify(SALVO[ALVO])):confVazia();
   var c0=confVazia();Object.keys(c0).forEach(function(k){if(CONF[k]==null)CONF[k]=c0[k]});if(!CONF.fix.l)CONF.fix.l={};if(!CONF.folgaL)CONF.folgaL={};if(!CONF.dv)CONF.dv={};if(!CONF.euc)CONF.euc={l:{},v:{}};if(!CONF.del)CONF.del={};if(!CONF.fix.v)CONF.fix.v={};Object.keys(PAR0).forEach(function(k){if(CONF.par[k]==null)CONF.par[k]=PAR0[k]});
   if(CONF.par.r1<1000){CONF.par.r1=PAR0.r1;CONF.par.r2=PAR0.r2}   /* rampa antiga era % da média; agora é R$ fixo (03/12/2026) */
-  var rb=eucDoPainel();if(rb.length&&!(EUC[CURK]&&EUC[CURK].em&&!EUC[CURK].parcial))EUC[CURK]={rows:rb,fonte:'BI pelo Painel de Metas',em:(CUR.t&&CUR.t[0])||'',parcial:!CUR_FECH};   /* Eucatex do mês corrente, se a rotina já trouxe */
+  /* Eucatex automático (03/12/2026): se a rotina diária trouxe o Eucatex do mês do BI para o Painel e ele mudou, grava sozinho na base do painel */
+  var rb=eucDoPainel(),ass=function(r){return r.length+'|'+Math.round(r.reduce(function(a,x){return a+(+x[3]||0)+(+x[4]||0)},0))};
+  if(rb.length&&!(EUC[CURK]&&ass(EUC[CURK].rows||[])===ass(rb))){var auto={rows:rb,fonte:'BI pelo Painel de Metas (automático)',em:(CUR.t&&CUR.t[0])||'',parcial:!CUR_FECH};
+   if(PODE&&!DEMO)eucGravar(CURK,auto).catch(function(){EUC[CURK]=auto});else EUC[CURK]=auto}
   aviso('');preencherPar();montarFiltros();calcular();render()})}
 
 /* ===== o cálculo ===== */
@@ -568,7 +571,7 @@ function calcEuc(){var k=MS.m1&&MS.m1.k,E=EUC[k],out={k:k,ok:!!(E&&E.rows&&E.row
  return out}
 function rEuc(ls){var X=calcEuc(),h='<div class="hd"><h2>Meta Eucatex · '+mesTx(ALVO)+'</h2><span class="nota">regra: não bateu em '+(X.k?mesTx(X.k,1):'')+' → vendido + '+pc(CONF.par.eucPct)+'% · bateu → meta + '+pc(CONF.par.eucPct)+'% · vendedores pelo peso dos litros vendidos (× dias trab.) · digite os litros para travar</span></div>';
  var fonte=function(k){var e=EUC[k];return e&&e.rows?'<b>'+mesTx(k,1)+'</b>: '+esc(e.fonte||'')+(e.em?' · '+esc(e.em):'')+(e.parcial?' · parcial':''):'<b>'+mesTx(k,1)+'</b>: <span class="dn">sem dados</span>'};
- h+='<div class="filtros2" style="margin-bottom:10px">'+(PODE||DEMO?'<button class="btn pri" id="eucBI" type="button" title="Puxa o Eucatex de '+mesTx(CURK)+' que a rotina diária trouxe do BI para o Painel de Metas">⟳ Atualizar do BI ('+mesTx(CURK,1)+')</button>'+
+ h+='<div class="filtros2" style="margin-bottom:10px">'+(PODE||DEMO?'<button class="btn pri" id="eucBI" type="button" title="Automático: ao abrir o painel, o Eucatex de '+mesTx(CURK)+' que a rotina diária traz do BI é gravado sozinho. Clique só para forçar.">⟳ BI automático ('+mesTx(CURK,1)+')</button>'+
   '<label class="btn" style="cursor:pointer" title="Solcast → Por fornecedor → tabela META → Exportar dados">↑ Arquivo do BI<input type="file" id="eucArq" accept=".xlsx,.xls,.csv" hidden></label><select id="eucArqMes" aria-label="Mês do arquivo">'+[X.k,CURK].filter(function(k,i,a){return k&&a.indexOf(k)===i}).map(function(k){return '<option value="'+k+'">'+mesTx(k)+'</option>'}).join('')+'</select>':'')+
   '<span class="sub">'+fonte(X.k)+(CURK!==X.k?' · '+fonte(CURK):'')+'</span></div>';
  if(!X.ok){$('pEuc').innerHTML=h+'<p class="sub">Ainda não há meta e litragem de Eucatex de '+(X.k?mesTx(X.k):'')+' na base do painel. Suba o arquivo do BI (Solcast → Por fornecedor → tabela META → Exportar dados) escolhendo '+(X.k?mesTx(X.k):'')+'.</p>';ligaEuc();return}
