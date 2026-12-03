@@ -235,7 +235,7 @@ var PAR0={wLY:40,wL90:30,wLM:30,wV90:50,wVM:50,f0:20,f1:15,f2:10,f3:5,folga:10,g
 var FX=[50000,75000,100000];
 
 /* ===== estado ===== */
-var EXCL=[],EUC={},PE={},PE_INFO=null,COD={},CODN={},QX=null,SHOWOPS=true,QUADRO=null,VAZIO=false,RAW={},HIST={},CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
+var PESSOAS=[],EXCL=[],EUC={},PE={},PE_INFO=null,COD={},CODN={},QX=null,SHOWOPS=true,QUADRO=null,VAZIO=false,RAW={},HIST={},CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
 var ST={tab:'lojas',sup:'',loja:'',busca:''};
 var R=null;   /* resultado do cálculo */
 
@@ -346,6 +346,12 @@ function calcular(){var P=CONF.par;
    if(meta>0&&meta<=3){var o={key:key,nk:nk,cod:c,nome:nomeV(r[2]),nv:'',op:true,opMeta:meta,cargo:CARGO[meta],metaAtual:meta,meta:meta,sug:meta,inc:false,semMeta:false,novo:false,fM:QX.k===MS.m1.k?+r[4]||0:null};lo.vs.push(o);vends.push(o);return}
    if(meta===0&&+r[4]>0){var x2={key:key,nk:nk,cod:c,nome:nomeV(r[2]),nv:nivelDe(r[2])||'N1',op:false,semMeta:true,metaAtual:0,novo:false,inc:!!CONF.inc[key]};
     x2.fM=QX.k===MS.m1.k?+r[4]:null;x2.bM=x2.fM!=null&&duM.m1?x2.fM/duM.m1*dT:null;x2.b90=null;x2.nm=1;x2.curto=true;lo.vs.push(x2);vends.push(x2)}});
+  /* cadastro do app (03/12/2026): gerente, assistente comercial e auxiliar que não vieram do Painel nem do quadro do Solcast entram com 1,00 / 2,00 / 3,00 */
+  PESSOAS.filter(function(p){return p.ativo!==false&&OPC[p.cargo]&&(p.lojas||[]).indexOf(c)>=0}).forEach(function(p){
+   var ns=[p.nome].concat(p.apelidos||[]).map(nomeChave).filter(Boolean);if(!ns.length)return;
+   var full=[p.nome].concat(p.apelidos||[]).sort(function(x,y){return y.length-x.length})[0],nk=nomeChave(full),m=OPC[p.cargo];
+   if(lo.vs.some(function(v){return ns.some(function(n){var a=n.split(' '),b=v.nk.split(' ');return v.nk===n||(a[0]===b[0]&&(a.length>1&&b.length>1?a[a.length-1]===b[b.length-1]:v.op))})}))return;
+   var o={key:c+'|'+nk,nk:nk,cod:c,nome:nomeV(full),nv:'',op:true,opMeta:m,cargo:CARGO[m],metaAtual:m,meta:m,sug:m,inc:false,semMeta:false,novo:false,fM:null,cad:true};lo.vs.push(o);vends.push(o)});
   /* vendedores novos lançados à mão */
   (CONF.novos||[]).filter(function(n){return n.cod===c}).forEach(function(n,i){var x={key:c+'|NOVO|'+nomeChave(n.nome),nk:nomeChave(n.nome),cod:c,codA:n.ca||'',nome:nomeV(n.nome),nv:n.nv||'N1',novo:true,mesCasa:+n.mes||1,inc:true,op:false,semMeta:false};lo.vs.push(x);vends.push(x)});
   /* excluído (saiu da empresa): some do faturamento, do Eucatex e da planilha Autcom (03/12/2026) */
@@ -513,7 +519,7 @@ function CODIGOS(rk){(rk||[]).forEach(function(v){var nk=nomeChave(v.n);if(!nk||
  ((QX&&QX.rows)||[]).forEach(function(r){var nk=nomeChave(r[2]);if(!nk||!r[1])return;if(!COD[r[0]+'|'+nk])COD[r[0]+'|'+nk]=r[1];if(!CODN[nk])CODN[nk]=r[1]})}
 function codDe(c,nk){if(COD[c+'|'+nk])return COD[c+'|'+nk];if(CODN[nk])return CODN[nk];
  var ks=Object.keys(COD).filter(function(k){var a=k.split('|')[1],x=a.split(' '),y=nk.split(' ');return k.indexOf(c+'|')===0&&x.length>1&&y.length>1&&x[0]===y[0]&&x[x.length-1]===y[y.length-1]});return ks.length?COD[ks[0]]:''}
-var CARGO={1:'Gerente',2:'Assistente',3:'Auxiliar'};
+var CARGO={1:'Gerente',2:'Assistente',3:'Auxiliar'},OPC={ger:1,asc:2,aux:3};
 
 /* ===== centro de custo por loja (02/12/2026): planilha PE (ponto de equilíbrio), linhas "Soma de LOJA-002 | valor". Meta abaixo dele = vermelho ===== */
 function subirPE(f){aviso('Lendo o ponto de equilíbrio…');carregarXLSX().then(function(){return f.arrayBuffer()}).then(function(buf){var wb=XLSX.read(buf,{type:'array'}),v={};
@@ -751,7 +757,8 @@ else {
   STDados.cracha().then(function(tk){TK=tk;
    var pC=STDados.chamar('conteudoLer').then(function(j){return j&&j.ok&&j.cont?contDe(j.cont[TAB]):{}}).catch(function(){return {}});
    var pR=STDados.chamar('ranking').then(function(j){return (j&&j.ok&&j.data&&j.data.vend)||[]}).catch(function(){return []});
-   return Promise.all([postPainel(tk),pC,pR]).then(function(a){var r=a[0];SALVO=a[1]||{};HIST=SALVO._hist||{};QX=SALVO._quadro||null;PE_INFO=SALVO._pe||null;EUC=SALVO._euc||{};PE=(PE_INFO&&PE_INFO.v)||{};CODIGOS(a[2]);
+   var pP=STDados.chamar('pessoas').then(function(j){return (j&&j.ok&&j.pessoas)||[]}).catch(function(){return []});
+   return Promise.all([postPainel(tk),pC,pR,pP]).then(function(a){var r=a[0];PESSOAS=a[3]||[];SALVO=a[1]||{};HIST=SALVO._hist||{};QX=SALVO._quadro||null;PE_INFO=SALVO._pe||null;EUC=SALVO._euc||{};PE=(PE_INFO&&PE_INFO.v)||{};CODIGOS(a[2]);
     if(!r||!r.ok||!r.dados){aviso(esc((r&&r.erro)||'Não consegui buscar os números do Painel de Metas.'));return}
     var c=STDados.crachaGuardado(),s=null;try{s=STDados.sessaoVisao()}catch(e){}
     var vis2=null;try{vis2=STDados.visao&&STDados.visao()}catch(e){}
