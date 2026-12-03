@@ -140,7 +140,7 @@ details.card summary{cursor:pointer;font:800 15px var(--f-display)}
    <h1>Sugestão de Meta</h1>
    <div class="sub" id="sub">Ano anterior, média de 90 dias e mês anterior, com dias úteis e feriados</div></div>
   <div class="acoes"><label class="sub" for="fAlvo">Meta de</label><select id="fAlvo" style="font:inherit;font-weight:700;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)"></select>
-   <button class="btn" id="btnSalvar" type="button" disabled>💾 Salvar ajustes</button><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
+   <button class="btn" id="btnSalvar" type="button" disabled>💾 Salvar ajustes</button><button class="btn" id="btnAutcom" type="button" disabled title="Arquivo para subir as metas no Autcom: Empresa, Período, Vendedor, Valor Fat.">⇪ Planilha Autcom</button><button class="btn pri" id="btnPlan" type="button" disabled>Exportar planilha</button><button class="btn" id="btnTema" type="button">◐ Tema</button></div>
  </header>
  <div class="aviso" id="aviso" hidden></div>
  <div id="app" hidden>
@@ -284,7 +284,7 @@ function comecar(dados){CUR=dados;var p=dados.p||[],k0=chaveDoPacote(dados);
  var ult=Object.keys(MESES_OK).filter(function(k){return MESES_OK[k]==='f'&&k<CURK}).sort().pop();
  var pq=(VAZIO&&ult)?buscarMes(ult).then(function(){QUADRO=RAW[ult]||null;QUADRO_K=ult}):Promise.resolve();
  pq.then(function(){if(VAZIO&&!QUADRO){aviso('Ainda não há meses fechados no Painel de Metas para montar a sugestão.');return}
-  $('app').hidden=false;$('btnPlan').disabled=false;$('btnSalvar').disabled=!PODE;$('btnSalvar').hidden=!PODE;
+  $('app').hidden=false;$('btnPlan').disabled=false;$('btnAutcom').disabled=false;$('btnSalvar').disabled=!PODE;$('btnSalvar').hidden=!PODE;
   ligar();carregarAlvo()})}
 var QUADRO_K='';
 
@@ -568,7 +568,7 @@ function ligar(){
   else if((a=t.getAttribute('data-inc'))){var x=R.vends.filter(function(v){return v.key===a})[0];if(!x)return;if(x.semMeta){if(t.checked)CONF.inc[a]=1;else delete CONF.inc[a]}else{if(t.checked)delete CONF.exc[a];else CONF.exc[a]=1}}
   else return;sujo();calcular();render();travar(antes,vAntes)});
  document.addEventListener('click',function(e){var b=e.target.closest('[data-rmnovo]');if(!b)return;var k=b.getAttribute('data-rmnovo'),antes=JSON.stringify(CONF),vAntes=violadas();CONF.novos=CONF.novos.filter(function(n){return n.cod+'|NOVO|'+nomeChave(n.nome)!==k});delete CONF.fix.v[k];sujo();calcular();render();travar(antes,vAntes)});
- $('btnSalvar').onclick=salvar;$('btnPlan').onclick=exportar}
+ $('btnSalvar').onclick=salvar;$('btnPlan').onclick=exportar;$('btnAutcom').onclick=exportarAutcom}
 
 function salvar(){if(!PODE)return;var b=$('btnSalvar');b.disabled=true;b.textContent='Salvando…';
  CONF.por=NOME_EU;CONF.em=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -588,6 +588,19 @@ function aba(tit,cols,rows){var ws=XLSX.utils.aoa_to_sheet([[tit],[]].concat([co
  for(var i=0;i<rows.length;i++)for(var j=0;j<cols.length;j++){var c=ws[XLSX.utils.encode_cell({r:3+i,c:j})];if(c&&c.t==='n')c.z=cols[j][1]==='r'?'"R$" #,##0':cols[j][1]==='p'?'0.0"%"':'0.0'}
  if(COR_OK){var a=XLSX.utils.encode_cell({r:0,c:0});ws[a].s={font:{bold:true,sz:14,color:{rgb:'1C3F8F'}}};for(var k=0;k<cols.length;k++){var h=ws[XLSX.utils.encode_cell({r:2,c:k})];if(h)h.s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1C3F8F'}},alignment:{wrapText:true}}}}
  ws['!cols']=cols.map(function(c){return {wch:c[2]}});return ws}
+/* planilha para upload no Autcom (03/12/2026), no modelo do Bruno: Empresa | Período | Vendedor | Valor Fat.
+   Linha da loja = Vendedor com o código da loja (ex.: 600 | 06/2023 | 600). Vendedores pelo código Autcom; gerente/assistente/auxiliar com 1/2/3 */
+function exportarAutcom(){var b=$('btnAutcom'),t=b.textContent;b.disabled=true;b.textContent='Montando…';
+ carregarXLSX().then(function(){var per=ALVO.slice(5,7)+'/'+ALVO.slice(0,4),rows=[['Empresa','Período','Vendedor','Valor Fat.']],sem=[];
+  R.lojas.forEach(function(l){rows.push([l.cod,per,l.cod,Math.round(l.meta)]);
+   l.vs.filter(function(x){return x.inc||x.op}).forEach(function(x){var cd=x.novo?(x.codA||''):codDe(l.cod,x.nk);
+    if(!cd){sem.push(l.cod+' '+x.nome);return}rows.push([l.cod,per,cd,x.op?x.opMeta:Math.round(x.meta)])})});
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+  for(var r=1;r<rows.length;r++)for(var c=0;c<3;c++){var ce=ws[XLSX.utils.encode_cell({r:r,c:c})];if(ce){ce.t='s';ce.z='@'}}   /* códigos como texto: mantém o zero à esquerda */
+  ws['!cols']=[{wch:10},{wch:10},{wch:10},{wch:14}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Metas');
+  XLSX.writeFile(wb,'Metas_Autcom_'+ALVO.slice(5,7)+'-'+ALVO.slice(0,4)+'.xlsx');
+  aviso(sem.length?'Planilha Autcom gerada. Ficaram de fora por falta de código: '+esc(sem.join(' · ')):'')
+ }).catch(function(e){aviso(esc(e.message))}).then(function(){b.disabled=false;b.textContent=t})}
 function exportar(){var b=$('btnPlan'),t=b.textContent;b.disabled=true;b.textContent='Montando…';
  carregarXLSX().then(function(){var wb=XLSX.utils.book_new(),r1=function(v){return v==null?'':Math.round(v)},p1=function(v){return v==null?'':Math.round(v*10)/10};
   var LC=[['Loja','t',8],['Nome','t',18],['Supervisor','t',16],[mesTx(MS.ly.k)+' ajustado','r',15],['Média 90d ajustada','r',15],[mesTx(MS.m1.k)+' ajustado','r',15],['Base ponderada','r',15],['% sugerido','p',10],['% sobre a base','p',12],['Dias úteis','n',9],['META DA LOJA','r',16],['Ponto de equilíbrio','r',17],['Meta − ponto de equilíbrio','r',17],['% vendedores s/ loja','p',12],['Soma vendedores','r',15],['Alertas','t',30]];
