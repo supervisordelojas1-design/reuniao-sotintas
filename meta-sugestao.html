@@ -691,7 +691,7 @@ function exportarAutcomEuc(){var X=calcEuc();if(!X.ok){aviso('Sem base de Eucate
 function exportarAutcom(){var b=$('btnAutcom'),t=b.textContent;b.disabled=true;b.textContent='Montando…';
  carregarXLSX().then(function(){var per=ALVO.slice(5,7)+'/'+ALVO.slice(0,4),rows=[['Empresa','Período','Vendedor','Valor Fat.']],sem=[];
   R.lojas.forEach(function(l){rows.push([l.cod,per,l.cod,Math.round(l.meta)]);
-   l.vs.filter(function(x){return x.inc||x.op}).forEach(function(x){var cd=x.novo?(x.codA||''):codDe(l.cod,x.nk);
+   l.vs.filter(function(x){return x.inc||x.op}).sort(function(a,b){return (a.op-b.op)||(a.op&&b.op?a.opMeta-b.opMeta:0)}).forEach(function(x){var cd=x.novo?(x.codA||''):codDe(l.cod,x.nk);
     if(!cd){sem.push(l.cod+' '+x.nome);return}rows.push([l.cod,per,cd,x.op?x.opMeta:Math.round(x.meta)])})});
   var ws=XLSX.utils.aoa_to_sheet(rows);
   for(var r=1;r<rows.length;r++)for(var c=0;c<3;c++){var ce=ws[XLSX.utils.encode_cell({r:r,c:c})];if(ce){ce.t='s';ce.z='@'}}   /* códigos como texto: mantém o zero à esquerda */
