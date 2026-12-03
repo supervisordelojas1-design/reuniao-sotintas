@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v330",
+      "data": "03/12/2026",
+      "hora": "02:10",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Eucatex amarrado à meta de faturamento: a lista é sempre a dos vendedores com meta de faturamento (mesmo nome e código); a base de Eucatex é casada por código, depois nome. Quem está só no Eucatex fica fora e é avisado; vendedor sem Eucatex no mês aparece com 0 L e alerta.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v329",
       "data": "03/12/2026",
       "hora": "02:05",

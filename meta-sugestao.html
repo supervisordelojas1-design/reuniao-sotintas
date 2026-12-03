@@ -522,22 +522,32 @@ function subirPE(f){aviso('Lendo o ponto de equilíbrio…');carregarXLSX().then
    Fonte: Solcast "Por fornecedor" (meta litros e litros por vendedor), gravado em sugmeta._euc['AAAA-MM'].rows = [loja, código, nome, meta L, litros] ===== */
 var LT=function(n){return Math.round(+n||0).toLocaleString('pt-BR')+' L'},BD=function(n){return Math.ceil((+n||0)/18).toLocaleString('pt-BR')};
 function calcEuc(){var k=MS.m1&&MS.m1.k,E=EUC[k],out={k:k,ok:!!(E&&E.rows&&E.rows.length),lojas:[]};if(!out.ok)return out;var pct=(+CONF.par.eucPct||0)/100;
- R.lojas.forEach(function(l){var rows=E.rows.filter(function(r){return r[0]===l.cod}),mt=0,lt=0;rows.forEach(function(r){mt+=+r[3]||0;lt+=+r[4]||0});
-  var o={cod:l.cod,nome:l.nome,sup:l.sup,dT:l.dT,metaAnt:mt,lit:lt,bateu:mt>0&&lt>=mt,vs:[]};o.sug=Math.round((o.bateu?mt:lt)*(1+pct));
-  o.fixo=CONF.euc.l[l.cod]!=null;o.meta=o.fixo?+CONF.euc.l[l.cod]:o.sug;
-  /* vendedores do quadro da loja (sem gerente/assistente/auxiliar) com os litros dele no mês */
-  l.vs.filter(function(x){return x.inc&&!x.op}).forEach(function(x){var cd=x.novo?(x.codA||''):codDe(l.cod,x.nk),r=rows.filter(function(r){return (cd&&r[1]===cd)||nomeChave(r[2])===x.nk})[0];
-   o.vs.push({key:x.key,nome:x.nome,cod:cd,nv:x.nv,metaAnt:r?+r[3]||0:0,lit:r?+r[4]||0:0,fDias:x.fDias==null?1:x.fDias,dias:x.dias,novo:x.novo})});
+ /* 03/12/2026 (Bruno): a lista é SEMPRE a dos vendedores com meta de faturamento (mesmo nome e código); a linha do Eucatex é casada
+    por código, depois nome, depois primeiro+último nome (na loja; código vale em qualquer loja). Linha do Eucatex sem vendedor de faturamento fica fora e é avisada */
+ var usado={},pn=function(n){var w=nomeChave(n).split(' ');return w[0]+' '+w[w.length-1]};
+ var acha=function(c,cd,nk){var ix=-1;E.rows.some(function(r,k){if(usado[k])return false;if(cd&&String(r[1]).toUpperCase()===cd){ix=k;return true}return false});
+  if(ix<0)E.rows.some(function(r,k){if(usado[k]||r[0]!==c)return false;if(nomeChave(r[2])===nk){ix=k;return true}return false});
+  if(ix<0)E.rows.some(function(r,k){if(usado[k]||r[0]!==c)return false;if(pn(r[2])===pn(nk)){ix=k;return true}return false});
+  if(ix>=0)usado[ix]=1;return ix<0?null:E.rows[ix]};
+ R.lojas.forEach(function(l){var mt=0,lt=0;
+  var o={cod:l.cod,nome:l.nome,sup:l.sup,dT:l.dT,vs:[]};
+  l.vs.filter(function(x){return x.inc&&!x.op}).forEach(function(x){var cd=x.novo?(x.codA||''):codDe(l.cod,x.nk),r=acha(l.cod,String(cd||'').toUpperCase(),x.nk);
+   var v={key:x.key,nome:x.nome,cod:cd,nv:x.nv,metaAnt:r?+r[3]||0:0,lit:r?+r[4]||0:0,semEuc:!r,deOutra:r&&r[0]!==l.cod?r[0]:'',fDias:x.fDias==null?1:x.fDias,dias:x.dias,novo:x.novo};mt+=v.metaAnt;lt+=v.lit;o.vs.push(v)});
+  o.metaAnt=mt;o.lit=lt;o.bateu=mt>0&&lt>=mt;o.sug=Math.round((o.bateu?mt:lt)*(1+pct));o.fixo=CONF.euc.l[l.cod]!=null;o.meta=o.fixo?+CONF.euc.l[l.cod]:o.sug;
   var man=o.vs.filter(function(v){return CONF.euc.v[v.key]!=null}),auto=o.vs.filter(function(v){return CONF.euc.v[v.key]==null});
   man.forEach(function(v){v.meta=+CONF.euc.v[v.key];v.fixo=true});var resto=o.meta-man.reduce(function(s,v){return s+v.meta},0);
   var w=auto.map(function(v){return (v.lit>0?v.lit:(v.metaAnt||0))*v.fDias}),sw=w.reduce(function(s,y){return s+y},0);
   if(!sw){w=auto.map(function(v){return v.fDias});sw=w.reduce(function(s,y){return s+y},0)}
   auto.forEach(function(v,i){v.rep=sw?w[i]/sw:0;v.meta=Math.max(resto,0)*v.rep});
   o.sumV=o.vs.reduce(function(s,v){return s+v.meta},0);o.faltaV=o.meta-o.sumV;out.lojas.push(o)});
+ out.fora=E.rows.filter(function(r,k){return !usado[k]&&((+r[3]||0)>0||(+r[4]||0)>0)});
  return out}
 function rEuc(ls){var X=calcEuc(),h='<div class="hd"><h2>Meta Eucatex · '+mesTx(ALVO)+'</h2><span class="nota">regra: não bateu em '+(X.k?mesTx(X.k,1):'')+' → vendido + '+pc(CONF.par.eucPct)+'% · bateu → meta + '+pc(CONF.par.eucPct)+'% · vendedores pelo peso dos litros vendidos (× dias trab.) · digite os litros para travar</span></div>';
  if(!X.ok){$('pEuc').innerHTML=h+'<p class="sub">Ainda não há meta e litragem de Eucatex de '+(X.k?mesTx(X.k):'')+' na base do painel (vêm do Solcast, página "Por fornecedor").</p>';return}
  var vis2=X.lojas.filter(function(o){return ls.some(function(l){return l.cod===o.cod})}),T={m:0,l:0,n:0,s:0};
+ var semE=[];X.lojas.forEach(function(o){o.vs.forEach(function(v){if(v.semEuc)semE.push(o.cod+' '+v.nome)})});
+ h+='<div class="sug" style="margin-bottom:10px">'+(X.fora.length?'<div class="it w"><h4>Na base de Eucatex, mas sem meta de faturamento ('+X.fora.length+'): ficaram fora</h4><p class="ex">'+esc(X.fora.map(function(r){return r[0]+' '+(r[1]?r[1]+' - ':'')+nomeV(r[2])+' ('+LT(r[4])+' de '+LT(r[3])+')'}).join(' · '))+'</p></div>':'<div class="it g"><h4>✓ Todos os nomes do Eucatex batem com a meta de faturamento</h4></div>')+
+  (semE.length?'<div class="it"><h4>Com meta de faturamento, mas sem Eucatex em '+mesTx(X.k,1)+' ('+semE.length+')</h4><p class="ex">'+esc(semE.join(' · '))+' — entram com 0 L e recebem a fatia pelo peso da meta (ou por igual).</p></div>':'')+'</div>';
  h+='<div class="scroll"><table class="tbl" id="tE"><thead><tr><th>Loja</th><th class="e">Supervisor</th><th>Meta '+mesTx(X.k,1)+'</th><th>Vendido '+mesTx(X.k,1)+'</th><th>% atingido</th><th class="e">Regra</th><th>Meta '+mesTx(ALVO,1)+' (L)</th><th>Baldes 18 L</th><th>Baldes / dia</th><th>Soma vend.</th></tr></thead><tbody>';
  vis2.forEach(function(o){T.m+=o.metaAnt;T.l+=o.lit;T.n+=o.meta;T.s+=o.sumV;var p=o.metaAnt?o.lit/o.metaAnt*100:null;
   h+='<tr'+(Math.abs(o.faltaV)>1?' class="abxcc"':'')+'><td><b>'+o.cod+'</b> '+esc(o.nome)+'</td>'+cel(esc(o.sup),'e')+cel(LT(o.metaAnt))+cel(LT(o.lit))+cel(p==null?null:'<b class="'+(p>=100?'up':'dn')+'">'+pc(p,0)+'%</b>')+
@@ -548,7 +558,7 @@ function rEuc(ls){var X=calcEuc(),h='<div class="hd"><h2>Meta Eucatex · '+mesTx
  h+='<h3 style="margin-top:14px">Vendedores</h3><div class="scroll"><table class="tbl" id="tEV"><thead><tr><th>Vendedor</th><th class="e">Código</th><th>Meta '+mesTx(X.k,1)+'</th><th>Vendido '+mesTx(X.k,1)+'</th><th>% atingido</th><th>Peso</th><th>Dias trab.</th><th>Meta '+mesTx(ALVO,1)+' (L)</th><th>Baldes 18 L</th></tr></thead><tbody>';
  vis2.forEach(function(o){if(!o.vs.length)return;h+='<tr class="grp"><td colspan="9">'+o.cod+' · '+esc(o.nome)+' · meta Eucatex <b>'+LT(o.meta)+'</b> ('+BD(o.meta)+' baldes)</td></tr>';
   o.vs.filter(function(v){return bus(v.nome+' '+o.nome+' '+v.cod)}).forEach(function(v){var p=v.metaAnt?v.lit/v.metaAnt*100:null;
-   h+='<tr><td>'+esc(v.nome)+(v.novo?' <span class="chip n">novo</span>':'')+'</td>'+cel(v.cod?esc(v.cod):null,'e')+cel(v.metaAnt?LT(v.metaAnt):null)+cel(LT(v.lit))+cel(p==null?null:'<span class="'+(p>=100?'up':'dn')+'">'+pc(p,0)+'%</span>')+cel(v.fixo?null:pc((v.rep||0)*100,0)+'%')+cel(pc(v.dias==null?o.dT:v.dias,1))+
+   h+='<tr><td>'+esc(v.nome)+(v.novo?' <span class="chip n">novo</span>':'')+(v.semEuc?' <span class="chip w">sem Eucatex em '+mesTx(X.k,1)+'</span>':'')+(v.deOutra?' <span class="chip n">Eucatex na loja '+v.deOutra+'</span>':'')+'</td>'+cel(v.cod?esc(v.cod):null,'e')+cel(v.metaAnt?LT(v.metaAnt):null)+cel(LT(v.lit))+cel(p==null?null:'<span class="'+(p>=100?'up':'dn')+'">'+pc(p,0)+'%</span>')+cel(v.fixo?null:pc((v.rep||0)*100,0)+'%')+cel(pc(v.dias==null?o.dT:v.dias,1))+
     '<td><input data-ev="'+esc(v.key)+'" class="vlr'+(v.fixo?' on':'')+'" value="'+fmt(v.meta)+'" inputmode="decimal" title="Digite os litros para travar. Apague para voltar à divisão pelo peso">'+(v.fixo?'<span class="chip n">✎</span>':'')+'</td>'+cel(BD(v.meta))+'</tr>'})});
  h+='</tbody></table></div><p class="sub" style="margin-top:8px">Dias trabalhados e vendedores novos vêm da aba Vendedores. Fonte: Solcast, '+esc((EUC[X.k]&&EUC[X.k].em)||'')+'.</p>';
  $('pEuc').innerHTML=h}
