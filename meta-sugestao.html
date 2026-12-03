@@ -235,13 +235,13 @@ var PAR0={wLY:40,wL90:30,wLM:30,wV90:50,wVM:50,f0:20,f1:15,f2:10,f3:5,folga:10,g
 var FX=[50000,75000,100000];
 
 /* ===== estado ===== */
-var EUC={},PE={},PE_INFO=null,COD={},CODN={},QX=null,SHOWOPS=true,QUADRO=null,VAZIO=false,RAW={},HIST={},CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
+var EXCL=[],EUC={},PE={},PE_INFO=null,COD={},CODN={},QX=null,SHOWOPS=true,QUADRO=null,VAZIO=false,RAW={},HIST={},CUR=null,CURK='',CUR_FECH=false,UT=0,UD=0,MESES_OK={},CACHE={},ALVO='',PODE=false,NOME_EU='',DEMO=false,SALVO={},CONF=null;
 var ST={tab:'lojas',sup:'',loja:'',busca:''};
 var R=null;   /* resultado do cálculo */
 
 function aviso(t){var a=$('aviso');a.innerHTML=t||'';a.hidden=!t}
 function contDe(t){return Array.isArray(t)?(t[0]||{}):(t||{})}
-function confVazia(){return {par:JSON.parse(JSON.stringify(PAR0)),aj:{l:{},v:{}},fix:{l:{},v:{}},folgaL:{},dv:{},euc:{l:{},v:{}},inc:{},exc:{},novos:[],geral:null,dias:{},mun:{}}}
+function confVazia(){return {par:JSON.parse(JSON.stringify(PAR0)),aj:{l:{},v:{}},fix:{l:{},v:{}},folgaL:{},dv:{},euc:{l:{},v:{}},del:{},inc:{},exc:{},novos:[],geral:null,dias:{},mun:{}}}
 
 (function(){var q=new URLSearchParams(location.search),H=document.documentElement,t=q.get('tema');
  try{t=t||localStorage.getItem('st_tema')}catch(e){} if(t==='light'||t==='dark')H.dataset.theme=t; if(q.get('tema'))H.classList.add('embutido');
@@ -307,7 +307,7 @@ function carregarAlvo(){aviso('Buscando o histórico dos meses…');
   /* mês do ano anterior fora do histórico do app: usa o faturado por loja lançado do Solcast (tabela sugmeta, chave _hist) */
   if(!MS.ly.d&&HIST[MS.ly.k]){var h=HIST[MS.ly.k],o={lojas:{},man:true};Object.keys(h).forEach(function(c){if(/^\d{3}$/.test(c))o.lojas[c]={cod:c,fat:+h[c]||0,v:{}}});MS.ly.d=o}
   CONF=SALVO[ALVO]?JSON.parse(JSON.stringify(SALVO[ALVO])):confVazia();
-  var c0=confVazia();Object.keys(c0).forEach(function(k){if(CONF[k]==null)CONF[k]=c0[k]});if(!CONF.fix.l)CONF.fix.l={};if(!CONF.folgaL)CONF.folgaL={};if(!CONF.dv)CONF.dv={};if(!CONF.euc)CONF.euc={l:{},v:{}};if(!CONF.fix.v)CONF.fix.v={};Object.keys(PAR0).forEach(function(k){if(CONF.par[k]==null)CONF.par[k]=PAR0[k]});
+  var c0=confVazia();Object.keys(c0).forEach(function(k){if(CONF[k]==null)CONF[k]=c0[k]});if(!CONF.fix.l)CONF.fix.l={};if(!CONF.folgaL)CONF.folgaL={};if(!CONF.dv)CONF.dv={};if(!CONF.euc)CONF.euc={l:{},v:{}};if(!CONF.del)CONF.del={};if(!CONF.fix.v)CONF.fix.v={};Object.keys(PAR0).forEach(function(k){if(CONF.par[k]==null)CONF.par[k]=PAR0[k]});
   if(CONF.par.r1<1000){CONF.par.r1=PAR0.r1;CONF.par.r2=PAR0.r2}   /* rampa antiga era % da média; agora é R$ fixo (03/12/2026) */
   aviso('');preencherPar();montarFiltros();calcular();render()})}
 
@@ -318,7 +318,7 @@ function vDe(m,c,nk){if(!m||!m.d)return null;var l=m.d.lojas[c];if(l&&l.v[nk])re
  var x=null;Object.keys(m.d.lojas).some(function(cc){var v=m.d.lojas[cc].v[nk];if(v){x=v;return true}});return x}   /* trocou de loja: acha pelo nome */
 function calcular(){var P=CONF.par;
  var duM={};['ly','m1','m2','m3'].forEach(function(n){duM[n]=MS[n].d?duMes(MS[n].k):0});
- var lojas=[],vends=[],ref=QUADRO||CUR;   /* quadro de vendedores = o do Painel de hoje (ou o do último mês fechado, se o mês ainda está vazio) */
+ var lojas=[],vends=[],ref=QUADRO||CUR;EXCL=[];   /* quadro de vendedores = o do Painel de hoje (ou o do último mês fechado, se o mês ainda está vazio) */
  (ref.L||[]).forEach(function(a){var c=cod3(a[0]);if(c==='000')return;var dT=duLoja(c);
   var lo={cod:c,nome:lojaNome(c,a[1]),reg:a[2],sup:regCurta(a[2]),dT:dT,vs:[],metaAtual:+a[3]||0};
   var st=function(n){var m=MS[n];return m&&m.d&&m.d.lojas[c]?m.d.lojas[c]:null};
@@ -344,7 +344,10 @@ function calcular(){var P=CONF.par;
     x2.fM=QX.k===MS.m1.k?+r[4]:null;x2.bM=x2.fM!=null&&duM.m1?x2.fM/duM.m1*dT:null;x2.b90=null;x2.nm=1;x2.curto=true;lo.vs.push(x2);vends.push(x2)}});
   /* vendedores novos lançados à mão */
   (CONF.novos||[]).filter(function(n){return n.cod===c}).forEach(function(n,i){var x={key:c+'|NOVO|'+nomeChave(n.nome),nk:nomeChave(n.nome),cod:c,codA:n.ca||'',nome:nomeV(n.nome),nv:n.nv||'N1',novo:true,mesCasa:+n.mes||1,inc:true,op:false,semMeta:false};lo.vs.push(x);vends.push(x)});
+  /* excluído (saiu da empresa): some do faturamento, do Eucatex e da planilha Autcom (03/12/2026) */
+  lo.vs=lo.vs.filter(function(x){if(!CONF.del[x.key])return true;EXCL.push({key:x.key,nome:x.nome,loja:c,cargo:x.op?x.cargo:'Vendedor'});return false});
   lojas.push(lo)});
+ vends=vends.filter(function(x){return !CONF.del[x.key]});
  /* meta sugerida do vendedor */
  vends.forEach(function(x){if(x.novo||x.op)return;
   var ws=[[P.wV90,x.b90],[P.wVM,x.bM]].filter(function(y){return y[1]!=null}),sw=ws.reduce(function(s,y){return s+y[0]},0);
@@ -471,7 +474,7 @@ function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span cl
   vs.sort(function(a,b){return (a.op-b.op)||(a.op&&b.op?a.opMeta-b.opMeta:0)||(b.inc-a.inc)||((b.meta||b.sug||0)-(a.meta||a.sug||0))});
   h+='<tr class="grp"><td colspan="14">'+l.cod+' · '+esc(l.nome)+' · meta da loja <b>'+rs(l.meta)+'</b> · vendedores '+rs(l.sumV)+(l.meta?' ('+pcs((l.sumV/l.meta-1)*100)+')':'')+'</td></tr>';
   vs.forEach(function(x){var al='',cd=x.novo?(x.codA||''):codDe(l.cod,x.nk);
-   if(x.op){h+='<tr class="op"><td>'+esc(x.nome)+'</td>'+cel(cd?esc(cd):null,'e')+cel('<span class="chip n">'+x.cargo+'</span>','e')+cel(null)+cel(null)+cel(x.fM?rsK(x.fM):null)+cel(null)+cel(null)+'<td></td>'+cel(null)+cel('<b>'+pc(x.opMeta,2)+'</b>')+cel(null)+cel(pc(x.metaAtual,2))+'<td class="e"><span class="chip">fora da soma</span></td></tr>';return}
+   if(x.op){h+='<tr class="op"><td>'+esc(x.nome)+'</td>'+cel(cd?esc(cd):null,'e')+cel('<span class="chip n">'+x.cargo+'</span>','e')+cel(null)+cel(null)+cel(x.fM?rsK(x.fM):null)+cel(null)+cel(null)+'<td></td>'+cel(null)+cel('<b>'+pc(x.opMeta,2)+'</b>')+cel(null)+cel(pc(x.metaAtual,2))+'<td class="e"><span class="chip">fora da soma</span> <button class="btn" style="min-height:22px;padding:0 8px;font-size:11px" data-del="'+esc(x.key)+'" type="button" title="Saiu da empresa: tira do faturamento, do Eucatex e da planilha Autcom">🗑 excluir</button></td></tr>';return}
    if(x.novo)al+='<span class="chip n">novo · '+(x.fixo?'meta individual':x.mesCasa+'º mês · '+rsK(x.rampa))+'</span> <button class="btn" style="min-height:24px;padding:1px 8px;font-size:11px" data-rmnovo="'+esc(x.key)+'" type="button">remover</button>';
    if(x.semMeta)al+='<span class="chip w">sem meta no mês</span>';if(x.inc&&x.dias<l.dT)al+='<span class="chip w">'+pc(l.dT-x.dias,1)+' dias fora</span>';if(x.presoPiso)al+='<span class="chip n">no piso 90d</span>';if(x.manual&&!x.novo&&Math.abs(x.dLoja||0)>=1)al+='<span class="chip n" title="sem o ajuste seria '+rs(x.autoMeta)+'">'+(x.dLoja>0?'+':'−')+rsK(Math.abs(x.dLoja))+' vs. sem ajuste</span>';if(x.abaixoPiso)al+='<span class="chip b">abaixo do piso</span>';
    if(x.curto)al+='<span class="chip n">'+x.nm+' de 3 meses</span>';if(x.fora!=null&&x.fora>1.4)al+='<span class="chip w">mês ant. '+pc((x.fora-1)*100,0)+'% acima da média</span>';if(x.fora!=null&&x.fora<0.6)al+='<span class="chip w">mês ant. fraco</span>';
@@ -480,8 +483,8 @@ function rVend(ls){var P=CONF.par,h='<div class="hd"><h2>Vendedores</h2><span cl
     (x.inc?'<td><input data-dv="'+esc(x.key)+'" class="'+(CONF.dv[x.key]!=null?'on':'')+'" value="'+(CONF.dv[x.key]!=null?pc(x.dias,1):'')+'" placeholder="'+pc(l.dT,1)+'" inputmode="decimal" style="width:48px" title="Dias que vai trabalhar no mês (férias). Vazio = '+pc(l.dT,1)+' dias úteis">'+(CONF.dv[x.key]!=null?'<div class="sub" style="font-size:11px">'+pc(x.fDias*100,0)+'% do mês</div>':'')+'</td>':cel(null))+
     cel(x.b90!=null?rsK(x.b90):null)+cel(x.bM!=null?rsK(x.bM):null)+cel(x.novo?null:'<b>'+rsK(x.base)+'</b>')+cel(x.novo?null:'+'+pc(x.fx)+'%')+
     '<td>'+(x.novo?'':'<input data-av="'+esc(x.key)+'" class="'+(x.aj!=null&&!x.fixo?'on':'')+'" value="'+(x.aj!=null&&!x.fixo?pc(x.aj,2):'')+'" placeholder="" inputmode="decimal" title="Meta = Base × (1 + %). Vazio = meta sugerida (base + faixa)">')+'</td>'+
-    cel(rsK(x.novo?(x.rampa?x.sug:0):x.nat))+(x.inc?'<td><input data-mv="'+esc(x.key)+'" class="vlr'+(x.fixo?' on':'')+'" value="'+fmt(x.meta)+'" inputmode="decimal" title="Digite a meta em R$ (ex.: 60 mil). Apague para voltar à sugestão">'+(x.fixo?'<span class="chip n">✎</span>':'')+'</td>':cel(x.inc?'<b>'+rs(x.meta)+'</b>':null))+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+'</td></tr>'})});
- h+='</tbody></table></div>';$('pVend').innerHTML=h;colunas('tV');
+    cel(rsK(x.novo?(x.rampa?x.sug:0):x.nat))+(x.inc?'<td><input data-mv="'+esc(x.key)+'" class="vlr'+(x.fixo?' on':'')+'" value="'+fmt(x.meta)+'" inputmode="decimal" title="Digite a meta em R$ (ex.: 60 mil). Apague para voltar à sugestão">'+(x.fixo?'<span class="chip n">✎</span>':'')+'</td>':cel(x.inc?'<b>'+rs(x.meta)+'</b>':null))+cel(x.inc&&x.b90?pcs((x.meta/x.b90-1)*100):null)+cel(x.metaAtual>3?rsK(x.metaAtual):null)+'<td class="e">'+al+(x.novo?'':' <button class="btn" style="min-height:22px;padding:0 8px;font-size:11px" data-del="'+esc(x.key)+'" type="button" title="Saiu da empresa: tira do faturamento, do Eucatex e da planilha Autcom">🗑 excluir</button>')+'</td></tr>'})});
+ h+='</tbody></table></div>';var ex=EXCL.filter(function(e){return !ST.loja||e.loja===ST.loja});if(ex.length)h+='<div class="sub" style="margin-top:10px"><b>Excluídos ('+ex.length+'):</b> '+ex.map(function(e){return e.loja+' '+esc(e.nome)+' ('+e.cargo+') <button class="btn" style="min-height:22px;padding:0 8px;font-size:11px" data-restaura="'+esc(e.key)+'" type="button">restaurar</button>'}).join(' · ')+'</div>';$('pVend').innerHTML=h;colunas('tV');
  $('cbOps').onchange=function(){SHOWOPS=this.checked;try{localStorage.setItem('sugmeta_ops',SHOWOPS?'1':'0')}catch(e){}render()};
  var b=$('nAdd');if(b)b.onclick=function(){var n=$('nNome').value.trim();if(!n){$('nNome').focus();return}
   CONF.novos.push({nome:n,cod:$('nLoja').value,nv:$('nNv').value,mes:+$('nMes').value,ca:$('nCod').value.trim().toUpperCase()});sujo();calcular();render()}}
@@ -623,6 +626,8 @@ function ligar(){
   else if((a=t.getAttribute('data-av'))){var n3=num(t.value);delete CONF.fix.v[a];if(n3==null)delete CONF.aj.v[a];else if(Math.abs(n3)>=1000){CONF.fix.v[a]=n3;delete CONF.aj.v[a]}else CONF.aj.v[a]=n3}
   else if((a=t.getAttribute('data-inc'))){var x=R.vends.filter(function(v){return v.key===a})[0];if(!x)return;if(x.semMeta){if(t.checked)CONF.inc[a]=1;else delete CONF.inc[a]}else{if(t.checked)delete CONF.exc[a];else CONF.exc[a]=1}}
   else return;sujo();calcular();render();travar(antes,vAntes)});
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-del],[data-restaura]');if(!b)return;var antes=JSON.stringify(CONF),vAntes=violadas(),k=b.getAttribute('data-del');
+  if(k)CONF.del[k]=1;else delete CONF.del[b.getAttribute('data-restaura')];sujo();calcular();render();travar(antes,vAntes)});
  document.addEventListener('click',function(e){var b=e.target.closest('[data-rmnovo]');if(!b)return;var k=b.getAttribute('data-rmnovo'),antes=JSON.stringify(CONF),vAntes=violadas();CONF.novos=CONF.novos.filter(function(n){return n.cod+'|NOVO|'+nomeChave(n.nome)!==k});delete CONF.fix.v[k];sujo();calcular();render();travar(antes,vAntes)});
  $('btnSalvar').onclick=salvar;$('btnPlan').onclick=exportar;$('btnAutcom').onclick=exportarAutcom}
 
