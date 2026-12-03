@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v324",
+      "data": "03/12/2026",
+      "hora": "01:25",
+      "itens": [
+        {
+          "painel": "Sugestão de Meta",
+          "o_que": "Coluna \"Dias trab.\" no vendedor: em caso de férias, coloque os dias que ele vai trabalhar; a meta dele cai na proporção e o restante vai para os demais vendedores da loja pela representatividade.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v323",
       "data": "03/12/2026",
       "hora": "01:15",
