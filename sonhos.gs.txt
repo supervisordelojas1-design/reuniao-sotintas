@@ -1,0 +1,69 @@
+/* ═══════════════════════════════════════════════════════════════
+   CONTRATO DE SONHOS 2027 — formulário público (QR Code) · 05/12/2026 (Bruno)
+   Página: sonhos.html (abre sem login; o colaborador escaneia o QR e preenche no celular).
+   Instalação no Servidor PDI (Servidor de Dados ST):
+     1) criar o arquivo sonhos.gs com este código;
+     2) no doPost do Código.gs, logo depois da linha que lê o pedido (d = JSON.parse(...)) e ANTES
+        da conferência do crachá, colar:
+            if (d.acao === 'sonhoSalvar') return json_(sonhoSalvar_(d));
+     3) Implantar → Gerenciar implantações → lápis → Nova versão (mesma URL).
+   Dados: aba CONTRATO SONHOS 2027 da planilha PDI_SOTINTAS. Uma linha por Login Autcom:
+   quem envia de novo atualiza a própria linha (a data do primeiro envio fica guardada).
+   ═══════════════════════════════════════════════════════════════ */
+var SON_ABA = 'CONTRATO SONHOS 2027';
+var SON_CAB = ['PRIMEIRO ENVIO', 'ATUALIZADO', 'LOGIN AUTCOM', 'NOME COMPLETO', 'SETOR', 'CARGO', 'ANOS DE EMPRESA',
+  'CURTO PRAZO · SONHO', 'CURTO PRAZO · O QUE PODE IMPEDIR', 'CURTO PRAZO · O QUE ESTÁ EM MINHAS MÃOS',
+  'MÉDIO PRAZO · SONHO', 'MÉDIO PRAZO · O QUE PODE IMPEDIR', 'MÉDIO PRAZO · O QUE ESTÁ EM MINHAS MÃOS',
+  'LONGO PRAZO · SONHO', 'LONGO PRAZO · O QUE PODE IMPEDIR', 'LONGO PRAZO · O QUE ESTÁ EM MINHAS MÃOS',
+  'FRASE-FORÇA', 'COMPROMISSO'];
+function sonAba_() {
+  var ss = SpreadsheetApp.getActive(), ab = ss.getSheetByName(SON_ABA);
+  if (!ab) {
+    ab = ss.insertSheet(SON_ABA);
+    ab.getRange(1, 1, ab.getMaxRows(), SON_CAB.length).setNumberFormat('@');   // texto puro: nada vira fórmula
+    ab.getRange(1, 1, 1, SON_CAB.length).setValues([SON_CAB]).setFontWeight('bold').setBackground('#1C3F8F').setFontColor('#FFFFFF');
+    ab.setFrozenRows(1);
+  }
+  return ab;
+}
+/* texto limpo, com tamanho máximo; começo com = + - @ ganha apóstrofo (não vira fórmula) */
+function sonTxt_(v, max) {
+  var t = String(v == null ? '' : v).replace(/[\u0000-\u0009\u000B-\u001F]/g, '').trim().slice(0, max);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+function sonhoSalvar_(d) {
+  if (d.site) return { ok: true };                       // campo-isca: robô preenche, gente não vê
+  var f = d.f || {};
+  var r = {
+    nome: sonTxt_(f.nome, 120), setor: sonTxt_(f.setor, 60), cargo: sonTxt_(f.cargo, 60),
+    login: sonTxt_(f.login, 40), anos: sonTxt_(f.anos, 20), frase: sonTxt_(f.frase, 300), compromisso: f.compromisso === true
+  };
+  var faltam = [];
+  if (r.nome.length < 5 || r.nome.indexOf(' ') < 0) faltam.push('nome completo');
+  if (!r.setor) faltam.push('setor');
+  if (!r.cargo) faltam.push('cargo');
+  if (r.login.length < 2) faltam.push('login Autcom');
+  if (!r.anos) faltam.push('anos de empresa');
+  var s = [];
+  ['curto', 'medio', 'longo'].forEach(function (k) {
+    var x = (f.sonhos || {})[k] || {};
+    var o = { sonho: sonTxt_(x.sonho, 600), impede: sonTxt_(x.impede, 1200), acoes: sonTxt_(x.acoes, 1200) };
+    if (!o.sonho || !o.impede || !o.acoes) faltam.push('sonho de ' + { curto: 'curto', medio: 'médio', longo: 'longo' }[k] + ' prazo');
+    s.push(o.sonho, o.impede, o.acoes);
+  });
+  if (!r.compromisso) faltam.push('compromisso');
+  if (faltam.length) return { ok: false, erro: 'Falta preencher: ' + faltam.join(', ') + '.' };
+
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ab = sonAba_(), agora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm:ss');
+    var chave = r.login.replace(/^'/, '').toLowerCase(), lin = 0, primeiro = agora, n = ab.getLastRow();
+    if (n >= 2) {
+      var logins = ab.getRange(2, 3, n - 1, 1).getValues(), datas = ab.getRange(2, 1, n - 1, 1).getValues();
+      for (var i = 0; i < logins.length; i++) if (String(logins[i][0]).replace(/^'/, '').toLowerCase() === chave) { lin = i + 2; primeiro = String(datas[i][0]) || agora; break; }
+    }
+    var row = [primeiro, agora, r.login, r.nome, r.setor, r.cargo, r.anos].concat(s, [r.frase, 'Aceito em ' + agora]);
+    if (lin) ab.getRange(lin, 1, 1, row.length).setValues([row]); else ab.appendRow(row);
+    return { ok: true, atualizado: !!lin, quando: agora };
+  } finally { lock.releaseLock(); }
+}
