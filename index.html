@@ -10125,7 +10125,7 @@ body.foco .wrap{padding-bottom:40px}
       }).join('')+'</table></div>';
     Array.prototype.forEach.call(box.querySelectorAll('[data-lib]'),function(b){ b.onclick=function(){
       var v=vs[+b.getAttribute('data-lib')], pin=(box.querySelector('[data-pin="'+b.getAttribute('data-lib')+'"]')||{}).value||'';
-      acEnviar({nome:v.nome, loja:loja, pin:pin.trim(), acao:'liberar'}); }; });
+      acEnviar({nome:v.nome, loja:loja, pin:pin.trim(), acao:'liberar', cargo:v.cargo||'', autcom:v.autcom||''}); }; });
     Array.prototype.forEach.call(box.querySelectorAll('[data-des]'),function(b){ b.onclick=function(){
       var v=vs[+b.getAttribute('data-des')];
       if(!window.confirm('Desativar o acesso de '+v.nome+'?')) return;
@@ -10217,6 +10217,7 @@ body.foco .wrap{padding-bottom:40px}
         AC.dados=d;
         /* o Níveis ainda não foi publicado pelo servidor: as sugestões vêm da base do Mentor */
         if(!d.sugestoesDoNiveis) acSugestoesMentor(d);
+        acDoCadastro(d);
         acEl('acLoja').innerHTML=d.lojas.map(function(l){ return '<option'+(l===antes?' selected':'')+'>'+acEsc(l)+'</option>'; }).join('');
         acRender();
         /* nov/2026: quem não é de loja (coordenação, supervisão, analista,
@@ -10238,6 +10239,29 @@ body.foco .wrap{padding-bottom:40px}
   function acNomeBonito(n){ return String(n||'').toLowerCase().replace(/\s*-?\s*n\s*\d+\s*$/,'').replace(/\s+\d+\s*$/,'').replace(/\s+/g,' ').trim()
     .replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase();}).replace(/ (De|Da|Do|Dos|Das|E) /g,function(m){return m.toLowerCase();}); }
   function acChave(n){ return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+  /* dez/2026: quem entrou pelo Indicadores fica no Cadastro da Equipe, mas só
+     aparecia aqui depois de ter login ou histórico no Níveis. Agora entra na
+     lista da loja como "sem acesso", já com cargo e login AUTCOM do cadastro. */
+  var AC_CARGO={vend:'Vendedor',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja'};
+  function acDoCadastro(d){
+    if(!window.STDados||!STDados.chamar) return;
+    STDados.chamar('pessoas').then(function(j){
+      if(!j||!j.ok||!j.pessoas) return;
+      var cods={}, ja={};
+      (d.lojas||[]).forEach(function(l){ var c=(String(l).match(/^\s*(\d+)/)||[])[1]; if(c) cods[('00'+c).slice(-3)]=l; });
+      (d.vendedores||[]).forEach(function(v){ ja[acChave(v.nome)]=1; });
+      j.pessoas.forEach(function(p){
+        if(!p.ativo||!AC_CARGO[p.cargo]) return;
+        var c=('00'+String((p.lojas||[])[0]||'').replace(/\D/g,'')).slice(-3);
+        if(!cods[c]||!p.nome||ja[acChave(p.nome)]) return; ja[acChave(p.nome)]=1;
+        var m=/^V([A-Z]?\d{2,3})$/.exec(String(p.codigo||''));
+        d.vendedores.push({nome:p.nome, loja:cods[c], cod:c, liberado:false, ativo:false, trocarPin:false,
+          cargo:AC_CARGO[p.cargo], autcom:m?m[1]:''});
+      });
+      d.vendedores.sort(function(a,b){ return a.nome<b.nome?-1:1; });
+      if(AC.dados===d) acRender();
+    }).catch(function(){});
+  }
   function acSugestoesMentor(d){
     fetch('mentor/assets/conteudo-niveis.js').then(function(r){ return r.text(); }).then(function(t){
       var m=/C\.niveis_vendedores\s*=\s*(\[[\s\S]*?\]);/.exec(t); if(!m) return;
