@@ -201,6 +201,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
 <div id="toast"></div>
 
 <script src="st-dados.js?v=93"></script>
+<script src="st-equipe.js?v=1"></script>
 <script>
 let DIAS=[];
 /* dia de semana de maior movimento da loja: maior índice de faturamento entre segunda e sexta */
@@ -676,16 +677,17 @@ $('jor').onchange=e=>{S.jor=+e.target.value===40?40:42;if(curto())S.sab=recOf(lo
 $('sab').onchange=e=>{S.sab=e.target.value;salvarCfg();render()};
 $('modo').onchange=e=>{S.modo=e.target.value;salvarCfg();render()};
 $('vagas').onchange=e=>{S.vagas=+e.target.value;salvarCfg();sugerir();S.salvo=null;render()};
-let REAL=false;
+let REAL=false,PES=null,MUDOU=[];
 function boot(d){
-  LOJAS=d.lojas;EQUIPES=d.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
+  const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
+  LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
   $('sem').innerHTML=[0,1,2,3,4,5].map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';
-  $('rodape').innerHTML=eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'';
+  $('rodape').innerHTML=(PES?'Equipes do Cadastro da Equipe (hoje)'+(eCo&&MUDOU.length?': '+MUDOU.join(' · '):'')+'. ':'')+(eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'');
   S.perfil={coord:'coord',anl:'coord',sup:'supervisor',ger:'gerente'}[PFREAL]||'gerente';$('perfil').value=S.perfil;
   if(!REG[S.reg])S.reg=Object.keys(REG)[0]||S.reg;if(S.perfil==='supervisor')S.nivel='reg';
   REAL=true;trocaLoja(0);
@@ -700,7 +702,7 @@ function enviarBase(inp){
 const BTN_BASE='<label class="btn alt" style="display:inline-block;margin-top:10px;cursor:pointer">Enviar a base do mês<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>';
 function falhaMsg(m){$('info').textContent=m}
 function falha(m){$('info').textContent=m;$('view').innerHTML='<p style="margin:0">'+m+'</p>'}
-if(window.STDados)STDados.cracha().then(()=>STDados.chamar('escalaListar',{},true)).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor ainda não tem a Escala.');if(r.semBase){$('info').textContent='Falta a base do mês.';$('view').innerHTML='<p style="margin:0">A Escala está pronta, mas o servidor ainda não tem a base do mês (lojas, equipes e % da meta).</p>'+BTN_BASE;return}boot(r)}).catch(e=>falha('Não consegui abrir a Escala: '+(e&&e.message||e)));
+if(window.STDados)STDados.cracha().then(()=>Promise.all([STDados.chamar('escalaListar',{},true),STDados.chamar('pessoas').catch(()=>null)])).then(([r,pe])=>{PES=pe&&pe.ok&&pe.pessoas&&pe.pessoas.length?pe.pessoas:null;if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor ainda não tem a Escala.');if(r.semBase){$('info').textContent='Falta a base do mês.';$('view').innerHTML='<p style="margin:0">A Escala está pronta, mas o servidor ainda não tem a base do mês (lojas, equipes e % da meta).</p>'+BTN_BASE;return}boot(r)}).catch(e=>falha('Não consegui abrir a Escala: '+(e&&e.message||e)));
 else falha('Abra a Escala por dentro do Só Tintas App.');
 </script>
 </body>
