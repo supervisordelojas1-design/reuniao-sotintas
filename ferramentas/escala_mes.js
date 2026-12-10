@@ -1,56 +1,90 @@
-/* Base mensal da Escala & Folgas — % da meta do mês fechado (23/11/2026)
-   Rodar na aba do Só Tintas App (qualquer tela com STDados e o crachá da coordenação, ex.: escala.html).
-   ANTES de colar: window.__ESC_MES = <conteúdo do JSON gerado por ferramentas/escala_mes.py>
-   Para só simular (não grava): window.__ESC_SIMULAR = true
-   Depois: JSON.stringify(window.__ESCJOB) até fase = 'pronto' (ou 'erro').
-   O que faz: lê a base atual (escalaListar), troca o % do gerente (% da loja) e de cada vendedor pelo
-   do mês fechado, acrescenta vendedor novo com meta (sem data de admissão) e marca sem % quem não teve
-   meta no mês. Movimento das lojas, regiões, assistentes e datas de admissão ficam como estão. */
+/* ═══════════════════════════════════════════════════════════════
+   Escala fixa do mês (regras do Bruno de 10/12/2026)
+   Rodar na aba https://supervisordelojas1-design.github.io/reuniao-sotintas/escala.html, já carregada e com
+   a coordenação logada, pela ferramenta de JavaScript do Claude in Chrome (colar o arquivo inteiro).
+     1. responde 'disparado' e trabalha em segundo plano
+     2. conferir:  JSON.stringify(window.__ESC.estado())   até fase = 'pronto' (ou 'erro')
+     3. window.__ESC.manifesto = um item por loja: { cod, loja, para, cc, assunto, html, texto }
+   O que faz: (a) recalcula a performance média de 90 dias (3 meses fechados antes do mês corrente, histórico
+   do Painel) e grava na base da Escala; (b) grava a escala de todas as semanas do mês-alvo (gravarMes: semana
+   já gravada não é refeita); (c) monta o e-mail de cada loja para o gerente, com cópia ao supervisor.
+   Antes de colar, opcional:  window.__ESC_SO_MANIFESTO = true  (não mexe na base nem grava: só monta os e-mails)
+   ═══════════════════════════════════════════════════════════════ */
 (function () {
-  var J = window.__ESCJOB = { fase: 'inicio' };
-  var M = window.__ESC_MES, SIM = !!window.__ESC_SIMULAR;
-  function chave(n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function mesmo(a, b) { a = chave(a); b = chave(b); if (!a || !b) return false; if (a === b) return true;
-    var x = a.split(' '), y = b.split(' '); return x.length > 1 && y.length > 1 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; }
-  function mesclar(r) {
-    var eq = JSON.parse(JSON.stringify(r.equipes || {})), st = { lojas: 0, ger: 0, casados: 0, novos: [], semMeta: [] };
-    Object.keys(eq).forEach(function (cod) {
-      var lista = eq[cod] || [], vs = ((M.vend || {})[cod] || []).map(function (v) { return { nome: v[0], pct: v[1], usado: false }; });
-      if (M.lojas && M.lojas[cod] != null) st.lojas++;
-      lista.forEach(function (p) {
-        if (p.cargo === 'Gerente') { if (M.lojas && M.lojas[cod] != null) { p.pct = M.lojas[cod]; p.obs = '% da loja'; st.ger++; } return; }
-        if (p.cargo !== 'Vendedor') return;
-        var v = vs.filter(function (x) { return !x.usado && mesmo(x.nome, p.nome); })[0];
-        if (v) { v.usado = true; p.pct = v.pct; delete p.obs; st.casados++; }
-        else { p.pct = null; p.obs = 'sem meta em ' + M.mes; st.semMeta.push(cod + ' ' + p.nome); }
-      });
-      var n = lista.filter(function (p) { return /^v\d+$/.test(p.id); }).length;
-      vs.filter(function (x) { return !x.usado; }).forEach(function (x) { n++; while (lista.some(function (p) { return p.id === 'v' + n; })) n++;
-        lista.push({ id: 'v' + n, nome: x.nome, cargo: 'Vendedor', pct: x.pct, sem: 0 }); st.novos.push(cod + ' ' + x.nome); });
-      eq[cod] = lista;
-    });
-    return { eq: eq, st: st };
-  }
+  var J = { fase: 'inicio', manifesto: [], avisos: [] };
+  J.estado = function () { return { fase: J.fase, lojas: J.manifesto.length, semEmail: J.manifesto.filter(function (m) { return !m.para; }).length, gravar: J.gravar || null, avisos: J.avisos, erro: J.erro || '' }; };
+  window.__ESC = J;
+  var PAINEL = 'https://script.google.com/macros/s/AKfycbzVe8joykFt0rWX9CjFgpeOaABckMFttVwV8u4e-yJh8qXPr6JTmlAzfgNjiAPAHGEwLg/exec';
+  var APP = 'https://script.google.com/macros/s/AKfycbxC916U8rNw_-HFTW7vtFZz4AC_B1bHcTLE3bvMDWji6E5lAqkXgC0EIgQFtjHYTp8I/exec';
+  var MESN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var c3 = function (c) { var m = String(c == null ? '' : c).match(/\d+/); return m ? ('00' + Number(m[0])).slice(-3) : ''; };
+  var limpa = function (n) { return String(n || '').replace(/^\s*[A-Z0-9]{2,4}\s*-\s*/, '').replace(/\s+N\d\s*$/i, '').replace(/\s*-\s*\d\s*$/, '').trim(); };
+  var norm = function (n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var media = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
   (async function () {
     try {
-      if (!M || !M.mes || !M.lojas || !M.vend) throw new Error('window.__ESC_MES não definido ou fora do formato');
-      J.fase = 'lendo base';
-      var r = await STDados.chamar('escalaListar', {}, true);
-      if (!r || !r.ok || r.semBase) throw new Error((r && r.erro) || 'base da Escala não veio do servidor');
-      var m = mesclar(r);
-      J.resumo = { mes: M.mes, lojasNaBase: (r.lojas || []).length, lojasComPct: m.st.lojas, gerentes: m.st.ger, vendedoresCasados: m.st.casados, novos: m.st.novos, semMetaNoMes: m.st.semMeta };
-      var txt = String(r.base || '').replace(/% da meta de [^·]+/, '').replace(/\s*·\s*·/g, ' ·').trim();
-      var base = { lojas: r.lojas, equipes: m.eq, reg: r.reg, base: '% da meta de ' + M.mes + ' (atualizado pela rotina do dia 1º) · ' + txt.replace(/^·\s*/, '') };
-      if (SIM) { J.simulado = base; J.fase = 'pronto'; return; }
-      if (m.st.lojas < 25 || m.st.casados < 40) throw new Error('poucos casamentos (lojas ' + m.st.lojas + ', vendedores ' + m.st.casados + '): não gravei');
-      J.fase = 'gravando';
-      var g = await STDados.chamar('escalaBase', { base: base }, true);
-      if (!g || !g.ok) throw new Error((g && g.erro) || 'o servidor não confirmou');
-      var v = await STDados.chamar('escalaListar', {}, true);
-      J.conferido = v && v.ok && String(v.base || '').indexOf(M.mes) >= 0;
-      J.baseEm = v && v.baseEm;
+      if (typeof gravarMes !== 'function' || typeof resumoMes !== 'function') throw new Error('a página da Escala não está na versão com a escala do mês (ast-v341 ou mais nova)');
+      if (!window.__ESC_SO_MANIFESTO) {
+        /* (a) performance de 90 dias */
+        J.fase = 'performance';
+        var hoje = new Date(), tk = await STDados.cracha(), PK = {}, MES = [];
+        for (var i = 1; i <= 3; i++) { var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1); MES.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+        for (var m = 0; m < MES.length; m++) {
+          var r = await fetch(PAINEL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tipo: 'dados', u: 'cracha', p: tk, mes: MES[m] }) }).then(function (x) { return x.json(); });
+          PK[MES[m]] = (r && r.ok && r.dados && r.dados.L) || [];
+          if (!PK[MES[m]].length) J.avisos.push('mês ' + MES[m] + ' sem dados no histórico do Painel');
+        }
+        if (MES.every(function (k) { return !PK[k].length; })) throw new Error('nenhum dos 3 meses fechados veio do histórico do Painel');
+        var raw = await STDados.chamar('escalaListar', {}, true);
+        if (!raw || !raw.ok || raw.semBase) throw new Error('a base da Escala não veio do servidor');
+        var nova = { lojas: raw.lojas, equipes: raw.equipes, reg: raw.reg, base: raw.base }, marc = 0, semDado = 0;
+        Object.keys(nova.equipes).forEach(function (cod) {
+          nova.equipes[cod].forEach(function (p) {
+            if (p.cargo !== 'Gerente' && p.cargo !== 'Vendedor') return;
+            var ps = [], fs = [];
+            MES.forEach(function (k) {
+              var a = PK[k].filter(function (x) { return c3(x[0]) === cod; })[0]; if (!a) return;
+              if (p.cargo === 'Gerente') { if (+a[3] > 0) { ps.push(a[5] / a[3] * 100); fs.push(+a[5]); } return; }
+              var v = (a[9] || []).filter(function (x) { return STEquipe.mesmo(limpa(x[0]), p.nome); })[0];
+              if (v && +v[1] >= 1000) { ps.push(v[2] / v[1] * 100); fs.push(+v[2]); }   // meta simbólica (< R$ 1.000) não conta
+            });
+            if (ps.length) { p.pct90 = Math.round(media(ps)); p.fat90 = Math.round(media(fs)); marc++; } else { delete p.pct90; delete p.fat90; semDado++; }
+          });
+        });
+        nova.base = String(nova.base || '').replace(/\s*Performance de 90 dias:.*$/, '') + ' Performance de 90 dias: média de ' + MES.slice().reverse().join(', ') + ' (histórico do Painel).';
+        var rb = await STDados.chamar('escalaBase', { base: nova }, true);
+        if (!rb || !rb.ok) throw new Error('a base com a performance não foi gravada: ' + ((rb && rb.erro) || 'sem confirmação'));
+        var l2 = await STDados.chamar('escalaListar', {}, true); if (!l2 || !l2.ok) throw new Error('a base não voltou do servidor');
+        boot(l2);
+        J.performance = { meses: MES, comMedia: marc, semDado: semDado };
+        /* (b) grava o mês */
+        J.fase = 'gravando';
+        J.gravar = await gravarMes(false);
+      }
+      /* (c) e-mails */
+      J.fase = 'emails';
+      var eq = await fetch(APP + '?acao=equipe&t=' + Date.now()).then(function (x) { return x.json(); });
+      if (!eq || !eq.ok || !eq.equipe) throw new Error('a lista de gerentes e supervisores não veio do Servidor do App');
+      var pessoa = function (nome) { var alvo = norm(nome), ks = Object.keys(eq.equipe); if (!alvo) return null; for (var i = 0; i < ks.length; i++) if (norm(ks[i]) === alvo) return eq.equipe[ks[i]]; return null; };
+      var supDe = {}, gerDe = {};
+      Object.keys(eq.equipe).forEach(function (n) { var p = eq.equipe[n]; if (!/supervis|coorden/i.test(p.papel || '')) return; (p.lojas || []).forEach(function (l) { var c = c3(l); if (c && (!supDe[c] || /supervis/i.test(p.papel))) supDe[c] = { nome: n.trim(), email: String(p.email || '').trim() }; }); });
+      Object.keys(eq.gerentes || {}).forEach(function (k) { var x = eq.gerentes[k] || {}, c = c3(x.loja || k); if (!c) return; var p = pessoa(x.gerente); gerDe[c] = { nome: String(x.gerente || '').trim(), email: p ? String(p.email || '').trim() : '' }; });
+      var alvo = mesAlvo(), rot = MESN[alvo % 12] + '/' + Math.floor(alvo / 12);
+      resumoMes().forEach(function (L) {
+        var g = gerDe[L.c] || {}, s = supDe[L.c] || {};
+        var th = 'padding:7px 9px;border:1px solid #d5dbe7;font:700 12px Arial,sans-serif;background:#1C3F8F;color:#fff;text-align:left', td = 'padding:7px 9px;border:1px solid #d5dbe7;font:13px Arial,sans-serif;color:#16233d';
+        var html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#16233d;max-width:760px">' +
+          '<p style="font-size:15px;margin:0 0 6px"><b>Escala de folgas de ' + esc(rot) + ' · ' + esc(L.c + ' ' + L.n) + '</b></p>' +
+          '<p style="font-size:13px;margin:0 0 10px">Escala fixa do mês, jornada 5x2. Cada pessoa tem um dia fixo de folga; na semana em que folga no sábado, trabalha o dia fixo.</p>' +
+          '<table style="border-collapse:collapse;width:100%"><tr><th style="' + th + '">Pessoa</th><th style="' + th + '">Cargo</th>' + L.semanas.map(function (w) { return '<th style="' + th + '">' + esc(w) + '</th>'; }).join('') + '</tr>' +
+          L.pessoas.map(function (p) { return '<tr><td style="' + td + '"><b>' + esc(p.nome) + '</b></td><td style="' + td + '">' + esc(p.cargo) + '</td>' + p.folgas.map(function (f) { return '<td style="' + td + (/s[áa]bado/.test(f) ? ';background:#fdf3d7;font-weight:700' : '') + '">' + esc(f) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' +
+          '<p style="font-size:12px;color:#5a677f;margin:10px 0 0">Regras: ninguém folga na segunda · gerente não folga com vendedor, assistente nem auxiliar · vendedores não folgam juntos · sábado em rodízio entre gerente e vendedores, pela performance média dos últimos 90 dias · assistente e auxiliar folgam durante a semana. A escala completa, com horários e almoço, está no Só Tintas App, em Escala &amp; Folgas.</p></div>';
+        var texto = 'Escala de folgas de ' + rot + ' - ' + L.c + ' ' + L.n + '\n\n' + L.pessoas.map(function (p) { return p.nome + ' (' + p.cargo + '): ' + p.folgas.join(' | '); }).join('\n');
+        J.manifesto.push({ cod: L.c, loja: L.n, gerente: g.nome || '', para: g.email || '', supervisor: s.nome || '', cc: s.email || '', assunto: 'Escala de folgas de ' + rot + ' · ' + L.c + ' ' + L.n, html: html, texto: texto });
+      });
       J.fase = 'pronto';
-    } catch (e) { J.fase = 'erro'; J.erro = (e && e.message) || String(e); }
+    } catch (e) { J.erro = String(e && e.message || e); J.fase = 'erro'; }
   })();
   return 'disparado';
 })();

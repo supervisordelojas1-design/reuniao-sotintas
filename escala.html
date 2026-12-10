@@ -707,7 +707,8 @@ async function gravarMes(refazer){
       if(bad.length){out.falhas.push(key+': '+bad[0]);continue} // escala com regra quebrada não é gravada
       const folga={},alm={};P.forEach(p=>{folga[p.nome]=S.folga[p.id];alm[p.nome]=S.alm[p.id]});
       $('info').textContent='Gravando a escala do mês… loja '+loja().c+' ('+(i+1)+' de '+LOJAS.length+')';
-      try{const r=await STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(k),folga,alm},true);if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');SALVOS[key]={folga,alm,por:r.por,em:r.em};out.gravadas++}
+      try{const r=await Promise.race([STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(k),folga,alm},true),new Promise((_,n)=>setTimeout(()=>n(new Error('o servidor não respondeu em 45 s')),45000))]); // sem limite, uma chamada presa travava o mês inteiro
+        if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');SALVOS[key]={folga,alm,por:r.por,em:r.em};out.gravadas++}
       catch(e){out.falhas.push(key+': '+(e&&e.message||e))}
     }}
   S.sem=si;$('sem').value=si;trocaLoja(li);$('info').textContent='Escala do mês: '+out.gravadas+' semanas gravadas, '+out.jaTinha+' já estavam gravadas'+(out.falhas.length?', '+out.falhas.length+' com problema: '+out.falhas.join(' · '):'')+'.';
