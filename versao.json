@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v341",
+      "data": "10/12/2026",
+      "hora": "08:00",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Regras de folga novas: ninguém folga na segunda, vendedores não folgam juntos, sábado em rodízio entre gerente e vendedores pela performance de 90 dias, assistente e auxiliar só na semana, e escala fixa no mês.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v340",
       "data": "09/12/2026",
       "hora": "17:30",
