@@ -367,13 +367,13 @@ function feriado(dt,cod){ // {n: nome, t: tipo} ou null
   if(mu)return mu[0]==='?'?{n:mu.slice(1),t:'municipal, a confirmar'}:{n:mu,t:'municipal'};
   return null;
 }
-/* Horários especiais (Bruno, 10/12/2026): 24/12 e 31/12 a loja fecha às 13h; 25/12 não abre. */
-const ESP={'24/12':13,'31/12':13,'25/12':0};
+/* Horários especiais (Bruno, 10/12/2026): 24/12 e 31/12 a loja fecha às 13h; 25/12 e 01/01 não abre. */
+const ESP={'24/12':13,'31/12':13,'25/12':0,'01/01':0}; // 01/01 também não abre (Bruno, 10/12/2026)
 const DS6=['seg','ter','qua','qui','sex','sab'],dataDe=(d,k=S.sem)=>new Date(semIni(k).getTime()+DS6.indexOf(d)*D1);
 const lab=o=>!o?'FOLGA':o.fech?'LOJA FECHADA':fh(o.a)+'–'+fh(o.b);
 const mins=o=>o?Math.round((o.b-o.a-o.l)*60):0;
 const JOR=()=>S.jor===40?40:42;
-/* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia) dependem do termo aditivo da convenção coletiva.
+/* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia) dependem de convenção ou acordo coletivo. Em 10/12/2026 o Bruno informou que os 8h24 já foram aprovados.
    ACORDO=false mantém desligada a compensação entre dias das pontas (9h + 7h48). */
 const ACORDO=false;
 function plano(f){
@@ -384,7 +384,7 @@ function plano(f){
   const ps=pres('sab');let sabEdge=false,satH=4;
   if(curto()){
     // 42h: sábado das 8h às 14h, turno único de 6h, com pausa de 15 min que não conta como hora trabalhada (saída 14h15)
-    if(J===42&&S.sab==='curto'){satH=6;ps.forEach(p=>T[p.id].sab={a:8,b:14.25,l:.25,pau:1})}
+    if(J===42&&S.sab==='curto'){satH=6;ps.forEach((p,i)=>T[p.id].sab={a:8,b:14.25,l:.25,pau:1,ph:9+i*.25}) /* pausa a partir das 9h, uma pessoa por vez (Bruno, 10/12/2026) */}
     else ps.forEach((p,i)=>T[p.id].sab=S.sab==='curto9'?{a:9,b:13,l:0}:fimSab===12||i%2===0?{a:8,b:12,l:0}:{a:9,b:13,l:0});
   }
   else if(fimSab===17)ps.forEach(p=>T[p.id].sab=J===40?{a:8,b:17,l:1}:{a:8,b:9+Lb,l:1,pos:1});
@@ -428,7 +428,7 @@ function plano(f){
     });
   }
   DS6.forEach(d=>{const e=ESP[ddmm(dataDe(d))];if(e===undefined)return; // dia de horário especial: troca o turno de quem trabalharia e guarda as horas originais
-    P.forEach(p=>{const o=T[p.id][d];if(!o)return;T[p.id][d]=e?{a:8,b:e,l:.25,pau:1,esp:1,orig:mins(o)}:{a:8,b:8,l:0,fech:1,orig:mins(o)}})});
+    let i=0;P.forEach(p=>{const o=T[p.id][d];if(!o)return;T[p.id][d]=e?{a:8,b:e,l:.25,pau:1,esp:1,ph:9+(i++)*.25,orig:mins(o)}:{a:8,b:8,l:0,fech:1,orig:mins(o)}})});
   T._owed=owed;return T;
 }
 function minutos(id,f=S.folga){const T=plano(f);return ['seg','ter','qua','qui','sex','sab'].reduce((s,d)=>s+mins(T[id][d]),0)}
@@ -496,7 +496,7 @@ function vSemana(){
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
     DIAS.forEach(([d])=>{
-      const o=PL[p.id][d],f=!o,t=lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa de 15 min</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
+      const o=PL[p.id][d],f=!o,t=lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
       h+='<td class="'+(f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()?' edit':'')+'" onclick="setFolga(\''+p.id+'\',\''+d+'\')">'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
@@ -583,7 +583,7 @@ function orientacao(){
   const mud=it.filter(x=>x[1]!==x[2]).length;
   let h='<div class="ori"><div class="orih"><b>Orientação para '+l.n+'</b><span>Pré-seleção feita pelo movimento da loja de janeiro a novembro/2026</span>'+(mud?'<button class="btn alt" onclick="trocaLoja(S.loja)">Voltar ao recomendado</button>':'')+'</div>';
   it.forEach(x=>{const ok=x[1]===x[2];h+='<div class="orii '+(ok?'':'mud')+'"><div><b>'+x[0]+': '+x[1]+'</b>'+(ok?'<span class="st ok">✔ seguindo o recomendado</span>':'<span class="st no">⚠ alterado para '+x[2]+'</span>')+'</div><p>'+(ok?'':'Antes de mudar, veja o porquê da escolha. ')+x[3]+'</p></div>'});
-  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) também faz 8h24 nos dias de semana e fecha 39h36: a loja assume 2h24. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 só valem com o termo aditivo da convenção coletiva. Sem o aditivo até 16/12, use 40h.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+(chave()?'. Nele não folga o vendedor mais experiente de alta performance: <b>'+chave().nome+'</b>'+(chave().adm?' ('+casaTxt(chave())+' de casa)':''):'')+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
+  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) também faz 8h24 nos dias de semana e fecha 39h36: a loja assume 2h24. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 dependem de convenção ou acordo coletivo. A coordenação informou em 10/12/2026 que os 8h24 já foram aprovados; guarde o documento da aprovação.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+(chave()?'. Nele não folga o vendedor mais experiente de alta performance: <b>'+chave().nome+'</b>'+(chave().adm?' ('+casaTxt(chave())+' de casa)':''):'')+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
   return h;
 }
 function opcoes(){
@@ -765,7 +765,7 @@ function linhasMes(){ // conferência do mês gravado: uma linha por pessoa e po
   const alvo=mesAlvo(),li=S.loja,si=S.sem,R=[['Loja','Nome da loja','Cidade','Pessoa','Cargo','Semana (seg a sáb)','Seg','Ter','Qua','Qui','Sex','Sáb','Almoço','Dias de trabalho','Folgas (com domingo)','Total da semana','Diferença para 42h','Dias acima de 8h','Feriados na semana','Situação']];
   for(let i=0;i<LOJAS.length;i++){trocaLoja(i);for(let k=0;k<6;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;S.sem=k;carregaSemana();const T=plano(S.folga),l=loja();
     const fer=DS6.map(d=>{const f=feriado(dataDe(d),l.c);return f?ddmm(dataDe(d))+' '+f.n+' ('+f.t+')':''}).filter(Boolean).join(' | ');
-    P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return 'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'});
+    P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return 'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'+(o.pau?' · pausa '+fh(o.ph):'')});
       const fol=DS6.filter(d=>!T[p.id][d]).length+1,dif=tot+perda-2520,pt=[];if(fol!==2)pt.push('folgas: '+fol);if(m8)pt.push(m8+' dia(s) acima de 8h');if(dif<0)pt.push('faltam '+hm(-dif));if(dif>0)pt.push('passa '+hm(dif));if(perda)pt.push('loja reduziu '+hm(perda));if(fer)pt.push('feriado na semana');
       R.push([l.c,l.n,CID[l.c]||'',p.nome,p.cargo,ddmm(semIni(k))+' a '+ddmm(dataDe('sab',k)),...cel,SLOTS[S.alm[p.id]]||'',dias,fol,hm(tot),(dif<0?'-':dif>0?'+':'')+hm(Math.abs(dif)),m8,fer,S.salvo?(pt.length?'Ponto de atenção: '+pt.join('; '):'OK'):'NÃO GRAVADA'])})}}
   S.sem=si;$('sem').value=si;trocaLoja(li);return R;
