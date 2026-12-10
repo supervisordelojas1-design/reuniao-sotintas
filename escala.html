@@ -66,6 +66,8 @@ td.t{background:var(--navybg);cursor:default}
 td.edit{cursor:pointer}
 td.edit:hover{outline:2px solid var(--navy);outline-offset:-2px}
 td.f{background:var(--folga);color:#fff;font-weight:700}
+td.fe{background:#2a78d6;color:#fff;font-weight:700}
+table.mes td,table.mes th{font-size:11px;padding:4px 5px;white-space:nowrap}
 td.segc{background:var(--surface2)}
 td.h{font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:20px;background:var(--warnbg);color:var(--warn);font-weight:700;margin-left:4px}
@@ -246,7 +248,7 @@ function montaAlmoco(){
   P.filter(p=>S.alm[p.id]===undefined).forEach(p=>poe(p,n.indexOf(Math.min(...n))));
 }
 const SLOTS=['12h–13h','13h–14h','14h–15h'];
-const TABS=[['semana','Grade da semana'],['fila','Fila do sábado'],['geral','Rede e regiões'],['ferias','Férias'],['banco','Banco de horas']];
+const TABS=[['semana','Grade da semana'],['mes','Escala do mês'],['fila','Fila do sábado'],['geral','Rede e regiões'],['ferias','Férias'],['banco','Banco de horas']];
 const S={jor:42,fer:{},ini:8,fim:18,equipe:'real',nivel:'rede',reg:'Bruno',cargoF:'todos',loja:0,segLock:true,min2:false,aperto:'alm',crit:'fila',sem:0,perfil:'gerente',sab:'curto',modo:'A',vagas:1,tab:'semana',folga:{},alm:{g:1,a:2,v1:0,v2:1,v3:2,x:0}};
 
 const SAB={curto:['Curto atual','8h às 13h','13h'],curto12:['Curto reduzido','8h às 12h','12h'],integral:['Integral atual','8h às 18h','18h'],integral17:['Integral reduzido','8h às 17h','17h']};
@@ -293,6 +295,12 @@ function conflito(f){
   return r;
 }
 const mesDe=k=>{const d=semIni(k);return d.getFullYear()*12+d.getMonth()};
+/* Férias por período (Bruno, 10/12/2026): [{n:nome,i:'AAAA-MM-DD',f:'AAAA-MM-DD'}] no CFG da loja. Na semana em que a pessoa tem
+   férias, ela sai do cálculo das folgas (as regras rodam com a equipe que sobra) e não trabalha nos dias de férias. */
+const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+const FERL=()=>((CFG[loja().c]||{}).ferias)||[];
+function ferSem(k){const o={};P.forEach(p=>{const ds=DS6.filter(d=>{const x=iso(dataDe(d,k));return FERL().some(e=>STEquipe.mesmo(e.n,p.nome)&&e.i<=x&&x<=e.f)});if(ds.length)o[p.id]=ds});return o}
+const emFer=(p,d,k=S.sem)=>(ferSem(k)[p.id]||[]).includes(d);
 function fixo(){ // dia fixo de cada pessoa no mês; loja().dias vem do menor para o maior fluxo
   const D=loja().dias.filter(d=>d!=='seg'),V=[...vends()].sort((a,b)=>fat(b)-fat(a)),g=ger(),f={};
   const dg=g?D[V.length>diasV()?1:0]:null; // com dupla de vendedores, o dia de menor fluxo fica para a dupla
@@ -315,7 +323,7 @@ function filaSab(k){ // gerente e vendedores, maior performance média de 90 dia
   return tem?[...F.filter(p=>!serv.has(p.nome)),...F.filter(p=>serv.has(p.nome))]:F;
 }
 function sabDaSemana(k){const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesDe(j)===m&&semIni(j)>=INI5X2;j--)n++;return F.length?F[n%F.length]:null}
-function calc(k){const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';return f}
+function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';return f}finally{P=bk}}
 function sugerir(){S.folga=calc(S.sem);ajustaAlmoco()}
 /* Almoço: a loja nunca fica sem ninguém. vazios() lista dia e hora em que todos os presentes estão em almoço. */
 const SLOTH=[12,13,14];
@@ -376,11 +384,11 @@ const JOR=()=>S.jor===40?40:42;
 /* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia) dependem de convenção ou acordo coletivo. Em 10/12/2026 o Bruno informou que os 8h24 já foram aprovados.
    ACORDO=false mantém desligada a compensação entre dias das pontas (9h + 7h48). */
 const ACORDO=false;
-function plano(f){
-  const WD=['seg','ter','qua','qui','sex'],T={};P.forEach(p=>T[p.id]={});
+function plano(f,k=S.sem){
+  const WD=['seg','ter','qua','qui','sex'],T={},FS=ferSem(k),fe=(p,d)=>(FS[p.id]||[]).includes(d);P.forEach(p=>T[p.id]={});
   const J=S.jor===40?40:42,Lb=J/5,EPS=1e-6; // jornada semanal e horas de um dia normal (8h ou 8h24)
-  const fimSab=parseInt(SB(S.sab)[2]),pres=d=>P.filter(p=>f[p.id]!==d),ini=S.ini,fim=S.fim;
-  P.forEach(p=>{if(f[p.id]==='sab')T[p.id].sab=null});
+  const fimSab=parseInt(SB(S.sab)[2]),pres=d=>P.filter(p=>f[p.id]!==d&&!fe(p,d)),ini=S.ini,fim=S.fim;
+  P.forEach(p=>{if(f[p.id]==='sab'||fe(p,'sab'))T[p.id].sab=null});
   const ps=pres('sab');let sabEdge=false,satH=4;
   if(curto()){
     // 42h: sábado das 8h às 14h, turno único de 6h, com pausa de 15 min que não conta como hora trabalhada (saída 14h15)
@@ -396,7 +404,7 @@ function plano(f){
   const dias=WD.map(d=>[d,ini,fim]);if(sabEdge)dias.push(['sab',8,18]);
   dias.forEach(([d,i0,f0],di)=>{
     const pr=pres(d),Wd=f0-i0,flex=[],delta=Wd-1-Lb;N[d]=pr.length;
-    P.forEach(p=>{if(f[p.id]===d)T[p.id][d]=null});
+    P.forEach(p=>{if(f[p.id]===d||fe(p,d))T[p.id][d]=null});
     pr.forEach(p=>{
       let L=d!=='sab'&&diaCheio(p)?Ldc:Lb;if(J===40)L=Math.min(L,Wd-1);
       if(L+1>=Wd-EPS){ // o dia não cabe com folga no horário da loja: entra na abertura e, em 42h, sai depois do fechamento
@@ -427,7 +435,7 @@ function plano(f){
       }
     });
   }
-  DS6.forEach(d=>{const e=ESP[ddmm(dataDe(d))];if(e===undefined)return; // dia de horário especial: troca o turno de quem trabalharia e guarda as horas originais
+  DS6.forEach(d=>{const e=ESP[ddmm(dataDe(d,k))];if(e===undefined)return; // dia de horário especial: troca o turno de quem trabalharia e guarda as horas originais
     let i=0;P.forEach(p=>{const o=T[p.id][d];if(!o)return;T[p.id][d]=e?{a:8,b:e,l:.25,pau:1,esp:1,ph:9+(i++)*.25,orig:mins(o)}:{a:8,b:8,l:0,fech:1,orig:mins(o)}})});
   T._owed=owed;return T;
 }
@@ -444,8 +452,8 @@ function alertas(){
   const bad=conflito(S.folga), warn=[];
   for(const [d] of DIAS){
     if(d==='seg')continue;
-    const fora=P.filter(p=>S.folga[p.id]===d);
-    const vend=P.filter(p=>p.cargo.startsWith('Vend')&&S.folga[p.id]!==d).length;
+    const fora=P.filter(p=>S.folga[p.id]===d||emFer(p,d));
+    const vend=P.filter(p=>p.cargo.startsWith('Vend')&&S.folga[p.id]!==d&&!emFer(p,d)).length;
     if(vend<1){const nv=P.filter(p=>p.cargo.startsWith('Vend')).length;(nv<=1?warn:bad).push(nv<=1?'Loja com 1 vendedor: na '+NOME_DIA[d]+' o balcão fica sem vendedor.':'Nenhum vendedor escalado na '+NOME_DIA[d]+'.')}
     if(d!=='sab'&&fora.length>Math.max(2,Math.ceil(P.length/4)))warn.push('Mais de 2 pessoas de folga na '+NOME_DIA[d]+'.');
   }
@@ -459,7 +467,8 @@ function alertas(){
   DS6.forEach(d=>{const dt=dataDe(d),fe=feriado(dt,loja().c),e=ESP[ddmm(dt)],n=P.filter(p=>TA[p.id][d]&&!TA[p.id][d].fech).length;
     if(e===0)warn.push('Na '+NOME_DIA[d]+' ('+ddmm(dt)+') a loja não abre.');else if(e)warn.push('Na '+NOME_DIA[d]+' ('+ddmm(dt)+') a loja fecha às '+e+'h.');
     if(fe&&e!==0)warn.push('Feriado '+fe.t+' na '+NOME_DIA[d]+' ('+ddmm(dt)+'): '+fe.n+'. '+n+' pessoa'+(n===1?'':'s')+' na escala. Confira se a loja abre e o que diz a convenção coletiva.')});
-  const curtas={};P.forEach(p=>{const mm=minutos(p.id)+perda(p);if(mm<JOR()*60)(curtas[mm]=curtas[mm]||[]).push(p.nome);if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
+  const FSA=ferSem(S.sem);Object.keys(FSA).forEach(id=>warn.push(nome(id)+' de férias nesta semana ('+FSA[id].map(d=>NOME_DIA[d]).join(', ')+'): as folgas dos demais foram calculadas sem essa pessoa.'));
+  const curtas={};P.filter(p=>!FSA[p.id]).forEach(p=>{const mm=minutos(p.id)+perda(p);if(mm<JOR()*60)(curtas[mm]=curtas[mm]||[]).push(p.nome);if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
   Object.keys(curtas).forEach(mm=>{const n=curtas[mm];warn.push((n.length===1?n[0]+' fecha':n.length+' pessoas ('+n.join(', ')+') fecham')+' a semana em '+hm(+mm)+': a loja está liberando '+hm(JOR()*60-mm)+(n.length>1?' de cada uma.':'.'))});
   const ow=plano(S.folga)._owed;if(ow)P.forEach(p=>{if(ow[p.id]>0)warn.push(p.nome+' fica com +'+ow[p.id]+'h sem dia para compensar nesta semana.')});
   const vez=sabDaSemana(S.sem);if(vez&&S.folga[vez.id]!=='sab')warn.push('Pelo rodízio, o sábado desta semana é de '+vez.nome+' e a folga não está com essa pessoa.');
@@ -496,8 +505,8 @@ function vSemana(){
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
     DIAS.forEach(([d])=>{
-      const o=PL[p.id][d],f=!o,t=lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
-      h+='<td class="'+(f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()?' edit':'')+'" onclick="setFolga(\''+p.id+'\',\''+d+'\')">'+t+'</td>';
+      const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),t=fr?'FÉRIAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
+      h+='<td class="'+(fr?'fe':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
       ?'<select onchange="S.alm[\''+p.id+'\']=+this.value;render()">'+SLOTS.map((s,k)=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+s+'</option>').join('')+'</select>'
@@ -513,7 +522,7 @@ function vSemana(){
      +lin('Abre',c=>'<td>'+nm(c.abre)+'<br><small>'+c.ini+'</small></td>')
      +lin('Fecha',c=>'<td>'+nm(c.fecha)+'<br><small>'+c.fim+'</small></td>');
   }
-  h+='</table></div><div class="legend"><span><i class="sw" style="background:var(--red)"></i>Folga</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho</span><span><i class="sw" style="background:var(--surface2)"></i>Segunda (folga bloqueada)</span><span><i class="sw" style="background:var(--forte)"></i>Dia de maior movimento da loja (segunda a sexta)</span><span>Domingo: loja fechada</span></div><p class="note">Almoço: o gerente não sai junto com o assistente nem com vendedor de alta performance (o TOP e quem bateu 100% da meta no mês fechado), e a loja nunca fica sem ninguém.</p>';
+  h+='</table></div><div class="legend"><span><i class="sw" style="background:var(--red)"></i>Folga</span><span><i class="sw" style="background:#2a78d6"></i>Férias</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho</span><span><i class="sw" style="background:var(--surface2)"></i>Segunda (folga bloqueada)</span><span><i class="sw" style="background:var(--forte)"></i>Dia de maior movimento da loja (segunda a sexta)</span><span>Domingo: loja fechada</span></div><p class="note">Almoço: o gerente não sai junto com o assistente nem com vendedor de alta performance (o TOP e quem bateu 100% da meta no mês fechado), e a loja nunca fica sem ninguém.</p>';
   if(S.perfil!=='vendedor'){
     bad.forEach(a=>h+='<div class="alert bad">⛔ '+a+'</div>');
     warn.forEach(a=>h+='<div class="alert warn">⚠️ '+a+'</div>');
@@ -544,13 +553,49 @@ function vFeriados(){
   h+='</table></div><div class="alert warn">Trabalho em feriado depende da convenção coletiva do comércio de cada cidade. Na grade da semana, o feriado aparece no cabeçalho do dia e nos avisos.</div>';
   return h;
 }
+const br=x=>x.split('-').reverse().join('/');
+function vFeriasLoja(){
+  const L=FERL(),pode=PFREAL==='coord'&&!RO&&REAL;
+  let h='<div class="box2" style="margin:0 0 14px"><b>Férias marcadas — '+loja().c+' '+loja().n+'</b>';
+  h+=L.length?'<ul>'+L.map((e,i)=>'<li><b>'+e.n+'</b>: '+br(e.i)+' a '+br(e.f)+(pode?' <button class="btn alt mini" onclick="tiraFerias('+i+')">Tirar</button>':'')+'</li>').join('')+'</ul>':'<p class="note">Nenhuma férias marcada nesta loja.</p>';
+  if(pode)h+='<div class="row"><label class="fl">Pessoa<select id="ferP">'+P.map(p=>'<option>'+p.nome+'</option>').join('')+'</select></label><label class="fl">De<input type="date" id="ferI"></label><label class="fl">Até<input type="date" id="ferF"></label><button class="btn" onclick="poeFerias()">Marcar férias</button></div><p class="note">Nas semanas atingidas, a pessoa sai da escala nos dias de férias e as folgas dos demais são refeitas pelas regras com a equipe que sobra. As semanas já gravadas são regravadas (os próximos 6 sábados; os meses seguintes já saem certos na escala do dia 1º).</p>';
+  else h+='<p class="note">Só a coordenação marca férias.</p>';
+  return h+'</div>';
+}
+function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
+function tiraFerias(ix){const e=FERL()[ix];mudaFerias(FERL().filter((x,j)=>j!==ix),e.i,e.f)}
+async function mudaFerias(nova,i,f){
+  const c=loja().c,antes=CFG[c],hoje=iso(new Date(Date.now()-60*D1));
+  CFG[c]=Object.assign({},antes||{},{ferias:nova.filter(e=>e.f>=hoje)}); // férias que acabaram há mais de 60 dias saem (o servidor guarda até 1.000 caracteres por loja)
+  if(!await salvarCfg()){CFG[c]=antes;render();return}
+  const si=S.sem,ok=[],err=[];
+  for(let k=0;k<6;k++){const a=iso(semIni(k)),b=iso(dataDe('sab',k));if(b<i||a>f||semIni(k)<INI5X2)continue;
+    $('info').textContent='Refazendo a escala da semana de '+dm(semIni(k))+'…';
+    try{await gravaSemana(k);ok.push(dm(semIni(k)))}catch(e){err.push(dm(semIni(k))+': '+(e&&e.message||e))}}
+  S.sem=si;$('sem').value=si;carregaSemana();render();
+  $('info').textContent='Férias gravadas.'+(ok.length?' Semanas regravadas: '+ok.join(', ')+'.':'')+(err.length?' Não regravadas: '+err.join(' · '):'');
+}
+function vMes(){ // escala do mês da semana escolhida, dia a dia
+  const si=S.sem,m=mesDe(si),ks=[],MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  for(let k=si-6;k<=si+6;k++){const a=semIni(k),b=dataDe('sab',k);if(a.getFullYear()*12+a.getMonth()===m||b.getFullYear()*12+b.getMonth()===m)ks.push(k)}
+  const col=[],cel={};
+  ks.forEach(k=>{S.sem=k;carregaSemana();const T=plano(S.folga,k),gr=!!S.salvo;
+    DS6.forEach(d=>{const dt=dataDe(d,k);if(dt.getFullYear()*12+dt.getMonth()!==m)return;col.push({k,d,dt,gr});
+      P.forEach(p=>{const o=T[p.id][d];cel[p.id+'|'+k+d]=!o?(emFer(p,d,k)?['fe','FÉRIAS']:['f','FOLGA']):o.fech?['segc','FECHADA']:['t',fh(o.a)+'–'+fh(o.b)]})})});
+  S.sem=si;carregaSemana();
+  const DN={seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb'};
+  let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor. Semanas gravadas mostram a escala gravada; as demais, a sugestão pelas regras. Domingo: loja fechada.</p>';
+  h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left">Pessoa</th>'+col.map(c=>'<th'+(c.d==='seg'?' style="border-left:3px solid var(--line)"':'')+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+(c.gr?'gravada':'sugestão')+'</small>':'')+'</th>').join('')+'<th>Folgas</th></tr>';
+  P.forEach(p=>{let nf=0;h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+col.map(c=>{const x=cel[p.id+'|'+c.k+c.d];if(x[0]==='f')nf++;return '<td class="'+x[0]+'"'+(c.d==='seg'?' style="border-left:3px solid var(--line)"':'')+'>'+x[1]+'</td>'}).join('')+'<td class="h">'+nf+'</td></tr>'});
+  return h+'</table></div><div class="legend"><span><i class="sw" style="background:var(--red)"></i>Folga</span><span><i class="sw" style="background:#2a78d6"></i>Férias</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho</span></div>';
+}
 function vBanco(){
   return '<h3 style="margin-top:0">Banco de horas — 2ª fase</h3><p>Reservado. Nesta fase o painel cobre escala, folgas e feriados.</p><div class="cards"><div class="kpi"><b>Saldo</b><span>por pessoa, com extrato</span></div><div class="kpi"><b>Créditos</b><span>hora além da escala</span></div><div class="kpi"><b>Débitos</b><span>saída antecipada, falta</span></div><div class="kpi warn"><b>Avisos</b><span>saldo alto ou a vencer</span></div></div><p class="note">Pela opção escolhida para o sábado curto, a escala em si nunca gera débito.</p>';
 }
 function render(){
   setDias();$('sub').textContent=loja().c+' '+loja().n+' · Semana de '+dm(semIni(S.sem))+' a '+dm(new Date(semIni(S.sem).getTime()+5*D1))+' · Escala 5x2 · '+JOR()+'h semanais';
   $('tabs').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" onclick="S.tab=\''+k+'\';render()">'+l+'</button>').join('');
-  $('view').innerHTML={semana:vSemana,fila:vFila,feriados:vFeriados,banco:vBanco,geral:vGeral,ferias:()=>'<h3 style="margin-top:0">Férias — em preparação</h3><p>Esta área vai avisar quem está com férias vencendo, por loja, região e rede. Falta entrar o arquivo do RH com as datas de admissão.</p>'}[S.tab]();
+  $('view').innerHTML={semana:vSemana,fila:vFila,feriados:vFeriados,banco:vBanco,geral:vGeral,mes:vMes,ferias:()=>vFeriasLoja()+'<h3>Prazos de férias — em preparação</h3><p>Esta área vai avisar quem está com férias vencendo, por loja, região e rede. Falta entrar o arquivo do RH com as datas de admissão.</p>'}[S.tab]();
   const co=S.perfil==='coord'&&!RO;['seg','hor','sab','aperto','crit','vagas','equipe','jor'].forEach(k=>$(k).disabled=!co);$('modo').disabled=!co||!curto();$('trava').style.display=co?'none':'block';
 }
 $('equipe').onchange=e=>{S.equipe=e.target.value;montaEquipe();sugerir();render()};
@@ -693,7 +738,7 @@ function vGeral(){
 }
 function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.sab&&SAB[c.sab])S.sab=c.sab;if(c.hor&&HOR[c.hor])[S.ini,S.fim]=c.hor.split('-').map(Number);['modo','aperto','crit'].forEach(k=>{if(c[k])S[k]=c[k]});if(c.vagas)S.vagas=+c.vagas;if(!ACORDO){S.modo='A';if(S.aperto==='comp')S.aperto='alm'}}
 function carregaSemana(){const sv=SALVOS[loja().c+'|'+semKey(S.sem)];S.salvo=null;
-  if(sv&&sv.folga){const f={},a={};let okk=true;P.forEach(p=>{if(sv.folga[p.nome])f[p.id]=sv.folga[p.nome];else okk=false;if(sv.alm&&sv.alm[p.nome]!=null)a[p.id]=+sv.alm[p.nome]});
+  if(sv&&sv.folga){const f={},a={};let okk=true;const FS=ferSem(S.sem);P.forEach(p=>{if(sv.folga[p.nome])f[p.id]=sv.folga[p.nome];else if(!FS[p.id])okk=false;if(sv.alm&&sv.alm[p.nome]!=null)a[p.id]=+sv.alm[p.nome]});
     if(okk){S.folga=f;Object.assign(S.alm,a);S.salvo=sv;return}}
   sugerir();}
 function salvarSemana(){
@@ -702,8 +747,9 @@ function salvarSemana(){
   STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(S.sem),folga,alm},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');SALVOS[k]={folga,alm,por:r.por,em:r.em};S.salvo=SALVOS[k];render();toast('Escala salva.')}).catch(e=>toast('Não salvou: '+e.message));
 }
 function salvarCfg(){
-  if(S.perfil!=='coord'||!REAL||RO||PFREAL!=='coord')return;const cfg={jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
-  STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.')}).catch(e=>toast('A seleção não foi gravada: '+e.message));
+  if(S.perfil!=='coord'||!REAL||RO||PFREAL!=='coord')return Promise.resolve(false);const cfg={ferias:FERL(),jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
+  if(JSON.stringify(cfg).length>1000){toast('Férias demais marcadas nesta loja: tire as que já passaram.');return Promise.resolve(false)}
+  return STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');return true}).catch(e=>{toast('A seleção não foi gravada: '+e.message);return false});
 }
 function trocaLoja(i){S.loja=i;S.jor=(CFG[loja().c]||{}).jor===40?40:42;$('jor').value=S.jor;aplicaRec(loja());aplicaCfg();montaEquipe();opcoes();['modo','aperto','crit'].forEach(k=>$(k).value=S[k]);$('vagas').value=S.vagas;carregaSemana();render()}
 $('hor').onchange=e=>{[S.ini,S.fim]=e.target.value.split('-').map(Number);salvarCfg();render()};
@@ -739,19 +785,20 @@ function boot(d){
 /* Escala fixa do mês: grava todas as semanas do mês de todas as lojas. Roda no último dia do mês anterior (rotina agendada)
    ou pelo link do rodapé. Semana já gravada não é refeita (refazer=true refaz). Do dia 25 em diante, o alvo é o mês seguinte. */
 function mesAlvo(){const h=new Date();return h.getFullYear()*12+h.getMonth()+(h.getDate()>=25?1:0)}
+async function gravaSemana(k){ // sugere pelas regras e grava a semana k da loja atual; escala com regra quebrada não é gravada
+  S.sem=k;sugerir();const bad=conflito(S.folga).concat(vazios().map(v=>'loja vazia no almoço de '+v[0]));if(bad.length)throw new Error(bad[0]);
+  const folga={},alm={};P.forEach(p=>{folga[p.nome]=S.folga[p.id];alm[p.nome]=S.alm[p.id]});
+  const r=await Promise.race([STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(k),folga,alm},true),new Promise((_,n)=>setTimeout(()=>n(new Error('o servidor não respondeu em 45 s')),45000))]); // sem limite, uma chamada presa travava o mês inteiro
+  if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');SALVOS[loja().c+'|'+semKey(k)]={folga,alm,por:r.por,em:r.em};
+}
 async function gravarMes(refazer,so){ // so: lista de lojas ('004',...) para gravar só elas
   if(PFREAL!=='coord'||RO)throw new Error('Só a coordenação grava a escala do mês.');
   const alvo=mesAlvo(),out={mes:alvo,gravadas:0,jaTinha:0,falhas:[]},li=S.loja,si=S.sem;
   for(let i=0;i<LOJAS.length;i++){if(so&&!so.includes(LOJAS[i].c))continue;trocaLoja(i);
     for(let k=0;k<6;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;
       const key=loja().c+'|'+semKey(k);if(SALVOS[key]&&!refazer){out.jaTinha++;continue}
-      S.sem=k;sugerir();const bad=conflito(S.folga).concat(vazios().map(v=>'loja vazia no almoço de '+v[0]));
-      if(bad.length){out.falhas.push(key+': '+bad[0]);continue} // escala com regra quebrada não é gravada
-      const folga={},alm={};P.forEach(p=>{folga[p.nome]=S.folga[p.id];alm[p.nome]=S.alm[p.id]});
       $('info').textContent='Gravando a escala do mês… loja '+loja().c+' ('+(i+1)+' de '+LOJAS.length+')';
-      try{const r=await Promise.race([STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(k),folga,alm},true),new Promise((_,n)=>setTimeout(()=>n(new Error('o servidor não respondeu em 45 s')),45000))]); // sem limite, uma chamada presa travava o mês inteiro
-        if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');SALVOS[key]={folga,alm,por:r.por,em:r.em};out.gravadas++}
-      catch(e){out.falhas.push(key+': '+(e&&e.message||e))}
+      try{await gravaSemana(k);out.gravadas++}catch(e){out.falhas.push(key+': '+(e&&e.message||e))}
     }}
   S.sem=si;$('sem').value=si;trocaLoja(li);$('info').textContent='Escala do mês: '+out.gravadas+' semanas gravadas, '+out.jaTinha+' já estavam gravadas'+(out.falhas.length?', '+out.falhas.length+' com problema: '+out.falhas.join(' · '):'')+'.';
   return out;
