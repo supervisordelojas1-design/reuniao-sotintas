@@ -345,7 +345,32 @@ function ajustaAlmoco(){
 }
 const fh=v=>{const m=Math.round(v*60);return Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')};
 const fdur=v=>{const m=Math.round(v*60);return m%60?(m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min'):m/60+'h'};
-const lab=o=>o?fh(o.a)+'–'+fh(o.b):'FOLGA';
+/* Feriados por localidade — o painel só SINALIZA, não bloqueia nem tira ninguém da escala (Bruno, 10/12/2026).
+   Fonte dos municipais: TJRJ, Corregedoria, "Feriados municipais" por comarca (consulta de 10/12/2026). Estaduais: Leis 5.198/2008 (São Jorge)
+   e 5.243/2008 (terça de Carnaval). Marcados com "?" = não constam na lista do TJRJ, a confirmar com a prefeitura. */
+const CID={"002": "Teresópolis", "007": "Teresópolis", "022": "Teresópolis", "023": "Teresópolis", "004": "Petrópolis", "010": "Petrópolis", "006": "Petrópolis", "008": "Nova Friburgo", "009": "Magé", "012": "Magé", "013": "Duque de Caxias", "015": "Três Rios", "016": "Maricá", "017": "Rio de Janeiro", "018": "Nova Iguaçu", "024": "Nova Iguaçu", "019": "Nilópolis", "021": "Queimados", "025": "Belford Roxo", "026": "Rio de Janeiro", "027": "Araruama", "028": "Angra dos Reis", "029": "Niterói", "030": "Niterói", "032": "São Gonçalo", "033": "Macaé", "034": "Cabo Frio", "035": "Rio de Janeiro", "036": "São João de Meriti", "038": "Itaguaí"};
+const FER_NAC={'01/01':'Confraternização Universal','21/04':'Tiradentes','01/05':'Dia do Trabalho','07/09':'Independência','12/10':'Nossa Senhora Aparecida','02/11':'Finados','15/11':'Proclamação da República','20/11':'Consciência Negra','25/12':'Natal'},FER_EST={'23/04':'São Jorge'};
+const FER_MUN={'Teresópolis':{'13/06':'Santo Antônio','06/07':'Aniversário da cidade','15/10':'Santa Teresa'},'Petrópolis':{'16/03':'Fundação da cidade','29/06':'Chegada dos colonos alemães'},
+ 'Nova Friburgo':{'16/05':'Aniversário da cidade','24/06':'São João Batista'},'Magé':{'09/06':'Aniversário da cidade','15/09':'Nossa Senhora da Piedade'},
+ 'Duque de Caxias':{'13/06':'Santo Antônio','25/08':'?Dia do Patrono Duque de Caxias','31/12':'?Aniversário da cidade'},'Três Rios':{'20/01':'São Sebastião','26/12':'Emancipação do município'},
+ 'Maricá':{'26/05':'Emancipação do município','15/08':'Nossa Senhora do Amparo'},'Rio de Janeiro':{'20/01':'São Sebastião'},'Nova Iguaçu':{'15/01':'Emancipação do município','13/06':'Santo Antônio'},
+ 'Nilópolis':{'21/08':'Emancipação do município','08/12':'Nossa Senhora da Conceição'},'Queimados':{'08/12':'Nossa Senhora da Conceição'},'Belford Roxo':{'03/04':'Emancipação do município','08/12':'Nossa Senhora da Conceição'},
+ 'Araruama':{'20/01':'São Sebastião','06/02':'Emancipação da cidade'},'Angra dos Reis':{'06/01':'Aniversário da cidade','08/12':'Nossa Senhora da Conceição'},'Niterói':{'24/06':'São João','22/11':'?Aniversário da cidade'},
+ 'São Gonçalo':{'10/01':'São Gonçalo do Amarante','22/09':'Emancipação do município'},'Macaé':{'24/06':'São João','29/07':'Aniversário da cidade'},'Cabo Frio':{'15/08':'Nossa Senhora da Assunção','13/11':'Emancipação do município'},
+ 'São João de Meriti':{'24/06':'São João','21/08':'Emancipação do município'},'Itaguaí':{'05/07':'Aniversário da cidade','03/12':'São Francisco Xavier'}};
+const ddmm=dt=>String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0');
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=(h+l-7*m+114)%31+1;return new Date(y,mes-1,dia,12)}
+function feriado(dt,cod){ // {n: nome, t: tipo} ou null
+  const k=ddmm(dt),pa=pascoa(dt.getFullYear()),mv=n=>ddmm(new Date(pa.getTime()+n*D1))===k,mu=(FER_MUN[CID[cod]]||{})[k];
+  if(FER_NAC[k])return{n:FER_NAC[k],t:'nacional'};if(mv(-2))return{n:'Sexta-feira Santa',t:'nacional'};
+  if(FER_EST[k])return{n:FER_EST[k],t:'estadual'};if(mv(-47))return{n:'Terça-feira de Carnaval',t:'estadual'};
+  if(mu)return mu[0]==='?'?{n:mu.slice(1),t:'municipal, a confirmar'}:{n:mu,t:'municipal'};
+  return null;
+}
+/* Horários especiais (Bruno, 10/12/2026): 24/12 e 31/12 a loja fecha às 13h; 25/12 não abre. */
+const ESP={'24/12':13,'31/12':13,'25/12':0};
+const DS6=['seg','ter','qua','qui','sex','sab'],dataDe=(d,k=S.sem)=>new Date(semIni(k).getTime()+DS6.indexOf(d)*D1);
+const lab=o=>!o?'FOLGA':o.fech?'LOJA FECHADA':fh(o.a)+'–'+fh(o.b);
 const mins=o=>o?Math.round((o.b-o.a-o.l)*60):0;
 const JOR=()=>S.jor===40?40:42;
 /* EC 141/2026: o limite de 8h por dia continua; as 42h (8h24 por dia) dependem do termo aditivo da convenção coletiva.
@@ -402,6 +427,8 @@ function plano(f){
       }
     });
   }
+  DS6.forEach(d=>{const e=ESP[ddmm(dataDe(d))];if(e===undefined)return; // dia de horário especial: troca o turno de quem trabalharia e guarda as horas originais
+    P.forEach(p=>{const o=T[p.id][d];if(!o)return;T[p.id][d]=e?{a:8,b:e,l:.25,pau:1,esp:1,orig:mins(o)}:{a:8,b:8,l:0,fech:1,orig:mins(o)}})});
   T._owed=owed;return T;
 }
 function minutos(id,f=S.folga){const T=plano(f);return ['seg','ter','qua','qui','sex','sab'].reduce((s,d)=>s+mins(T[id][d]),0)}
@@ -424,10 +451,15 @@ function alertas(){
   }
   for(const [d] of DIAS){
     const c=cobre(d),min=d==='sab'&&curto()?1:(S.min2?2:1);
+    if(ESP[ddmm(dataDe(d))]!==undefined)return; // dia de horário especial: as pontas normais não valem
     if(c.abre.length<min)warn.push('Abertura da '+NOME_DIA[d]+' com '+c.abre.length+' pessoa(s) às '+c.ini+'.');
     if(c.fecha.length<min)warn.push('Fechamento da '+NOME_DIA[d]+' com '+c.fecha.length+' pessoa(s) às '+c.fim+'.');
   }
-  const curtas={};P.forEach(p=>{const mm=minutos(p.id);if(mm<JOR()*60)(curtas[mm]=curtas[mm]||[]).push(p.nome);if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
+  const TA=plano(S.folga),perda=p=>DS6.reduce((x,d)=>{const o=TA[p.id][d];return x+(o&&o.orig!==undefined?o.orig-mins(o):0)},0); // horas que a própria loja tira (24/12, 25/12, 31/12)
+  DS6.forEach(d=>{const dt=dataDe(d),fe=feriado(dt,loja().c),e=ESP[ddmm(dt)],n=P.filter(p=>TA[p.id][d]&&!TA[p.id][d].fech).length;
+    if(e===0)warn.push('Na '+NOME_DIA[d]+' ('+ddmm(dt)+') a loja não abre.');else if(e)warn.push('Na '+NOME_DIA[d]+' ('+ddmm(dt)+') a loja fecha às '+e+'h.');
+    if(fe&&e!==0)warn.push('Feriado '+fe.t+' na '+NOME_DIA[d]+' ('+ddmm(dt)+'): '+fe.n+'. '+n+' pessoa'+(n===1?'':'s')+' na escala. Confira se a loja abre e o que diz a convenção coletiva.')});
+  const curtas={};P.forEach(p=>{const mm=minutos(p.id)+perda(p);if(mm<JOR()*60)(curtas[mm]=curtas[mm]||[]).push(p.nome);if(mm>JOR()*60)bad.push(p.nome+' passa de '+JOR()+'h na semana ('+hm(mm)+').')});
   Object.keys(curtas).forEach(mm=>{const n=curtas[mm];warn.push((n.length===1?n[0]+' fecha':n.length+' pessoas ('+n.join(', ')+') fecham')+' a semana em '+hm(+mm)+': a loja está liberando '+hm(JOR()*60-mm)+(n.length>1?' de cada uma.':'.'))});
   const ow=plano(S.folga)._owed;if(ow)P.forEach(p=>{if(ow[p.id]>0)warn.push(p.nome+' fica com +'+ow[p.id]+'h sem dia para compensar nesta semana.')});
   const vez=sabDaSemana(S.sem);if(vez&&S.folga[vez.id]!=='sab')warn.push('Pelo rodízio, o sábado desta semana é de '+vez.nome+' e a folga não está com essa pessoa.');
@@ -459,12 +491,12 @@ function vSemana(){
   if(S.semEquipe)h+='<div class="alert warn" style="margin:0 0 12px">Esta loja não aparece no INDICADORES de 06/11: usando uma equipe de exemplo.</div>';
   else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
   if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Ou toque em um dia para mover a folga da pessoa.</span></div>';
-  h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
+  h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
     DIAS.forEach(([d])=>{
-      const o=PL[p.id][d],f=!o,t=lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.pau?'<br><span class="tag">pausa de 15 min</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
+      const o=PL[p.id][d],f=!o,t=lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa de 15 min</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
       h+='<td class="'+(f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()?' edit':'')+'" onclick="setFolga(\''+p.id+'\',\''+d+'\')">'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
@@ -504,10 +536,12 @@ function vFila(){
   return h;
 }
 function vFeriados(){
-  const F=[['20/11/2026','Sex','Consciência Negra','Nacional','Fechada'],['25/12/2026','Sex','Natal','Nacional','Fechada'],['01/01/2027','Sex','Confraternização Universal','Nacional','Fechada'],['09/02/2027','Ter','Carnaval','Ponto facultativo','A definir'],['23/04/2027','Sex','São Jorge','Estadual RJ','Fechada'],['—','—','Aniversário da cidade','Municipal (por loja)','A cadastrar']];
-  let h='<h3 style="margin-top:0">Calendário da loja</h3><p class="note">Datas de exemplo. No painel real, cada loja herda os feriados nacionais e estaduais e recebe os municipais da própria cidade.</p><div class="wrap"><table><tr><th>Data</th><th>Dia</th><th style="text-align:left">Feriado</th><th>Tipo</th><th>Loja</th></tr>';
-  F.forEach(f=>h+='<tr><td>'+f[0]+'</td><td>'+f[1]+'</td><td class="nome">'+f[2]+'</td><td>'+f[3]+'</td><td>'+f[4]+'</td></tr>');
-  h+='</table></div><div class="alert ok">Semana com feriado: o dia entra na grade como "Feriado" e a meta de horas da semana cai na mesma proporção, sem gerar débito.</div>';
+  const c=loja().c,h0=new Date();h0.setHours(12,0,0,0);const L=[];
+  for(let i=0;i<400;i++){const dt=new Date(h0.getTime()+i*D1),f=feriado(dt,c),e=ESP[ddmm(dt)];if(f||e!==undefined)L.push([dt,f,e])}
+  const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let h='<h3 style="margin-top:0">Calendário da loja — '+(CID[c]||'cidade não cadastrada')+'</h3><p class="note">Feriados nacionais, estaduais do RJ e municipais da cidade da loja nos próximos 13 meses. O painel só sinaliza: não tira ninguém da escala. Municipais pela lista do TJRJ (consulta de 10/12/2026); os marcados "a confirmar" não constam nela.</p><div class="wrap"><table><tr><th>Data</th><th>Dia</th><th style="text-align:left">Feriado</th><th>Tipo</th><th>Loja</th></tr>';
+  L.forEach(([dt,f,e])=>h+='<tr><td>'+ddmm(dt)+'/'+dt.getFullYear()+'</td><td>'+DN[dt.getDay()]+'</td><td class="nome">'+(f?f.n:'Véspera')+'</td><td>'+(f?f.t:'horário especial')+'</td><td>'+(e===0?'Não abre':e?'Fecha às '+e+'h':dt.getDay()===0?'Domingo':'A definir')+'</td></tr>');
+  h+='</table></div><div class="alert warn">Trabalho em feriado depende da convenção coletiva do comércio de cada cidade. Na grade da semana, o feriado aparece no cabeçalho do dia e nos avisos.</div>';
   return h;
 }
 function vBanco(){
@@ -693,7 +727,7 @@ function boot(d){
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';
-  $('rodape').innerHTML=(PES?'Equipes do Cadastro da Equipe (hoje)'+(eCo&&MUDOU.length?': '+MUDOU.join(' · '):'')+'. ':'')+(eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <a href="#" style="margin-left:6px" onclick="gravarMes().catch(e=>toast(e.message));return false">Gravar a escala do mês</a> <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'');
+  $('rodape').innerHTML=(PES?'Equipes do Cadastro da Equipe (hoje)'+(eCo&&MUDOU.length?': '+MUDOU.join(' · '):'')+'. ':'')+(eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <a href="#" style="margin-left:6px" onclick="gravarMes().catch(e=>toast(e.message));return false">Gravar a escala do mês</a> <a href="#" style="margin-left:6px" onclick="baixarMes();return false">Baixar conferência do mês</a> <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'');
   S.perfil={coord:'coord',anl:'coord',sup:'supervisor',ger:'gerente'}[PFREAL]||'gerente';$('perfil').value=S.perfil;
   if(!REG[S.reg])S.reg=Object.keys(REG)[0]||S.reg;if(S.perfil==='supervisor')S.nivel='reg';
   ['seg','crit','vagas'].forEach(id=>{const lb=$(id).closest('label');if(lb)lb.style.display='none'});
@@ -727,6 +761,16 @@ function resumoMes(){
       pessoas:P.map(p=>({nome:p.nome,cargo:p.cargo,folgas:sem.map(x=>{const d=x.sv.folga[p.nome];return d?NOME_DIA[d]+' '+dm(new Date(semIni(x.k).getTime()+['seg','ter','qua','qui','sex','sab'].indexOf(d)*D1)):'—'})}))})});
   [S.loja,P]=bk;return res;
 }
+function linhasMes(){ // conferência do mês gravado: uma linha por pessoa e por semana
+  const alvo=mesAlvo(),li=S.loja,si=S.sem,R=[['Loja','Nome da loja','Cidade','Pessoa','Cargo','Semana (seg a sáb)','Seg','Ter','Qua','Qui','Sex','Sáb','Almoço','Dias de trabalho','Folgas (com domingo)','Total da semana','Diferença para 42h','Dias acima de 8h','Feriados na semana','Situação']];
+  for(let i=0;i<LOJAS.length;i++){trocaLoja(i);for(let k=0;k<6;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;S.sem=k;carregaSemana();const T=plano(S.folga),l=loja();
+    const fer=DS6.map(d=>{const f=feriado(dataDe(d),l.c);return f?ddmm(dataDe(d))+' '+f.n+' ('+f.t+')':''}).filter(Boolean).join(' | ');
+    P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return 'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'});
+      const fol=DS6.filter(d=>!T[p.id][d]).length+1,dif=tot+perda-2520,pt=[];if(fol!==2)pt.push('folgas: '+fol);if(m8)pt.push(m8+' dia(s) acima de 8h');if(dif<0)pt.push('faltam '+hm(-dif));if(dif>0)pt.push('passa '+hm(dif));if(perda)pt.push('loja reduziu '+hm(perda));if(fer)pt.push('feriado na semana');
+      R.push([l.c,l.n,CID[l.c]||'',p.nome,p.cargo,ddmm(semIni(k))+' a '+ddmm(dataDe('sab',k)),...cel,SLOTS[S.alm[p.id]]||'',dias,fol,hm(tot),(dif<0?'-':dif>0?'+':'')+hm(Math.abs(dif)),m8,fer,S.salvo?(pt.length?'Ponto de atenção: '+pt.join('; '):'OK'):'NÃO GRAVADA'])})}}
+  S.sem=si;$('sem').value=si;trocaLoja(li);return R;
+}
+function baixarMes(){const csv='﻿'+linhasMes().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='escala_conferencia_'+Math.floor(mesAlvo()/12)+'-'+String(mesAlvo()%12+1).padStart(2,'0')+'.csv';document.body.appendChild(a);a.click();a.remove()}
 function enviarBase(inp){
   const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{let b;try{b=JSON.parse(rd.result)}catch(e){return falhaMsg('O arquivo não é uma base válida.')}

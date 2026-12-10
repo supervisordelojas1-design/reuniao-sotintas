@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v345",
+      "data": "10/12/2026",
+      "hora": "11:30",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Feriados nacionais, estaduais e municipais da cidade de cada loja sinalizados na grade e na aba Feriados, sem bloquear a escala. Em 24/12 e 31/12 a loja fecha às 13h e em 25/12 não abre. Novo link para baixar a conferência do mês.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v344",
       "data": "10/12/2026",
       "hora": "08:35",
