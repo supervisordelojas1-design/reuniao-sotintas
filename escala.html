@@ -274,10 +274,14 @@ const INI5X2=new Date(2026,11,14,12); // semana em que começa a jornada 5x2 (a 
 const perf=p=>p.pct90!=null?p.pct90:p.pct,fat=p=>p.fat90!=null?p.fat90:(perf(p)||0);
 const vends=()=>P.filter(p=>p.cargo==='Vendedor'),ger=()=>P.find(p=>p.cargo==='Gerente');
 const diasV=()=>ger()?3:4; // dias de terça a sexta que sobram para os vendedores (um é só do gerente)
+const topV=()=>[...vends()].sort((a,b)=>(perf(b)==null?-1:perf(b))-(perf(a)==null?-1:perf(a)))[0]||null; // vendedor de maior performance
 const melhores=()=>[...vends()].sort((a,b)=>fat(b)-fat(a)).slice(0,diasV()).map(p=>p.id);
 function conflito(f){
-  const r=[],g=ger(),dg=g&&f[g.id],V=vends(),M=melhores();
+  const r=[],g=ger(),dg=g&&f[g.id],V=vends(),M=melhores(),ch=chave(),tp=topV(),df=forte(loja())[0];
   P.forEach(p=>{const d=f[p.id];if(!d)return;
+    /* as duas regras de 15 e 16/11 que o Bruno mandou recolocar em 10/12 */
+    if(ch&&p===ch&&d===df)r.push('O vendedor mais experiente de alta performance ('+p.nome+') está de folga no dia de maior movimento da loja ('+NOME_DIA[d]+').');
+    if(p.cargo==='Auxiliar'&&tp&&f[tp.id]===d)r.push('O auxiliar ('+p.nome+') está de folga junto com o vendedor de maior performance ('+NOME_DIA[d]+').');
     if(d==='seg')r.push(p.nome+' ('+p.cargo+') está de folga na segunda: ninguém folga na segunda.');
     if(p!==g&&dg&&d===dg)r.push((p.cargo==='Vendedor'?'O vendedor':p.cargo==='Assistente'?'O assistente':'O auxiliar')+' ('+p.nome+') está de folga junto com o gerente ('+NOME_DIA[d]+').');
     if((p.cargo==='Assistente'||p.cargo==='Auxiliar')&&d==='sab')r.push(p.nome+' ('+p.cargo+') está de folga no sábado: assistente e auxiliar folgam durante a semana.');
@@ -296,8 +300,13 @@ function fixo(){ // dia fixo de cada pessoa no mês; loja().dias vem do menor pa
   if(g)f[g.id]=dg;
   const DV=D.filter(d=>d!==dg);
   V.forEach((p,i)=>f[p.id]=DV[i%DV.length]); // do maior para o menor faturamento: os melhores nunca caem no mesmo dia
+  const ch=chave(),df=forte(loja())[0];
+  if(ch&&f[ch.id]===df){ // o mais experiente de alta performance sai do dia de maior movimento: troca de dia com um colega, do menor faturamento para o maior
+    const o=[...V].reverse().find(q=>{if(q===ch||f[q.id]===df)return false;const t=Object.assign({},f);t[ch.id]=f[q.id];t[q.id]=df;return !conflito(t).length});
+    if(o){f[ch.id]=f[o.id];f[o.id]=df}else{const d=DV.find(x=>x!==df&&!V.some(q=>q!==ch&&f[q.id]===x));if(d)f[ch.id]=d}
+  }
   // assistente e auxiliar: o dia com menos gente de folga (empate: o de menor fluxo), para a loja pequena não ficar com uma pessoa só
-  P.filter(p=>p.cargo==='Assistente'||p.cargo==='Auxiliar').forEach(p=>{const n=d=>Object.values(f).filter(x=>x===d).length;f[p.id]=[...DV].sort((x,y)=>n(x)-n(y))[0]});
+  P.filter(p=>p.cargo==='Assistente'||p.cargo==='Auxiliar').forEach(p=>{const n=d=>Object.values(f).filter(x=>x===d).length,tp=topV(),ok=DV.filter(d=>!(p.cargo==='Auxiliar'&&tp&&f[tp.id]===d));f[p.id]=[...(ok.length?ok:DV)].sort((x,y)=>n(x)-n(y))[0]});
   return f;
 }
 function filaSab(k){ // gerente e vendedores, maior performance média de 90 dias primeiro; quem ficou sem sábado no mês anterior abre a fila
@@ -492,7 +501,7 @@ function vFila(){
   }
   h+='</table></div><h3>Ordem do rodízio — gerente e vendedores</h3><div class="wrap"><table><tr><th>Posição</th><th style="text-align:left">Pessoa</th><th>Performance (média de 90 dias)</th><th>Dia fixo de folga no mês</th></tr>';
   const fx=fixo();filaSab(S.sem).forEach((p,i)=>h+='<tr><td>'+(i+1)+'º</td><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td><td>'+(perf(p)==null?'sem meta':perf(p)+'%'+(p.pct90==null?' <small>(só o último mês fechado)</small>':''))+'</td><td>'+(NOME_DIA[fx[p.id]]||'—')+'</td></tr>');
-  h+='</table></div><div class="alert warn">Travas: ninguém folga na segunda; gerente não folga com vendedor, assistente nem auxiliar; vendedores não folgam juntos (em loja com mais vendedores do que dias, a dupla fica no dia de menor fluxo e nunca com dois dos de maior faturamento).</div>';
+  h+='</table></div><div class="alert warn">Travas: ninguém folga na segunda; gerente não folga com vendedor, assistente nem auxiliar; vendedores não folgam juntos (em loja com mais vendedores do que dias, a dupla fica no dia de menor fluxo e nunca com dois dos de maior faturamento); o vendedor mais experiente de alta performance não folga no dia de maior movimento; o auxiliar não folga com o vendedor de maior performance.</div>';
   return h;
 }
 function vFeriados(){
@@ -544,7 +553,7 @@ function orientacao(){
   const mud=it.filter(x=>x[1]!==x[2]).length;
   let h='<div class="ori"><div class="orih"><b>Orientação para '+l.n+'</b><span>Pré-seleção feita pelo movimento da loja de janeiro a novembro/2026</span>'+(mud?'<button class="btn alt" onclick="trocaLoja(S.loja)">Voltar ao recomendado</button>':'')+'</div>';
   it.forEach(x=>{const ok=x[1]===x[2];h+='<div class="orii '+(ok?'':'mud')+'"><div><b>'+x[0]+': '+x[1]+'</b>'+(ok?'<span class="st ok">✔ seguindo o recomendado</span>':'<span class="st no">⚠ alterado para '+x[2]+'</span>')+'</div><p>'+(ok?'':'Antes de mudar, veja o porquê da escolha. ')+x[3]+'</p></div>'});
-  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) também faz 8h24 nos dias de semana e fecha 39h36: a loja assume 2h24. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 só valem com o termo aditivo da convenção coletiva. Sem o aditivo até 16/12, use 40h.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
+  h+='<p class="orif"><b>Jornada de '+JOR()+'h.</b> '+(JOR()===42?'Dia normal de 8h24 (8h às 17h24 ou 8h36 às 18h). '+(S.sab==='curto'?'Quem trabalha no sábado (8h às 14h) também faz 8h24 nos dias de semana e fecha 39h36: a loja assume 2h24. ':curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 42h. ':'No sábado integral o dia também é de 8h24. ')+'<br>⚖️ Pela EC 141/2026 o limite de 8h por dia continua: os dias de 8h24 só valem com o termo aditivo da convenção coletiva. Sem o aditivo até 16/12, use 40h.':'Dia normal de 8h, e nenhum dia passa disso. '+(curto()?'Quem trabalha no sábado curto fecha a semana abaixo de 40h.':''))+'</p><p class="orif">🔥 Dia de maior movimento: <b>'+DNOME[forte(l)[0]]+'</b> ('+forte(l)[1]+'% da média de segunda a sexta)'+(chave()?'. Nele não folga o vendedor mais experiente de alta performance: <b>'+chave().nome+'</b>'+(chave().adm?' ('+casaTxt(chave())+' de casa)':''):'')+' · Folga: melhor dia <b>'+DNOME[l.dias[0]]+'</b>, depois <b>'+DNOME[l.dias[1]]+'</b> · Ponta mais fraca: <b>'+(l.fraca==='a'?'abertura':'fechamento')+'</b>'+(l.duas?', com 2 pessoas nas duas pontas':', onde 1 pessoa basta')+'</p></div>';
   return h;
 }
 function opcoes(){

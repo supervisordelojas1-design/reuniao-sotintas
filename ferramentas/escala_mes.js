@@ -6,7 +6,7 @@
      2. conferir:  JSON.stringify(window.__ESC.estado())   até fase = 'pronto' (ou 'erro')
      3. window.__ESC.manifesto = um item por loja: { cod, loja, para, cc, assunto, html, texto }
    O que faz: (a) recalcula a performance média de 90 dias (3 meses fechados antes do mês corrente, histórico
-   do Painel) e grava na base da Escala; (b) grava a escala de todas as semanas do mês-alvo (gravarMes: semana
+   do Painel; para se o mês anterior ainda não estiver fechado) e grava na base da Escala; (b) grava a escala de todas as semanas do mês-alvo (gravarMes: semana
    já gravada não é refeita); (c) monta o e-mail de cada loja para o gerente, com cópia ao supervisor.
    Antes de colar, opcional:  window.__ESC_SO_MANIFESTO = true  (não mexe na base nem grava: só monta os e-mails)
    ═══════════════════════════════════════════════════════════════ */
@@ -33,6 +33,8 @@
         for (var m = 0; m < MES.length; m++) {
           var r = await fetch(PAINEL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tipo: 'dados', u: 'cracha', p: tk, mes: MES[m] }) }).then(function (x) { return x.json(); });
           PK[MES[m]] = (r && r.ok && r.dados && r.dados.L) || [];
+          /* Bruno, 10/12/2026: a escala do mês sai DEPOIS do fechamento do mês anterior (o mesmo das premiações) */
+          if (m === 0 && !(r && r.ok && r.dados && r.dados.f && PK[MES[0]].length)) throw new Error('FECHAMENTO_PENDENTE: o mês ' + MES[0] + ' ainda não está fechado no histórico do Painel');
           if (!PK[MES[m]].length) J.avisos.push('mês ' + MES[m] + ' sem dados no histórico do Painel');
         }
         if (MES.every(function (k) { return !PK[k].length; })) throw new Error('nenhum dos 3 meses fechados veio do histórico do Painel');
