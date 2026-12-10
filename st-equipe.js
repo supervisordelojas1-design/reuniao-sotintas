@@ -21,9 +21,33 @@
     while (usado(b + n)) n++;
     return b + n;
   }
+  /* 10/12/2026 (Bruno): vendedor ativo no mês = quem tem meta lançada no INDICADORES (R$ 1.000 ou mais).
+     metas: { "004": ["Victor Gabriel", ...] } do Painel de Metas do mês em andamento. Gerente, assistente e auxiliar
+     seguem o Cadastro. Quem foi arquivado no Cadastro não volta, mesmo com meta. Loja sem meta lançada fica como está. */
+  function porMeta(cod, nova, nomes, pessoas, mudou) {
+    if (!nomes || !nomes.length) return nova;
+    var ap = function (n) { var p = (pessoas || []).filter(function (q) { return q && q.cargo === 'vend' && mesmo(q.nome, n); })[0]; return [n].concat(p && p.apelidos || []); };
+    var bate = function (n, m) { return ap(n).some(function (x) { return mesmo(x, m); }); };
+    var vs = nova.filter(function (p) { return p.cargo === 'Vendedor'; });
+    var fica = vs.filter(function (p) { return nomes.some(function (m) { return bate(p.nome, m); }); });
+    if (vs.length && fica.length < vs.length / 2) return nova;            // trava: nome que não casou, não gente que saiu
+    var arq = (pessoas || []).filter(function (q) { return q && !q.ativo && (q.lojas || []).map(loja3).indexOf(cod) >= 0; });
+    var out = nova.filter(function (p) {
+      if (p.cargo !== 'Vendedor' || fica.indexOf(p) >= 0) return true;
+      mudou.push(cod + ': saiu ' + p.nome + ' (sem meta no mês)'); return false;
+    });
+    nomes.forEach(function (m) {
+      if (out.some(function (p) { return bate(p.nome, m) || mesmo(p.nome, m); })) return;
+      if (arq.some(function (q) { return [q.nome].concat(q.apelidos || []).some(function (x) { return mesmo(x, m); }); })) return;
+      out.push({ id: novoId(out, 'Vendedor'), nome: m, cargo: 'Vendedor', pct: null, sem: 0, obs: 'meta lançada no mês' });
+      mudou.push(cod + ': entrou ' + m + ' (meta lançada no mês)');
+    });
+    return out;
+  }
   /* base: { "002": [{id,nome,cargo,pct,sem,adm,obs}], ... }   pessoas: resposta de STDados.chamar('pessoas').pessoas
+     metas (opcional): vendedores com meta no mês, por loja (ver porMeta)
      devolve { equipes, mudou: ["002: saiu Fulano", ...], lojas: n } — sem pessoas válidas, devolve a base intacta */
-  function mesclar(base, pessoas) {
+  function mesclar(base, pessoas, metas) {
     var out = {}, mudou = [], porLoja = {};
     (pessoas || []).forEach(function (p) {
       if (!p || !p.ativo || !CARGO[p.cargo]) return;
@@ -48,6 +72,10 @@
         nova.push({ id: novoId(nova, q.cargo), nome: q.nome, cargo: q.cargo, pct: null, sem: 0, obs: 'entrou no Cadastro' });
         mudou.push(cod + ': entrou ' + q.nome + ' (' + q.cargo + ')');
       });
+      out[cod] = nova;
+    });
+    Object.keys(out).forEach(function (cod) {
+      var nova = out[cod] = porMeta(cod, out[cod], metas && metas[cod], pessoas, mudou);
       /* a tela chama o gerente de "g", o assistente de "a" e o vendedor TOP de "v1": quem chega ocupa a vaga de quem saiu */
       ['g', 'a'].forEach(function (id) {
         if (nova.some(function (p) { return p.id === id; })) return;
@@ -58,7 +86,6 @@
         var v = nova.filter(function (p) { return p.cargo === 'Vendedor'; }).sort(function (a, b) { return (b.pct == null ? -1 : b.pct) - (a.pct == null ? -1 : a.pct); })[0];
         if (v) v.id = 'v1';
       }
-      out[cod] = nova;
     });
     return { equipes: out, mudou: mudou };
   }

@@ -200,7 +200,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
 <div id="toast"></div>
 
 <script src="st-dados.js?v=93"></script>
-<script src="st-equipe.js?v=1"></script>
+<script src="st-equipe.js?v=2"></script>
 <script>
 let DIAS=[];
 /* dia de semana de maior movimento da loja: maior índice de faturamento entre segunda e sexta */
@@ -717,9 +717,12 @@ $('jor').onchange=e=>{S.jor=+e.target.value===40?40:42;if(curto())S.sab=recOf(lo
 $('sab').onchange=e=>{S.sab=e.target.value;salvarCfg();render()};
 $('modo').onchange=e=>{S.modo=e.target.value;salvarCfg();render()};
 $('vagas').onchange=e=>{S.vagas=+e.target.value;salvarCfg();sugerir();S.salvo=null;render()};
-let REAL=false,PES=null,MUDOU=[];
+let REAL=false,PES=null,METAS=null,MUDOU=[];
+/* 10/12/2026: vendedores com meta lançada no mês (Painel de Metas, mês em andamento). Sem o Painel ou fora do mês, fica o Cadastro. */
+const API_PAINEL='https://script.google.com/macros/s/AKfycbzVe8joykFt0rWX9CjFgpeOaABckMFttVwV8u4e-yJh8qXPr6JTmlAzfgNjiAPAHGEwLg/exec';
+function metasDoMes(tk){return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'dados',u:'cracha',p:tk})}).then(r=>r.json()).then(r=>{const d=r&&r.ok&&r.dados,h=new Date();if(!d||d.f||String(d.p&&d.p[2]||'').slice(0,7)!==h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0'))return null;const m={};(d.L||[]).forEach(l=>{const v=(l[9]||[]).filter(v=>+v[1]>=1000).map(v=>v[0]);if(v.length)m[('000'+l[0]).slice(-3)]=v});return m}).catch(()=>null)}
 function boot(d){
-  const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
+  const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES,METAS):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
   LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
@@ -727,7 +730,7 @@ function boot(d){
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';
-  $('rodape').innerHTML=(PES?'Equipes do Cadastro da Equipe (hoje)'+(eCo&&MUDOU.length?': '+MUDOU.join(' · '):'')+'. ':'')+(eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <a href="#" style="margin-left:6px" onclick="gravarMes().catch(e=>toast(e.message));return false">Gravar a escala do mês</a> <a href="#" style="margin-left:6px" onclick="baixarMes();return false">Baixar conferência do mês</a> <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'');
+  $('rodape').innerHTML=(PES?'Equipes do Cadastro da Equipe'+(METAS?' e vendedores com meta lançada no mês':'')+' (hoje)'+(eCo&&MUDOU.length?': '+MUDOU.join(' · '):'')+'. ':'')+(eCo?BASE+(d.baseEm?' Base enviada em '+d.baseEm+'.':'')+' <a href="#" style="margin-left:6px" onclick="gravarMes().catch(e=>toast(e.message));return false">Gravar a escala do mês</a> <a href="#" style="margin-left:6px" onclick="baixarMes();return false">Baixar conferência do mês</a> <label style="text-decoration:underline;cursor:pointer;margin-left:6px">Atualizar base<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>':'');
   S.perfil={coord:'coord',anl:'coord',sup:'supervisor',ger:'gerente'}[PFREAL]||'gerente';$('perfil').value=S.perfil;
   if(!REG[S.reg])S.reg=Object.keys(REG)[0]||S.reg;if(S.perfil==='supervisor')S.nivel='reg';
   ['seg','crit','vagas'].forEach(id=>{const lb=$(id).closest('label');if(lb)lb.style.display='none'});
@@ -736,10 +739,10 @@ function boot(d){
 /* Escala fixa do mês: grava todas as semanas do mês de todas as lojas. Roda no último dia do mês anterior (rotina agendada)
    ou pelo link do rodapé. Semana já gravada não é refeita (refazer=true refaz). Do dia 25 em diante, o alvo é o mês seguinte. */
 function mesAlvo(){const h=new Date();return h.getFullYear()*12+h.getMonth()+(h.getDate()>=25?1:0)}
-async function gravarMes(refazer){
+async function gravarMes(refazer,so){ // so: lista de lojas ('004',...) para gravar só elas
   if(PFREAL!=='coord'||RO)throw new Error('Só a coordenação grava a escala do mês.');
   const alvo=mesAlvo(),out={mes:alvo,gravadas:0,jaTinha:0,falhas:[]},li=S.loja,si=S.sem;
-  for(let i=0;i<LOJAS.length;i++){trocaLoja(i);
+  for(let i=0;i<LOJAS.length;i++){if(so&&!so.includes(LOJAS[i].c))continue;trocaLoja(i);
     for(let k=0;k<6;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;
       const key=loja().c+'|'+semKey(k);if(SALVOS[key]&&!refazer){out.jaTinha++;continue}
       S.sem=k;sugerir();const bad=conflito(S.folga).concat(vazios().map(v=>'loja vazia no almoço de '+v[0]));
@@ -781,7 +784,7 @@ function enviarBase(inp){
 const BTN_BASE='<label class="btn alt" style="display:inline-block;margin-top:10px;cursor:pointer">Enviar a base do mês<input type="file" accept=".json" style="display:none" onchange="enviarBase(this)"></label>';
 function falhaMsg(m){$('info').textContent=m}
 function falha(m){$('info').textContent=m;$('view').innerHTML='<p style="margin:0">'+m+'</p>'}
-if(window.STDados)STDados.cracha().then(()=>Promise.all([STDados.chamar('escalaListar',{},true),STDados.chamar('pessoas').catch(()=>null)])).then(([r,pe])=>{PES=pe&&pe.ok&&pe.pessoas&&pe.pessoas.length?pe.pessoas:null;if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor ainda não tem a Escala.');if(r.semBase){$('info').textContent='Falta a base do mês.';$('view').innerHTML='<p style="margin:0">A Escala está pronta, mas o servidor ainda não tem a base do mês (lojas, equipes e % da meta).</p>'+BTN_BASE;return}boot(r)}).catch(e=>falha('Não consegui abrir a Escala: '+(e&&e.message||e)));
+if(window.STDados)STDados.cracha().then(tk=>Promise.all([STDados.chamar('escalaListar',{},true),STDados.chamar('pessoas').catch(()=>null),metasDoMes(tk)])).then(([r,pe,me])=>{PES=pe&&pe.ok&&pe.pessoas&&pe.pessoas.length?pe.pessoas:null;METAS=me;if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor ainda não tem a Escala.');if(r.semBase){$('info').textContent='Falta a base do mês.';$('view').innerHTML='<p style="margin:0">A Escala está pronta, mas o servidor ainda não tem a base do mês (lojas, equipes e % da meta).</p>'+BTN_BASE;return}boot(r)}).catch(e=>falha('Não consegui abrir a Escala: '+(e&&e.message||e)));
 else falha('Abra a Escala por dentro do Só Tintas App.');
 </script>
 </body>

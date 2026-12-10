@@ -1,0 +1,23 @@
+// node ferramentas/teste_st_equipe.js — regra "vendedor ativo = meta lançada no mês" (10/12/2026)
+const assert = require('assert'), E = require('../st-equipe.js');
+const base = { '004': [
+  { id: 'g', nome: 'François', cargo: 'Gerente' }, { id: 'a', nome: 'Mariana Santiago', cargo: 'Assistente' },
+  { id: 'v1', nome: 'Victor Gabriel', cargo: 'Vendedor', pct: 1 }, { id: 'v2', nome: 'Vinícius Moreira', cargo: 'Vendedor', pct: .5 },
+  { id: 'v3', nome: 'Arthur Alexandre', cargo: 'Vendedor' }],
+  '013': [{ id: 'v1', nome: 'Marcus Paulo', cargo: 'Vendedor' }, { id: 'v2', nome: 'Luiz Mateus', cargo: 'Vendedor' }] };
+const pes = [
+  { nome: 'François', cargo: 'ger', lojas: ['004', '006'], ativo: true }, { nome: 'Mariana Santiago', cargo: 'asc', lojas: ['004'], ativo: true },
+  { nome: 'Victor Gabriel', cargo: 'vend', lojas: ['004'], ativo: true }, { nome: 'Vinícius Moreira', cargo: 'vend', lojas: ['004'], ativo: true },
+  { nome: 'Arthur Alexandre', cargo: 'vend', lojas: ['004'], ativo: true }, { nome: 'Fulano Arquivado', cargo: 'vend', lojas: ['004'], ativo: false },
+  { nome: 'Marcus Paulo', cargo: 'vend', lojas: ['013'], ativo: true, apelidos: ['Marcos Paulo'] },
+  { nome: 'Luiz Mateus', cargo: 'vend', lojas: ['013'], ativo: true, apelidos: ['Luiz Matheus'] }];
+const r = E.mesclar(base, pes, { '004': ['Victor Gabriel', 'Arthur Alexandre', 'Thaisa Assusena', 'Fulano Arquivado'], '013': ['Marcos Paulo', 'Luiz Matheus'] });
+const n = c => r.equipes[c].map(p => p.nome);
+assert.deepStrictEqual(n('004'), ['François', 'Mariana Santiago', 'Victor Gabriel', 'Arthur Alexandre', 'Thaisa Assusena']);   // Vinícius sai, gerente e assistente ficam, arquivado não volta
+assert.deepStrictEqual(n('013'), ['Marcus Paulo', 'Luiz Mateus']);                       // apelido do Cadastro casa
+assert.ok(r.mudou.includes('004: saiu Vinícius Moreira (sem meta no mês)'));
+assert.strictEqual(r.equipes['004'].find(p => p.nome === 'Thaisa Assusena').id !== 'v1', true);
+// trava: metas com nomes que não casam não esvaziam a loja; sem metas, nada muda
+assert.deepStrictEqual(E.mesclar(base, pes, { '004': ['X Y', 'Z W'] }).equipes['004'].length, 5);
+assert.deepStrictEqual(E.mesclar(base, pes).equipes['004'].map(p => p.nome), ['François', 'Mariana Santiago', 'Victor Gabriel', 'Vinícius Moreira', 'Arthur Alexandre']);
+console.log('ok');
