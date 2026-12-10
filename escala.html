@@ -451,7 +451,7 @@ function alertas(){
   }
   for(const [d] of DIAS){
     const c=cobre(d),min=d==='sab'&&curto()?1:(S.min2?2:1);
-    if(ESP[ddmm(dataDe(d))]!==undefined)return; // dia de horário especial: as pontas normais não valem
+    if(ESP[ddmm(dataDe(d))]!==undefined)continue; // dia de horário especial: as pontas normais não valem
     if(c.abre.length<min)warn.push('Abertura da '+NOME_DIA[d]+' com '+c.abre.length+' pessoa(s) às '+c.ini+'.');
     if(c.fecha.length<min)warn.push('Fechamento da '+NOME_DIA[d]+' com '+c.fecha.length+' pessoa(s) às '+c.fim+'.');
   }
