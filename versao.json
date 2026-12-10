@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v350",
+      "data": "10/12/2026",
+      "hora": "16:00",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Só o gerente e os Vendedores Responsáveis 1 e 2 abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. A coordenação marca os responsáveis de cada loja na grade da semana.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v349",
       "data": "10/12/2026",
       "hora": "15:00",
