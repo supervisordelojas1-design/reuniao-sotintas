@@ -299,13 +299,16 @@ const mesDe=k=>{const d=semIni(k);return d.getFullYear()*12+d.getMonth()};
 /* Férias por período (Bruno, 10/12/2026): [{n:nome,i:'AAAA-MM-DD',f:'AAAA-MM-DD'}] no CFG da loja. Na semana em que a pessoa tem
    férias, ela sai do cálculo das folgas (as regras rodam com a equipe que sobra) e não trabalha nos dias de férias. */
 const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
-const FERL=()=>((CFG[loja().c]||{}).ferias)||[];
+const FERL=()=>(((CFG[loja().c]||{}).ferias)||[]).filter((e,i,a)=>a.findIndex(x=>x.n===e.n&&x.i===e.i&&x.f===e.f)===i); // o mesmo período marcado duas vezes conta uma
 /* Abertura e fechamento (Bruno, 10/12/2026): só gerente ou Vendedor Responsável 1 ou 2 abre e fecha a loja; a cada dia um abre e
    outro fecha, revezando, nunca os dois no mesmo turno. R1 e R2 são marcados pela coordenação por loja (CFG.resp); sem marcação,
    ficam os dois vendedores com mais tempo de casa. */
-function resp(){const V=vends(),m=((CFG[loja().c]||{}).resp)||[],ac=n=>V.find(p=>STEquipe.mesmo(p.nome,n));let r=m.map(ac).filter(Boolean);
-  if(!m.length)r=[...V].sort((a,b)=>(a.adm||'9')<(b.adm||'9')?-1:(a.adm||'9')>(b.adm||'9')?1:(perf(b)||0)-(perf(a)||0)).slice(0,2);return r.slice(0,2)}
-const qual=()=>{const g=ger();return (g?[g]:[]).concat(resp())};
+function resp(k=S.sem){ // responsável de férias na semana é coberto pelo próximo vendedor com mais tempo de casa
+  const FS=ferSem(k),V=vends().filter(p=>!FS[p.id]),m=((CFG[loja().c]||{}).resp)||[],ac=n=>V.find(p=>STEquipe.mesmo(p.nome,n));
+  const r=m.map(ac).filter(Boolean),fila=[...V].sort((a,b)=>(a.adm||'9')<(b.adm||'9')?-1:(a.adm||'9')>(b.adm||'9')?1:(perf(b)||0)-(perf(a)||0));
+  const alvo=Math.min(2,m.length||2);for(const p of fila){if(r.length>=alvo)break;if(!r.includes(p))r.push(p)}
+  return r.slice(0,2)}
+const qual=(k=S.sem)=>{const g=ger();return (g?[g]:[]).concat(resp(k))};
 function ferSem(k){const o={};P.forEach(p=>{const ds=DS6.filter(d=>{const x=iso(dataDe(d,k));return FERL().some(e=>STEquipe.mesmo(e.n,p.nome)&&e.i<=x&&x<=e.f)});if(ds.length)o[p.id]=ds});return o}
 const emFer=(p,d,k=S.sem)=>(ferSem(k)[p.id]||[]).includes(d);
 function fixo(){ // dia fixo de cada pessoa no mês; loja().dias vem do menor para o maior fluxo
@@ -418,7 +421,7 @@ function plano(f,k=S.sem){
         const o=J===40?{a:i0,b:f0,l:Wd-L}:{a:i0,b:i0+L+1,l:1};if(o.b>f0+EPS){if(diaCheio(p)){o.a=f0-L-1;o.b=f0;o.pre=1}else o.pos=1}T[p.id][d]=o;
       }else flex.push([p,L]);
     });
-    const kf=Math.floor(flex.length/2),Q=qual(),q=flex.filter(([p])=>Q.includes(p)),ab={};
+    const kf=Math.floor(flex.length/2),Q=qual(k),q=flex.filter(([p])=>Q.includes(p)),ab={};
     if(q.length){ // responsáveis: um abre e outro fecha, revezando a cada dia; os demais equilibram as pontas
       const rq=q.map((x,j)=>q[(j+di)%q.length]);rq.forEach(([p],j)=>ab[p.id]=j===0?true:j===1?false:(j+di)%2===0);
       let na=rq.filter(([p])=>ab[p.id]).length,nf=rq.length-na;
@@ -512,8 +515,8 @@ function vSemana(){
   if(S.perfil!=='vendedor')h+=orientacao();
   if(S.semEquipe)h+='<div class="alert warn" style="margin:0 0 12px">Esta loja não aparece no INDICADORES de 06/11: usando uma equipe de exemplo.</div>';
   else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
-  {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(RS[i]===p?' selected':'')+'>'+p.nome+'</option>').join('');
-   h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
+  {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
+   h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
   if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Ou toque em um dia para mover a folga da pessoa.</span></div>';
   h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
   lista.forEach(p=>{
@@ -580,11 +583,11 @@ function vFeriasLoja(){
 async function poeResp(){const a=$('r1').value,b=$('r2').value;if(a&&a===b)return toast('Escolha duas pessoas diferentes.');
   const c=loja().c,antes=CFG[c];CFG[c]=Object.assign({},antes||{},{resp:[a,b].filter(Boolean)});
   if(!await salvarCfg()){CFG[c]=antes}else{sugerir();S.salvo=null;toast('Responsáveis gravados. Confira a escala sugerida e salve a semana se as folgas mudaram.')}render()}
-function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
+function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');if(FERL().some(e=>e.n===n&&e.i<=f&&i<=e.f))return toast(n+' já tem férias marcadas nesse período.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
 function tiraFerias(ix){const e=FERL()[ix];mudaFerias(FERL().filter((x,j)=>j!==ix),e.i,e.f)}
 async function mudaFerias(nova,i,f){
   const c=loja().c,antes=CFG[c],hoje=iso(new Date(Date.now()-60*D1));
-  CFG[c]=Object.assign({},antes||{},{ferias:nova.filter(e=>e.f>=hoje)}); // férias que acabaram há mais de 60 dias saem (o servidor guarda até 1.000 caracteres por loja)
+  CFG[c]=Object.assign({},antes||{},{ferias:nova.filter((e,j,a)=>e.f>=hoje&&a.findIndex(x=>x.n===e.n&&x.i===e.i&&x.f===e.f)===j)}); // férias que acabaram há mais de 60 dias saem (o servidor guarda até 1.000 caracteres por loja)
   if(!await salvarCfg()){CFG[c]=antes;render();return}
   const si=S.sem,ok=[],err=[];
   for(let k=0;k<6;k++){const a=iso(semIni(k)),b=iso(dataDe('sab',k));if(b<i||a>f||semIni(k)<INI5X2)continue;
