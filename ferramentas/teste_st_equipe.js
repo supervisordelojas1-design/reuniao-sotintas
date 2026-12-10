@@ -20,4 +20,9 @@ assert.strictEqual(r.equipes['004'].find(p => p.nome === 'Thaisa Assusena').id !
 // trava: metas com nomes que não casam não esvaziam a loja; sem metas, nada muda
 assert.deepStrictEqual(E.mesclar(base, pes, { '004': ['X Y', 'Z W'] }).equipes['004'].length, 5);
 assert.deepStrictEqual(E.mesclar(base, pes).equipes['004'].map(p => p.nome), ['François', 'Mariana Santiago', 'Victor Gabriel', 'Vinícius Moreira', 'Arthur Alexandre']);
+// gerente com meta de vendedor (Carlos Alexandre, 023, dez/2026): continua gerente pelo Cadastro e não entra também como vendedor
+const g = E.mesclar({ '023': [{ id: 'g', nome: 'Carlos Alexandre', cargo: 'Gerente' }, { id: 'v1', nome: 'Franklin Willian', cargo: 'Vendedor' }] },
+  [{ nome: 'Carlos Alexandre', cargo: 'ger', lojas: ['023'], ativo: true }, { nome: 'Franklin Willian', cargo: 'vend', lojas: ['023'], ativo: true }],
+  { '023': ['Franklin Willian', 'Carlos Alexandre'] }).equipes['023'];
+assert.deepStrictEqual(g.map(p => p.nome + '/' + p.cargo), ['Carlos Alexandre/Gerente', 'Franklin Willian/Vendedor']);
 console.log('ok');
