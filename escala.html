@@ -499,10 +499,19 @@ function alertas(){
   for(let s=0;s<3;s++){const n=P.filter(p=>S.alm[p.id]===s).length;if(n>Math.max(3,Math.ceil(P.length/3)))warn.push('Mais de 3 pessoas almoçando às '+SLOTS[s]+'.')}
   return {bad,warn};
 }
+/* toque na grade (Bruno, 10/12/2026): 1º toque = folga comum; 2º no mesmo dia = banco de horas (a folga comum volta para o dia
+   de antes); 3º = volta ao trabalho */
 function setFolga(id,d){
   if(!podeEditar())return toast('Este perfil só visualiza a escala.');
+  const p=P.find(x=>x.id===id),dia=iso(dataDe(d));
+  if(emBan(p,d)){tiraBanco(p.nome,dia);return}
+  if(S.folga[id]===d){
+    if(PFREAL!=='coord'||RO)return toast('Só a coordenação lança banco de horas.');
+    const ant=(S.ant||{})[id],sug=calc(S.sem)[id];S.folga[id]=ant&&ant!==d?ant:sug&&sug!==d?sug:undefined;S.salvo=null;
+    toast('Banco de horas na '+NOME_DIA[d]+'. A folga comum voltou para '+(NOME_DIA[S.folga[id]]||'—')+': salve a semana.');
+    mudaBanco(BANL().concat([{n:p.nome,d:dia}]));return}
   if(d==='seg')return toast('Ninguém folga na segunda.');
-  S.folga[id]=d; render();
+  (S.ant=S.ant||{})[id]=S.folga[id];S.folga[id]=d;S.salvo=null;render();
 }
 
 function vSemana(){
@@ -523,14 +532,14 @@ function vSemana(){
   else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
   {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
    h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
-  if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Ou toque em um dia para mover a folga da pessoa.</span></div>';
+  if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
   h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
     DIAS.forEach(([d])=>{
       const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
-      h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr&&!bh?' edit':'')+'"'+(fr||bh?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
+      h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
       ?'<select onchange="S.alm[\''+p.id+'\']=+this.value;render()">'+SLOTS.map((s,k)=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+s+'</option>').join('')+'</select>'
@@ -588,13 +597,13 @@ function vFeriasLoja(){
 }
 async function poeResp(){const a=$('r1').value,b=$('r2').value;if(a&&a===b)return toast('Escolha duas pessoas diferentes.');
   const c=loja().c,antes=CFG[c];CFG[c]=Object.assign({},antes||{},{resp:[a,b].filter(Boolean)});
-  if(!await salvarCfg()){CFG[c]=antes}else{sugerir();S.salvo=null;toast('Responsáveis gravados. Confira a escala sugerida e salve a semana se as folgas mudaram.')}render()}
+  if(!await salvarCfg(true)){CFG[c]=antes}else{sugerir();S.salvo=null;toast('Responsáveis gravados. Confira a escala sugerida e salve a semana se as folgas mudaram.')}render()}
 function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');if(FERL().some(e=>e.n===n&&e.i<=f&&i<=e.f))return toast(n+' já tem férias marcadas nesse período.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
 function tiraFerias(ix){const e=FERL()[ix];mudaFerias(FERL().filter((x,j)=>j!==ix),e.i,e.f)}
 async function mudaFerias(nova,i,f){
   const c=loja().c,antes=CFG[c],hoje=iso(new Date(Date.now()-60*D1));
   CFG[c]=Object.assign({},antes||{},{ferias:nova.filter((e,j,a)=>e.f>=hoje&&a.findIndex(x=>x.n===e.n&&x.i===e.i&&x.f===e.f)===j)}); // férias que acabaram há mais de 60 dias saem (o servidor guarda até 1.000 caracteres por loja)
-  if(!await salvarCfg()){CFG[c]=antes;render();return}
+  if(!await salvarCfg(true)){CFG[c]=antes;render();return}
   const si=S.sem,ok=[],err=[];
   for(let k=0;k<6;k++){const a=iso(semIni(k)),b=iso(dataDe('sab',k));if(b<i||a>f||semIni(k)<INI5X2)continue;
     $('info').textContent='Refazendo a escala da semana de '+dm(semIni(k))+'…';
@@ -631,11 +640,12 @@ function poeBanco(){const n=$('bhP').value,d=$('bhD').value;if(!d)return toast('
   if(BANL().some(e=>e.n===n&&e.d===d))return toast('Esse dia já está lançado.');
   if(p&&k>=0&&k<=5){const sv=SALVOS[loja().c+'|'+semKey(k)],fg=sv&&sv.folga?sv.folga[n]:calc(k)[p.id];if(fg===dia)return toast('Esse dia já é a folga de '+n+'.')}
   mudaBanco(BANL().concat([{n,d}]))}
+
 function tiraBanco(n,d){mudaBanco(BANL().filter(e=>!(e.n===n&&e.d===d)))}
 async function mudaBanco(nova){
   const c=loja().c,antes=CFG[c],lim=iso(new Date(Date.now()-30*D1));
   CFG[c]=Object.assign({},antes||{},{banco:nova.filter(e=>e.d>=lim)}); // dia lançado há mais de 30 dias sai (o servidor guarda até 1.000 caracteres por loja)
-  if(!await salvarCfg())CFG[c]=antes;else toast('Banco de horas gravado.');render();
+  if(!await salvarCfg(true))CFG[c]=antes;else toast('Banco de horas gravado.'+(S.salvo?'':' Salve a semana para gravar as folgas.'));render();
 }
 
 function render(){
@@ -792,8 +802,8 @@ function salvarSemana(){
   toast('Salvando…');
   STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(S.sem),folga,alm},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');SALVOS[k]={folga,alm,por:r.por,em:r.em};S.salvo=SALVOS[k];render();toast('Escala salva.')}).catch(e=>toast('Não salvou: '+e.message));
 }
-function salvarCfg(){
-  if(S.perfil!=='coord'||!REAL||RO||PFREAL!=='coord')return Promise.resolve(false);const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
+function salvarCfg(dado){ // dado=true: férias, banco ou responsáveis (vale o crachá, não a visualização escolhida)
+  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
   if(JSON.stringify(cfg).length>1000){toast('Férias demais marcadas nesta loja: tire as que já passaram.');return Promise.resolve(false)}
   return STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');return true}).catch(e=>{toast('A seleção não foi gravada: '+e.message);return false});
 }
