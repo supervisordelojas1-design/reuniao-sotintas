@@ -159,7 +159,6 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
   <label>Sábado da loja
     <select id="sab">
       <option value="curto" selected>Curto (8h às 14h na 42h)</option>
-      <option value="curto9">Curto 9h às 13h (turno único)</option>
       <option value="curto12">Curto reduzido (8h às 12h)</option>
       <option value="integral">Integral atual (8h às 18h)</option>
       <option value="integral17">Integral reduzido (8h às 17h)</option>
@@ -250,7 +249,7 @@ const SLOTS=['12h–13h','13h–14h','14h–15h'];
 const TABS=[['semana','Grade da semana'],['fila','Fila do sábado'],['geral','Rede e regiões'],['ferias','Férias'],['banco','Banco de horas']];
 const S={jor:42,fer:{},ini:8,fim:18,equipe:'real',nivel:'rede',reg:'Bruno',cargoF:'todos',loja:0,segLock:true,min2:false,aperto:'alm',crit:'fila',sem:0,perfil:'gerente',sab:'curto',modo:'A',vagas:1,tab:'semana',folga:{},alm:{g:1,a:2,v1:0,v2:1,v3:2,x:0}};
 
-const SAB={curto:['Curto atual','8h às 13h','13h'],curto9:['Curto 9h–13h','9h às 13h','13h'],curto12:['Curto reduzido','8h às 12h','12h'],integral:['Integral atual','8h às 18h','18h'],integral17:['Integral reduzido','8h às 17h','17h']};
+const SAB={curto:['Curto atual','8h às 13h','13h'],curto12:['Curto reduzido','8h às 12h','12h'],integral:['Integral atual','8h às 18h','18h'],integral17:['Integral reduzido','8h às 17h','17h']};
 const curto=()=>S.sab.startsWith('curto');
 /* 42h: o sábado curto vai das 8h às 14h (decisão do Bruno, 16/11/2026). Desde 30/11/2026 nenhum dia de semana passa de 8h24:
    quem trabalha no sábado curto faz 4 dias de 8h24 + 6h e fecha 39h36 (a loja assume 2h24). */
@@ -521,13 +520,12 @@ function render(){
   const co=S.perfil==='coord'&&!RO;['seg','hor','sab','aperto','crit','vagas','equipe','jor'].forEach(k=>$(k).disabled=!co);$('modo').disabled=!co||!curto();$('trava').style.display=co?'none':'block';
 }
 $('equipe').onchange=e=>{S.equipe=e.target.value;montaEquipe();sugerir();render()};
-const HOR={'8-18':'8h às 18h','9-18':'9h às 18h'}; // o fechamento é sempre às 18h (decisão do Bruno, 15/11/2026)
+const HOR={'8-18':'8h às 18h'}; // todas as lojas abrem às 8h (Bruno, 10/12/2026) e fecham às 18h (15/11/2026)
 const R$=v=>'R$ '+Number(v).toLocaleString('pt-BR');
 const pc=v=>String(v).replace('.',',')+'%';
 function recOf(l){
-  let hor=/(^|[^1])9h/.test(l.recSem)?'9-18':'8-18';
-  if(hor==='9-18'&&l.sab==='c')hor='8-18'; // abrir às 9h deixaria o sábado curto em 36h: a loja não libera hora
-  return {seg:true,hor,sab:l.sab==='i'?(l.recSab.startsWith('Fechar')?'integral17':'integral'):JOR()===42?'curto':'curto9'};
+  const hor='8-18';
+  return {seg:true,hor,sab:l.sab==='i'?(l.recSab.startsWith('Fechar')?'integral17':'integral'):'curto'};
 }
 function aplicaRec(l){const r=recOf(l);S.sab=r.sab;S.segLock=true;S.min2=!!l.duas;[S.ini,S.fim]=r.hor.split('-').map(Number)}
 function motivos(l){
@@ -536,9 +534,7 @@ function motivos(l){
   const cedo='A primeira hora traz só '+pc(l.sh8)+' do faturamento do dia ('+String(l.at8).replace('.',',')+' atendimento por hora).';
   const tarde=(l.sh17>=15?'A última hora concentra '+pc(l.sh17)+' do faturamento do dia.':'A última hora traz '+pc(l.sh17)+' do dia.')+(l.ap18>=300?' Ainda são faturados '+R$(l.ap18)+' por dia depois das 18h.':'');
   const piloto=' É uma hipótese para piloto: a venda depois das 18h não mostra quem encontrou a loja fechada.';
-  m.hor=r.hor==='8-18'&&/(^|[^1])9h/.test(l.recSem)?cedo+' Mesmo assim a loja fica em 8h às 18h por enquanto, que é o horário que o cliente já conhece.'
-    :r.hor==='8-18'?'A primeira hora traz '+pc(l.sh8)+' do faturamento do dia e a última '+pc(l.sh17)+'. Nenhuma é fraca o bastante para cortar, e depois das 18h a loja fatura '+R$(l.ap18)+' por dia.'
-    :cedo+' Abrindo às 9h, a jornada de 8h cobre a loja inteira e todos abrem e fecham juntos.'+'';
+  m.hor='Todas as lojas abrem às 8h e fecham às 18h. A primeira hora traz '+pc(l.sh8)+' do faturamento do dia e a última '+pc(l.sh17)+'.';
   m.sab=r.sab==='curto'?'Na jornada de 42h o sábado vai das 8h às 14h (1h a mais que hoje para o cliente): turno único de 6h, com pausa de 15 min, saída às 14h15. Nenhum dia de semana passa de 8h24: quem trabalha no sábado faz 4 dias de 8h24 + 6h e fecha 39h36 (a loja assume 2h24 na semana). Quem folga no sábado faz cinco dias de 8h24 e fecha 42h.'
     :r.sab==='curto9'?(l.sv12>l.sv8*1.1?'Das 12h às 13h a loja vende '+R$(l.sv12)+' por sábado, contra '+R$(l.sv8)+' das 8h às 9h. Com 9h–13h o turno é único e todos trabalham juntos.':'A primeira e a última hora do sábado vendem quase o mesmo ('+R$(l.sv8)+' e '+R$(l.sv12)+'). Fica 9h–13h para seguir o padrão da rede.')
     :r.sab==='integral17'?'Das 17h às 18h a loja vende só '+R$(l.sv17)+' por sábado. Fechando às 17h o turno é único de 8h, com todos da abertura ao fechamento.'
