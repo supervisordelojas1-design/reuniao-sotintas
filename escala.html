@@ -68,7 +68,7 @@ td.edit:hover{outline:2px solid var(--navy);outline-offset:-2px}
 td.f{background:var(--folga);color:#fff;font-weight:700}
 td.fe{background:#2a78d6;color:#fff;font-weight:700}
 td.bh{background:#7c3aed;color:#fff;font-weight:700}
-table.mes td,table.mes th{font-size:11px;padding:4px 5px;white-space:nowrap}
+table.mes{table-layout:fixed;min-width:0}table.mes td,table.mes th{font-size:10px;padding:3px 1px;line-height:1.15;overflow:hidden}table.mes td.nome{padding-left:6px;text-overflow:ellipsis}table.mes td.nome small{font-size:9.5px}table.mes th small{font-size:9px;white-space:normal}.wrap+.wrap{margin-top:10px}
 td.segc{background:var(--surface2)}
 td.h{font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:20px;background:var(--warnbg);color:var(--warn);font-weight:700;margin-left:4px}
@@ -617,13 +617,20 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
   const col=[],cel={};
   ks.forEach(k=>{S.sem=k;carregaSemana();const T=plano(S.folga,k),gr=!!S.salvo;
     DS6.forEach(d=>{const dt=dataDe(d,k);if(dt.getFullYear()*12+dt.getMonth()!==m)return;col.push({k,d,dt,gr});
-      P.forEach(p=>{const o=T[p.id][d];cel[p.id+'|'+k+d]=!o?(emFer(p,d,k)?['fe','FÉRIAS']:emBan(p,d,k)?['bh','BANCO']:['f','FOLGA']):o.fech?['segc','FECHADA']:['t',fh(o.a)+'–'+fh(o.b)]})})});
+      P.forEach(p=>{const o=T[p.id][d];cel[p.id+'|'+k+d]=!o?(emFer(p,d,k)?['fe','FÉR']:emBan(p,d,k)?['bh','BH']:['f','F']):o.fech?['segc','—']:['t',fh(o.a)+'<br>'+fh(o.b)]})})});
   S.sem=si;carregaSemana();
   const DN={seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb'};
-  let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor. Semanas gravadas mostram a escala gravada; as demais, a sugestão pelas regras. Domingo: loja fechada.</p>';
-  h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left">Pessoa</th>'+col.map(c=>'<th'+(c.d==='seg'?' style="border-left:3px solid var(--line)"':'')+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+(c.gr?'gravada':'sugestão')+'</small>':'')+'</th>').join('')+'<th>Folgas</th></tr>';
-  P.forEach(p=>{let nf=0;h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+col.map(c=>{const x=cel[p.id+'|'+c.k+c.d];if(x[0]==='f')nf++;return '<td class="'+x[0]+'"'+(c.d==='seg'?' style="border-left:3px solid var(--line)"':'')+'>'+x[1]+'</td>'}).join('')+'<td class="h">'+nf+'</td></tr>'});
-  return h+'</table></div><div class="legend"><span><i class="sw" style="background:var(--red)"></i>Folga</span><span><i class="sw" style="background:#2a78d6"></i>Férias</span><span><i class="sw" style="background:#7c3aed"></i>Banco de horas</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho</span></div>';
+  let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor. Semanas gravadas (grav.) mostram a escala gravada; as demais (sug.), a sugestão pelas regras. Domingo: loja fechada.</p>';
+  /* sem rolar para o lado (Bruno, 11/12/2026): o mês inteiro numa tabela quando cabe; em tela estreita, quebra em blocos de semanas */
+  const W=Math.min(innerWidth,1180)-34,per=col.length*35<=W-150?99:Math.max(1,Math.floor((W-110)/210)),nf={},bl=[];
+  ks.forEach((k,i)=>{const c=col.filter(x=>x.k===k);if(!c.length)return;if(!bl.length||bl[bl.length-1].n>=per)bl.push({n:0,c:[]});const B=bl[bl.length-1];B.n++;B.c.push(...c)});
+  P.forEach(p=>nf[p.id]=col.filter(c=>cel[p.id+'|'+c.k+c.d][0]==='f').length);
+  const bs=c=>c.d==='seg'?' style="border-left:3px solid var(--line)"':'';
+  bl.forEach((B,bi)=>{const ult=bi===bl.length-1;
+    h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left;width:110px;padding-left:6px">Pessoa</th>'+B.c.map(c=>'<th'+bs(c)+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+(c.gr?'grav.':'sug.')+'</small>':'')+'</th>').join('')+(ult?'<th style="width:40px">Folgas</th>':'')+'</tr>';
+    P.forEach(p=>{h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+B.c.map(c=>{const x=cel[p.id+'|'+c.k+c.d];return '<td class="'+x[0]+'"'+bs(c)+'>'+x[1]+'</td>'}).join('')+(ult?'<td class="h">'+nf[p.id]+'</td>':'')+'</tr>'});
+    h+='</table></div>'});
+  return h+'<div class="legend"><span><i class="sw" style="background:var(--red)"></i>F = folga</span><span><i class="sw" style="background:#2a78d6"></i>FÉR = férias</span><span><i class="sw" style="background:#7c3aed"></i>BH = banco de horas</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho (entrada em cima, saída embaixo)</span><span><i class="sw" style="background:var(--surface2)"></i>— = loja fechada</span></div>';
 }
 /* horas abatidas do banco num dia completo = jornada que a pessoa faria nesse dia (Bruno, 11/12/2026) */
 function minBanco(d){const dt=new Date(d+'T12:00'),e=ESP[ddmm(dt)],J=JOR(),Lb=J/5;
