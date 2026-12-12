@@ -538,7 +538,7 @@ function vSemana(){
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
     DIAS.forEach(([d])=>{
-      const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>':o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
+      const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
@@ -627,13 +627,22 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
 }
 /* horas abatidas do banco num dia completo = jornada que a pessoa faria nesse dia (Bruno, 11/12/2026) */
 function minBanco(d){const dt=new Date(d+'T12:00'),e=ESP[ddmm(dt)],J=JOR(),Lb=J/5;
-  if(e!==undefined)return e?Math.round((e-8-.25)*60):0; // dia de horário especial: 8h até o fechamento, menos a pausa de 15 min
+  if(e!==undefined)return e?Math.round(Lb*60):0; // véspera (loja fecha cedo): conta o dia cheio; loja fechada (feriado): nada
   if(dt.getDay()!==6)return Math.round(Lb*60);
   return Math.round((curto()?(J===42&&S.sab==='curto'?6:4):parseInt(SB(S.sab)[2])===17&&J===40?8:Lb)*60)}
+/* Vésperas em que a loja fecha cedo (Bruno, 11/12/2026): quem trabalha abate do banco o dia cheio menos as horas trabalhadas. [{n,d,m}] */
+function bancoVespera(){const out=[];
+  for(let k=-1;k<=6;k++){const ds=DS6.filter(d=>ESP[ddmm(dataDe(d,k))]>0);if(!ds.length)continue;
+    const sv=SALVOS[loja().c+'|'+semKey(k)],f=calc(k);if(sv&&sv.folga)P.forEach(q=>{if(sv.folga[q.nome])f[q.id]=sv.folga[q.nome]});
+    const T=plano(f,k);ds.forEach(d=>P.forEach(p=>{const o=T[p.id][d];if(o&&o.esp&&o.orig>mins(o))out.push({n:p.nome,d:iso(dataDe(d,k)),m:o.orig-mins(o)})}))}
+  return out}
 function vBanco(){
   const L=BANL().slice().sort((x,y)=>x.d<y.d?-1:1),pode=PFREAL==='coord'&&!RO&&REAL,DN=['dom','seg','ter','qua','qui','sex','sáb'];
   let h='<div class="box2" style="margin:0 0 14px"><b>Banco de horas (dia completo) — '+loja().c+' '+loja().n+'</b>';
-  h+=L.length?'<ul>'+L.map(e=>'<li><b>'+e.n+'</b>: '+DN[new Date(e.d+'T12:00').getDay()]+' '+br(e.d)+' · <b>'+fdur(minBanco(e.d)/60)+'</b> abatidas'+(pode?' <button class="btn alt mini" onclick="tiraBanco(\''+e.n.replace(/'/g,"\\'")+'\',\''+e.d+'\')">Tirar</button>':'')+'</li>').join('')+'</ul><p class="note">Total abatido: '+[...new Set(L.map(e=>e.n))].map(n=>n+' <b>'+fdur(L.filter(e=>e.n===n).reduce((t,e)=>t+minBanco(e.d),0)/60)+'</b>').join(' · ')+'. Conta a jornada que a pessoa faria no dia.</p>':'<p class="note">Nenhum dia de banco de horas lançado nesta loja.</p>';
+  h+=L.length?'<ul>'+L.map(e=>'<li><b>'+e.n+'</b>: '+DN[new Date(e.d+'T12:00').getDay()]+' '+br(e.d)+' · <b>'+fdur(minBanco(e.d)/60)+'</b> abatidas'+(pode?' <button class="btn alt mini" onclick="tiraBanco(\''+e.n.replace(/'/g,"\\'")+'\',\''+e.d+'\')">Tirar</button>':'')+'</li>').join('')+'</ul>':'<p class="note">Nenhum dia de banco de horas lançado nesta loja.</p>';
+  const V=bancoVespera(),TT=L.map(e=>({n:e.n,m:minBanco(e.d)})).concat(V);
+  if(V.length)h+='<p style="margin:10px 0 4px"><b>Loja fecha mais cedo (véspera de Natal e de Ano-Novo)</b></p><ul>'+[...new Set(V.map(e=>e.d))].sort().map(d=>'<li>'+DN[new Date(d+'T12:00').getDay()]+' '+br(d)+': '+V.filter(e=>e.d===d).map(e=>e.n+' <b>'+fdur(e.m/60)+'</b>').join(' · ')+'</li>').join('')+'</ul><p class="note">Quem trabalha na véspera abate o dia cheio menos as horas trabalhadas. Lançado sozinho pela escala.</p>';
+  if(TT.length)h+='<p class="note">Total abatido: '+[...new Set(TT.map(e=>e.n))].map(n=>n+' <b>'+fdur(TT.filter(e=>e.n===n).reduce((t,e)=>t+e.m,0)/60)+'</b>').join(' · ')+'.</p>';
   if(pode)h+='<div class="row"><label class="fl">Pessoa<select id="bhP">'+P.map(p=>'<option>'+p.nome+'</option>').join('')+'</select></label><label class="fl">Dia<input type="date" id="bhD"></label><button class="btn" onclick="poeBanco()">Lançar banco de horas</button></div><p class="note">A pessoa não trabalha nesse dia (aparece em roxo na grade e na escala do mês). As folgas da semana não mudam; a grade avisa se o dia ficar sem responsável para abrir ou fechar.</p>';
   else h+='<p class="note">Só a coordenação lança banco de horas.</p>';
   return h+'</div><p class="note">Saldo e extrato do banco de horas: 2ª fase.</p>';
