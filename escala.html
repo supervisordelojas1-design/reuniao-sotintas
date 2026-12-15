@@ -66,7 +66,7 @@ td.t{background:var(--navybg);cursor:default}
 td.edit{cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}
 .expt{font-weight:700;font-size:13px;margin:0 0 6px}#expo{background:var(--bg)}
-@media print{@page{size:landscape;margin:8mm}body *{visibility:hidden}#expo,#expo *{visibility:visible}#expo{position:absolute;left:0;top:0;width:100%;padding:6px}#expo .row,#expo .note,#expo .box2{display:none}#expo .wrap{overflow:visible}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{@page{size:landscape;margin:8mm}body *{visibility:hidden}#expo,#expo *{visibility:visible}#expo{position:absolute;left:0;top:0}#expo tr{break-inside:avoid}#expo .row,#expo .note,#expo .box2{display:none}#expo .wrap{overflow:visible}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 td.edit:hover{outline:2px solid var(--navy);outline-offset:-2px}
 td.f{background:var(--folga);color:#fff;font-weight:700}
 td.fe{background:#2a78d6;color:#fff;font-weight:700}
@@ -690,7 +690,10 @@ function expImg(){
   const vai=()=>html2canvas($('expo'),{backgroundColor:getComputedStyle(document.body).backgroundColor,scale:2,logging:false,ignoreElements:e=>!!e.classList&&(e.classList.contains('row')||e.classList.contains('note')||e.classList.contains('box2'))}).then(cv=>cv.toBlob(b=>{expBaixa(b,expNome()+'.png');toast('Imagem baixada.')})).catch(e=>toast('Não consegui gerar a imagem: '+(e&&e.message||e)));
   toast('Gerando a imagem…');if(window.html2canvas)return vai();
   const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=vai;sc.onerror=()=>toast('A biblioteca de imagem não carregou. Use o PDF.');document.head.appendChild(sc)}
-function expPDF(){toast('Na janela de impressão, escolha "Salvar como PDF".');setTimeout(()=>window.print(),300)}
+function expPDF(){ // encolhe a escala para caber inteira numa folha A4 deitada (cerca de 1060 × 730 px úteis; usa 1040 × 690 de folga); sem isso a tabela saía cortada em duas páginas
+  const E=$('expo'),w=E.offsetWidth,z=Math.min(1,1040/w,690/E.scrollHeight),volta=()=>{E.style.zoom='';E.style.width='';removeEventListener('afterprint',volta)};
+  E.style.width=w+'px';E.style.zoom=z;addEventListener('afterprint',volta);
+  toast('Na janela de impressão, escolha "Salvar como PDF" e a folha deitada (paisagem).');setTimeout(()=>window.print(),300)}
 function bancoSem(p,T){ // minutos abatidos do banco de horas na semana: dias inteiros lançados + vésperas em que a loja fecha cedo
   return DS6.reduce((t,d)=>{const o=T[p.id][d];return t+(!o?(emBan(p,d)?minBanco(iso(dataDe(d))):0):o.esp&&o.orig>mins(o)?o.orig-mins(o):0)},0)}
 function minBanco(d){const dt=new Date(d+'T12:00'),e=ESP[ddmm(dt)],J=JOR(),Lb=J/5;
