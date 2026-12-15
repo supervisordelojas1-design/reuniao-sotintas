@@ -547,7 +547,7 @@ function vSemana(){
   {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
    h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
   if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
-  h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
+  h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th><th title="Horas abatidas do banco de horas nesta semana (dias inteiros de banco e vésperas em que a loja fecha cedo)">Banco</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
     h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+1<S.fim-S.ini?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-1)+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
@@ -558,12 +558,12 @@ function vSemana(){
     h+='<td>'+(podeEditar()
       ?'<select onchange="poeAlm(\''+p.id+'\',+this.value)">'+[3,0,1,2].map(k=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+SLOTS[k]+'</option>').join('')+'</select>'
       :SLOTS[S.alm[p.id]])+'</td>';
-    h+='<td class="h">'+hm(minutos(p.id))+'</td></tr>';
+    const bq=bancoSem(p,PL);h+='<td class="h">'+hm(minutos(p.id))+'</td><td class="h"'+(bq?' style="color:#c4b5fd"':'')+'>'+(bq?'−'+hm(bq)+'<small style="display:block;font-weight:400;opacity:.8">soma '+hm(minutos(p.id)+bq)+'</small>':'—')+'</td></tr>';
   });
   if(S.perfil!=='vendedor'){
     const C=DIAS.map(([d])=>cobre(d)),nm=a=>a.map(o=>o.p.nome).join(', ')||'—';
-    const lin=(t,fn)=>'<tr class="cob"><td class="nome"><b>'+t+'</b></td>'+C.map(fn).join('')+'<td></td><td></td></tr>';
-    h+='<tr class="cob"><th colspan="'+(DIAS.length+3)+'" style="text-align:left">Quem cobre a loja</th></tr>'
+    const lin=(t,fn)=>'<tr class="cob"><td class="nome"><b>'+t+'</b></td>'+C.map(fn).join('')+'<td></td><td></td><td></td></tr>';
+    h+='<tr class="cob"><th colspan="'+(DIAS.length+4)+'" style="text-align:left">Quem cobre a loja</th></tr>'
      +lin('Responsável',c=>'<td><b>'+c.resp.nome+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td>')
      +lin('Na loja',c=>'<td>'+c.pres.length+' de '+P.length+'</td>')
      +lin('Abre',c=>'<td>'+nm(c.abre)+'<br><small>'+c.ini+'</small></td>')
@@ -677,6 +677,8 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
   return h+'<div class="legend"><span><i class="sw" style="background:var(--red)"></i>F = folga</span><span><i class="sw" style="background:#2a78d6"></i>FÉR = férias</span><span><i class="sw" style="background:#7c3aed"></i>BH = banco de horas</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho (entrada em cima, saída embaixo)</span><span><i class="sw" style="background:var(--surface2)"></i>— = loja fechada</span></div>';
 }
 /* horas abatidas do banco num dia completo = jornada que a pessoa faria nesse dia (Bruno, 11/12/2026) */
+function bancoSem(p,T){ // minutos abatidos do banco de horas na semana: dias inteiros lançados + vésperas em que a loja fecha cedo
+  return DS6.reduce((t,d)=>{const o=T[p.id][d];return t+(!o?(emBan(p,d)?minBanco(iso(dataDe(d))):0):o.esp&&o.orig>mins(o)?o.orig-mins(o):0)},0)}
 function minBanco(d){const dt=new Date(d+'T12:00'),e=ESP[ddmm(dt)],J=JOR(),Lb=J/5;
   if(e!==undefined)return e?Math.round(Lb*60):0; // véspera (loja fecha cedo): conta o dia cheio; loja fechada (feriado): nada
   if(dt.getDay()!==6)return Math.round(Lb*60);
