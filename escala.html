@@ -314,11 +314,17 @@ const qual=(k=S.sem)=>{const g=ger();return (g?[g]:[]).concat(resp(k))};
 /* Entrada fixa (Bruno, 15/12/2026): cada pessoa entra sempre no mesmo horário (true = abre, false = fecha). O gerente abre e o último
    responsável fecha (com R1 e R2: R1 abre com o gerente, R2 fecha); assistente e auxiliar ficam no turno oposto ao do gerente (fecham);
    os demais vendedores equilibram os dois turnos. */
-function entFixa(){const g=ger(),Q=(g?[g]:[]).concat(resp(S.sem,true)),fx={};
+function entFixa(semAjuste){const g=ger(),Q=(g?[g]:[]).concat(resp(S.sem,true)),fx={};
   Q.forEach((p,j)=>fx[p.id]=!(Q.length>1&&j===Q.length-1));
   P.forEach(p=>{if(!(p.id in fx)&&p.cargo!=='Vendedor')fx[p.id]=false});
   vends().forEach(p=>{if(p.id in fx)return;const na=Object.values(fx).filter(Boolean).length,nf=Object.keys(fx).length-na;fx[p.id]=na<nf||(na===nf&&loja().fraca!=='a')});
+  if(!semAjuste){const e=(CFG[loja().c]||{}).ent||{};P.forEach(p=>{const n=Object.keys(e).find(n=>STEquipe.mesmo(p.nome,n));if(n!=null)fx[p.id]=!!e[n]})} // ajuste da coordenação por pessoa (CFG.ent: nome → 1 abre, 0 fecha)
   return fx}
+function poeEnt(id){ // coordenação troca a entrada fixa de uma pessoa; igual à regra = tira o ajuste
+  if(PFREAL!=='coord'||RO)return toast('Só a coordenação muda a entrada fixa.');
+  const p=P.find(x=>x.id===id),c=CFG[loja().c]=CFG[loja().c]||{},e=Object.assign({},c.ent),novo=!entFixa()[id];
+  Object.keys(e).forEach(n=>{if(STEquipe.mesmo(p.nome,n))delete e[n]});if(novo!==entFixa(true)[id])e[p.nome]=novo?1:0;
+  c.ent=Object.keys(e).length?e:undefined;salvarCfg(true).then(ok=>{render();if(ok)toast(p.nome.split(' ')[0]+' passa a entrar às '+fh(novo?S.ini:S.fim-JOR()/5-1)+'.')})}
 function ferSem(k){const o={};P.forEach(p=>{const ds=DS6.filter(d=>{const x=iso(dataDe(d,k));return FERL().some(e=>STEquipe.mesmo(e.n,p.nome)&&e.i<=x&&x<=e.f)});if(ds.length)o[p.id]=ds});return o}
 const emFer=(p,d,k=S.sem)=>(ferSem(k)[p.id]||[]).includes(d);
 /* Banco de horas, dia completo (Bruno, 10/12/2026): [{n:nome,d:'AAAA-MM-DD'}] no CFG da loja. A pessoa não trabalha no dia; as folgas da semana não mudam. */
@@ -543,7 +549,7 @@ function vSemana(){
   h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
-    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+1<S.fim-S.ini?' · entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-1):'')+'</small></td>';
+    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+1<S.fim-S.ini?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-1)+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
     DIAS.forEach(([d])=>{
       const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':o&&o.tr?'<br><span class="tag">cobre '+(o.a===S.ini?'a abertura':'o fechamento')+'</span>':'');
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
@@ -853,7 +859,7 @@ function salvarSemana(){
   STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(S.sem),folga,alm},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');SALVOS[k]={folga,alm,por:r.por,em:r.em};S.salvo=SALVOS[k];render();toast('Escala salva.')}).catch(e=>toast('Não salvou: '+e.message));
 }
 function salvarCfg(dado){ // dado=true: férias, banco ou responsáveis (vale o crachá, não a visualização escolhida)
-  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
+  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,ent:(CFG[loja().c]||{}).ent,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
   if(JSON.stringify(cfg).length>1000){toast('Férias demais marcadas nesta loja: tire as que já passaram.');return Promise.resolve(false)}
   return STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');return true}).catch(e=>{toast('A seleção não foi gravada: '+e.message);return false});
 }
