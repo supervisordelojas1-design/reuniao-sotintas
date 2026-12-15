@@ -522,12 +522,12 @@ function setFolga(id,d){
   if(emBan(p,d)){tiraBanco(p.nome,dia);return}
   if(S.folga[id]===d){
     if(PFREAL!=='coord'||RO)return toast('Só a coordenação lança banco de horas.');
-    const ant=(S.ant||{})[id],sug=calc(S.sem)[id];S.folga[id]=ant&&ant!==d?ant:sug&&sug!==d?sug:undefined;S.salvo=null;MESP[mesKey(S.sem)]=Object.assign({},S.folga);propaga(id,d,S.folga[id],S.sem);
+    const ant=(S.ant||{})[id],sug=calc(S.sem)[id];S.folga[id]=ant&&ant!==d?ant:sug&&sug!==d?sug:undefined;S.salvo=null;MESP[mesKey(S.sem)]=Object.assign({},S.folga);
     toast('Banco de horas na '+NOME_DIA[d]+'. A folga comum voltou para '+(NOME_DIA[S.folga[id]]||'—')+': salve a semana.');
     mudaBanco(BANL().concat([{n:p.nome,d:dia}]));return}
   if(d==='seg'&&S.segLock)return toast('Ninguém folga na segunda. A coordenação pode desbloquear em "Trava de folga na segunda".');
   const old=S.folga[id];(S.ant=S.ant||{})[id]=old;S.folga[id]=d;S.salvo=null;MESP[mesKey(S.sem)]=Object.assign({},S.folga);
-  const n=propaga(id,old,d,S.sem);render();if(n)toast('Folga levada para '+NOME_DIA[d]+' também em '+n+' semana'+(n>1?'s':'')+' do mês. Salve para gravar.');
+  render();
 }
 
 function vSemana(){
@@ -548,7 +548,7 @@ function vSemana(){
   else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
   {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
    h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
-  if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
+  if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="repeteSemana()" title="Copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês">Repetir nas próximas semanas</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
   h+=expBar()+'<div id="expo"><p class="expt">Escala da semana de '+dm(semIni(S.sem))+' a '+dm(dataDe('sab'))+' — '+loja().c+' '+loja().n+'</p><div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th title="Em cima, as horas trabalhadas na semana. Embaixo, as horas convencionais: trabalhadas + feriado com a loja fechada + banco de horas usado.">Horas</th><th title="Saldo de banco de horas da semana: negativo = horas abatidas do banco (dia inteiro de banco ou véspera em que a loja fecha cedo); positivo = horas a mais para o banco.">Banco</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
@@ -632,9 +632,11 @@ async function mudaFerias(nova,i,f){
 const MESP={},ALMP={},mesKey=k=>loja().c+'|'+semKey(k);
 function mesKs(si=S.sem){const m=mesDe(si),ks=[];for(let k=si-6;k<=si+6;k++){const a=semIni(k),b=dataDe('sab',k);if(a.getFullYear()*12+a.getMonth()===m||b.getFullYear()*12+b.getMonth()===m)ks.push(k)}return ks}
 function folgaDe(k){const si=S.sem;S.sem=k;carregaSemana();const f=Object.assign({},S.folga);S.sem=si;carregaSemana();return f}
-function propaga(id,old,d,k0){ // a troca do dia fixo vale para as outras semanas do mês (da atual em diante) em que a pessoa folgava no dia antigo; sábado é rodízio e não propaga
-  if(!old||!d||old===d||old==='sab'||d==='sab')return 0;let n=0;
-  mesKs(k0).filter(k=>k>=0&&k!==k0).forEach(k=>{const f=folgaDe(k);if(f[id]===old){f[id]=d;MESP[mesKey(k)]=f;n++}});return n}
+function repeteSemana(){ // copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês. Só quando pedido: a troca automática (v361) alterava sozinha as outras semanas e desfazia semanas montadas à mão, como a do Natal
+  const ks=mesKs().filter(k=>k>S.sem);if(!ks.length)return toast('Esta é a última semana do mês.');
+  const base=Object.assign({},S.folga);MESP[mesKey(S.sem)]=base;
+  ks.forEach(k=>{const f=folgaDe(k),FS=ferSem(k);P.forEach(p=>{const d=base[p.id];if(d&&d!=='sab'&&f[p.id]!=='sab'&&!FS[p.id])f[p.id]=d});MESP[mesKey(k)]=f});
+  render();toast('Folgas desta semana copiadas para '+ks.length+' semana'+(ks.length>1?'s':'')+' seguinte'+(ks.length>1?'s':'')+' do mês. Confira e salve.')}
 function poeAlm(id,v){ // almoço escolhido vale para todas as semanas do mês, da atual em diante
   S.alm[id]=v;(ALMP[loja().c]=ALMP[loja().c]||{})[id]=v;MESP[mesKey(S.sem)]=Object.assign({},S.folga);S.salvo=null;
   mesKs().filter(k=>k>=0&&k!==S.sem).forEach(k=>{if(!MESP[mesKey(k)])MESP[mesKey(k)]=folgaDe(k)});
@@ -642,8 +644,7 @@ function poeAlm(id,v){ // almoço escolhido vale para todas as semanas do mês, 
 function mesFolga(k,id,d){
   if(!podeEditar())return toast('Este perfil só visualiza a escala.');
   if(d==='seg'&&S.segLock)return toast('Ninguém folga na segunda. A coordenação pode desbloquear em "Trava de folga na segunda".');
-  const f=folgaDe(k),old=f[id];f[id]=d;MESP[mesKey(k)]=f;const n=propaga(id,old,d,k);
-  if(k===S.sem)carregaSemana();render();if(n)toast('Folga levada para '+NOME_DIA[d]+' também em '+n+' semana'+(n>1?'s':'')+' do mês. Salve para gravar.')}
+  const f=folgaDe(k);f[id]=d;MESP[mesKey(k)]=f;if(k===S.sem)carregaSemana();render()}
 function mesSugerir(){mesKs().filter(k=>k>=0).forEach(k=>MESP[mesKey(k)]=calc(k));render();toast('Mês sugerido pelas regras, a partir desta semana. Confira e salve.')}
 function mesDesfaz(){Object.keys(MESP).forEach(x=>{if(x.startsWith(loja().c+'|'))delete MESP[x]});delete ALMP[loja().c];montaAlmoco();carregaSemana();render()}
 async function mesSalvar(){const si=S.sem,ok=[],err=[];toast('Salvando…');
@@ -666,7 +667,7 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
   const DN={seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb'};
   let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor (a semana escolhida fica sublinhada em azul no cabeçalho; a semana pertence ao mês da sua segunda-feira, então 28/12 a 02/01 ainda é dezembro). Semanas gravadas (grav.) mostram a escala gravada; as demais (sug.), a sugestão pelas regras. Domingo: loja fechada.</p>';
   if(ed){const np=ks.filter(k=>MESP[mesKey(k)]).length;
-    h+='<div class="row"><button class="btn" onclick="mesSalvar()"'+(np?'':' disabled')+'>Salvar escala do mês'+(np?' ('+np+' semana'+(np>1?'s':'')+')':'')+'</button><button class="btn alt" onclick="mesSugerir()">Sugerir o mês pelas regras</button>'+(np?'<button class="btn alt" onclick="mesDesfaz()">Desfazer alterações</button>':'')+'<span class="note">Toque num dia de trabalho para levar a folga para ele: a troca do dia fixo vale também para as outras semanas do mês. Semana alterada e ainda não salva aparece como edit.</span></div>';
+    h+='<div class="row"><button class="btn" onclick="mesSalvar()"'+(np?'':' disabled')+'>Salvar escala do mês'+(np?' ('+np+' semana'+(np>1?'s':'')+')':'')+'</button><button class="btn alt" onclick="mesSugerir()">Sugerir o mês pelas regras</button>'+(np?'<button class="btn alt" onclick="mesDesfaz()">Desfazer alterações</button>':'')+'<span class="note">Toque num dia de trabalho para levar a folga daquela semana para ele; as outras semanas não mudam. Semana alterada e ainda não salva aparece como edit.</span></div>';
     if(avis.length)h+='<div class="box2" style="margin:0 0 10px;border-color:var(--red)"><b>Regras de folga quebradas nas semanas alteradas</b><ul>'+avis.map(a=>'<li>'+a+'</li>').join('')+'</ul></div>'}
   /* sem rolar para o lado (Bruno, 11/12/2026): o mês inteiro numa tabela quando cabe; em tela estreita, quebra em blocos de semanas */
   const W=Math.min(innerWidth,1180)-34,per=col.length*35<=W-150?99:Math.max(1,Math.floor((W-110)/210)),nf={},bl=[];
