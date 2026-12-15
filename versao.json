@@ -2,6 +2,18 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v363",
+      "data": "15/12/2026",
+      "hora": "12:05",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Exportar a escala: botões Imagem, Planilha e PDF na Grade da semana e na Escala do mês. A planilha abre no Excel; o PDF sai pela impressão do navegador (Salvar como PDF).",
+          "para": ["coord", "sup", "ger"]
+        }
+      ]
+    },
+    {
       "v": "ast-v362",
       "data": "15/12/2026",
       "hora": "11:50",
