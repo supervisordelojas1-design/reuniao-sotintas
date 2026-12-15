@@ -317,7 +317,7 @@ const qual=(k=S.sem)=>{const g=ger();return (g?[g]:[]).concat(resp(k))};
    responsável fecha (com R1 e R2: R1 abre com o gerente, R2 fecha); assistente e auxiliar ficam no turno oposto ao do gerente (fecham);
    os demais vendedores equilibram os dois turnos. */
 function entFixa(semAjuste){const g=ger(),Q=(g?[g]:[]).concat(resp(S.sem,true)),fx={};
-  Q.forEach((p,j)=>fx[p.id]=!(Q.length>1&&j===Q.length-1));
+  Q.forEach((p,j)=>fx[p.id]=g?p===g:!(Q.length>1&&j===Q.length-1)); // com gerente: ele abre e os responsáveis fecham (o gerente reveza com o Resp 1, Bruno 15/12/2026); sem gerente: R1 abre e R2 fecha
   P.forEach(p=>{if(!(p.id in fx)&&p.cargo!=='Vendedor')fx[p.id]=false});
   vends().forEach(p=>{if(p.id in fx)return;const na=Object.values(fx).filter(Boolean).length,nf=Object.keys(fx).length-na;fx[p.id]=na<nf||(na===nf&&loja().fraca!=='a')});
   if(!semAjuste){const e=(CFG[loja().c]||{}).ent||{};P.forEach(p=>{const n=Object.keys(e).find(n=>STEquipe.mesmo(p.nome,n));if(n!=null)fx[p.id]=!!e[n]})} // ajuste da coordenação por pessoa (CFG.ent: nome → 1 abre, 0 fecha)
@@ -445,7 +445,7 @@ function plano(f,k=S.sem){
     });
     const Q=qual(k),q=flex.map(x=>x[0]).filter(p=>Q.includes(p)),ab={},tr={};flex.forEach(([p])=>ab[p.id]=!!FX[p.id]);
     const igual=l=>l.length>1&&l.every(p=>ab[p.id]===ab[l[0].id]),vira=u=>{ab[u.id]=!ab[u.id];tr[u.id]=1};
-    if(igual(q))vira(q.reduce((x,y)=>Q.indexOf(y)>Q.indexOf(x)?y:x)); // dia sem responsável numa das pontas: o último responsável troca de turno só nesse dia
+    if(igual(q))vira(q.reduce((x,y)=>Q.indexOf(y)<Q.indexOf(x)?y:x)); // dia sem responsável numa das pontas (folga do gerente): o primeiro da lista, o Resp 1, cobre a outra ponta só nesse dia
     const fl=flex.map(x=>x[0]);if(igual(fl))vira(q.length===1?q[0]:fl[fl.length-1]); // dia em que todos os presentes cairiam no mesmo turno: um cobre a outra ponta
     flex.forEach(([p,L])=>{T[p.id][d]=ab[p.id]?{a:i0,b:i0+L+1,l:1}:{a:f0-L-1,b:f0,l:1};if(tr[p.id])T[p.id][d].tr=1});
     if(modo==='nada'||Wd!==10)return;
