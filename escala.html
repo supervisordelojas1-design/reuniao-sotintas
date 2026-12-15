@@ -249,7 +249,7 @@ function montaAlmoco(){
   P.filter(p=>p.id!=='a'&&alta(p)).forEach(p=>poe(p,n[2]<=n[1]?2:1));
   P.filter(p=>S.alm[p.id]===undefined).forEach(p=>poe(p,n.indexOf(Math.min(...n))));
 }
-const SLOTS=['12h–13h','13h–14h','14h–15h'];
+const SLOTS=['12h–13h','13h–14h','14h–15h','11h–12h']; // 11h entrou em 15/12/2026 no fim da lista: o índice é o que fica gravado no servidor, então a ordem não muda
 const TABS=[['semana','Grade da semana'],['mes','Escala do mês'],['fila','Fila do sábado'],['geral','Rede e regiões'],['ferias','Férias'],['banco','Banco de horas']];
 const S={jor:42,fer:{},ini:8,fim:18,equipe:'real',nivel:'rede',reg:'Bruno',cargoF:'todos',loja:0,segLock:true,min2:false,aperto:'alm',crit:'fila',sem:0,perfil:'gerente',sab:'curto',modo:'A',vagas:1,tab:'semana',folga:{},alm:{g:1,a:2,v1:0,v2:1,v3:2,x:0}};
 
@@ -356,12 +356,12 @@ function sabDaSemana(k){const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesD
 function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';return f}finally{P=bk}}
 function sugerir(){S.folga=calc(S.sem);ajustaAlmoco()}
 /* Almoço: a loja nunca fica sem ninguém. vazios() lista dia e hora em que todos os presentes estão em almoço. */
-const SLOTH=[12,13,14];
+const SLOTH=[12,13,14,11];
 function vazios(f=S.folga){
   const T=plano(f),out=[];
   ['seg','ter','qua','qui','sex','sab'].forEach(d=>{
     const pr=P.filter(p=>T[p.id][d]);if(!pr.some(p=>T[p.id][d].l>=1))return;
-    for(let h=12;h<16;h++){
+    for(let h=11;h<16;h++){
       const aberta=pr.some(p=>h>=T[p.id][d].a&&h<T[p.id][d].b);if(!aberta)continue;
       const na=pr.filter(p=>{const o=T[p.id][d];if(h<o.a||h>=o.b)return false;const st=SLOTH[S.alm[p.id]];return !(o.l>=1&&h>=st&&h<st+o.l)}).length;
       if(!na)out.push([d,h]);
@@ -509,7 +509,7 @@ function alertas(){
   const vez=sabDaSemana(S.sem);if(vez&&S.folga[vez.id]!=='sab')warn.push('Pelo rodízio, o sábado desta semana é de '+vez.nome+' e a folga não está com essa pessoa.');
   vazios().forEach(([d,h])=>bad.push((d==='sab'?'No sábado':'Na '+DNOME[d])+', das '+h+'h às '+(h+1)+'h, a loja fica sem ninguém: todos os presentes estão em almoço. Troque o horário de almoço de uma pessoa.'));
   almJuntos().forEach(p=>bad.push((p.id==='a'?'Gerente e assistente':'Gerente e '+p.nome+' (vendedor de alta performance)')+' estão no mesmo horário de almoço ('+SLOTS[S.alm.g]+').'));
-  for(let s=0;s<3;s++){const n=P.filter(p=>S.alm[p.id]===s).length;if(n>Math.max(3,Math.ceil(P.length/3)))warn.push('Mais de 3 pessoas almoçando às '+SLOTS[s]+'.')}
+  for(let s=0;s<SLOTS.length;s++){const n=P.filter(p=>S.alm[p.id]===s).length;if(n>Math.max(3,Math.ceil(P.length/3)))warn.push('Mais de 3 pessoas almoçando às '+SLOTS[s]+'.')}
   return {bad,warn};
 }
 /* toque na grade (Bruno, 10/12/2026): 1º toque = folga comum; 2º no mesmo dia = banco de horas (a folga comum volta para o dia
@@ -555,7 +555,7 @@ function vSemana(){
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
-      ?'<select onchange="S.alm[\''+p.id+'\']=+this.value;render()">'+SLOTS.map((s,k)=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+s+'</option>').join('')+'</select>'
+      ?'<select onchange="S.alm[\''+p.id+'\']=+this.value;render()">'+[3,0,1,2].map(k=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+SLOTS[k]+'</option>').join('')+'</select>'
       :SLOTS[S.alm[p.id]])+'</td>';
     h+='<td class="h">'+hm(minutos(p.id))+'</td></tr>';
   });
