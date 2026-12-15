@@ -2,6 +2,18 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v358",
+      "data": "15/12/2026",
+      "hora": "07:55",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Escala do mês agora também monta a escala: toque num dia de trabalho para levar a folga daquela semana para ele, use Sugerir o mês pelas regras e grave tudo em Salvar escala do mês. A tela avisa se alguma regra de folga for quebrada.",
+          "para": ["coord", "sup", "ger"]
+        }
+      ]
+    },
+    {
       "v": "ast-v357",
       "data": "15/12/2026",
       "hora": "07:45",

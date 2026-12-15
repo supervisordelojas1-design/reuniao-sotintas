@@ -64,6 +64,7 @@ td.nome{text-align:left;white-space:nowrap}
 td.nome small{display:block;color:var(--muted);font-size:11.5px}
 td.t{background:var(--navybg);cursor:default}
 td.edit{cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}
 td.edit:hover{outline:2px solid var(--navy);outline-offset:-2px}
 td.f{background:var(--folga);color:#fff;font-weight:700}
 td.fe{background:#2a78d6;color:#fff;font-weight:700}
@@ -617,24 +618,46 @@ async function mudaFerias(nova,i,f){
   S.sem=si;$('sem').value=si;carregaSemana();render();
   $('info').textContent='Férias gravadas.'+(ok.length?' Semanas regravadas: '+ok.join(', ')+'.':'')+(err.length?' Não regravadas: '+err.join(' · '):'');
 }
+/* Montar a escala pelo mês (Bruno, 15/12/2026): toque num dia de trabalho leva a folga daquela semana para ele. MESP guarda, por loja e semana, o que ainda não foi salvo. */
+const MESP={},mesKey=k=>loja().c+'|'+semKey(k);let MESK=[];
+function mesFolga(k,id,d){
+  if(!podeEditar())return toast('Este perfil só visualiza a escala.');
+  if(d==='seg')return toast('Ninguém folga na segunda.');
+  const si=S.sem;S.sem=k;carregaSemana();const f=Object.assign({},MESP[mesKey(k)]||S.folga);S.sem=si;carregaSemana();
+  f[id]=d;MESP[mesKey(k)]=f;render()}
+function mesSugerir(){MESK.filter(k=>k>=0).forEach(k=>MESP[mesKey(k)]=calc(k));render();toast('Mês sugerido pelas regras, a partir desta semana. Confira e salve.')}
+function mesDesfaz(){Object.keys(MESP).forEach(x=>{if(x.startsWith(loja().c+'|'))delete MESP[x]});render()}
+async function mesSalvar(){const si=S.sem,ok=[],err=[];toast('Salvando…');
+  for(const k of MESK){const key=mesKey(k),f=MESP[key];if(!f)continue;
+    try{S.sem=k;carregaSemana();S.folga=Object.assign({},f);ajustaAlmoco();
+      const folga={},alm={};P.forEach(p=>{folga[p.nome]=S.folga[p.id];alm[p.nome]=S.alm[p.id]});
+      const r=await Promise.race([STDados.chamar('escalaSalvar',{loja:loja().c,sem:semKey(k),folga,alm},true),new Promise((_,n)=>setTimeout(()=>n(new Error('o servidor não respondeu em 45 s')),45000))]);
+      if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');SALVOS[key]={folga,alm,por:r.por,em:r.em};delete MESP[key];ok.push(dm(semIni(k)))
+    }catch(e){err.push(dm(semIni(k))+': '+(e&&e.message||e))}}
+  S.sem=si;carregaSemana();render();toast(err.length?'Não salvou: '+err.join(' · '):ok.length?'Semanas salvas: '+ok.join(', ')+'.':'Nada para salvar.')}
 function vMes(){ // escala do mês da semana escolhida, dia a dia
   const si=S.sem,m=mesDe(si),ks=[],MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   for(let k=si-6;k<=si+6;k++){const a=semIni(k),b=dataDe('sab',k);if(a.getFullYear()*12+a.getMonth()===m||b.getFullYear()*12+b.getMonth()===m)ks.push(k)}
   const col=[],cel={};
-  ks.forEach(k=>{S.sem=k;carregaSemana();const T=plano(S.folga,k),gr=!!S.salvo;
+  const ed=podeEditar(),avis=[];MESK=ks;
+  ks.forEach(k=>{S.sem=k;carregaSemana();const pend=MESP[mesKey(k)];if(pend){S.folga=Object.assign({},pend);const c=conflito(S.folga);if(c.length)avis.push('Semana de '+dm(semIni(k))+': '+c.join(' '))}
+    const T=plano(S.folga,k),gr=pend?'edit.':S.salvo?'grav.':'sug.';
     DS6.forEach(d=>{const dt=dataDe(d,k);if(dt.getFullYear()*12+dt.getMonth()!==m)return;col.push({k,d,dt,gr});
       P.forEach(p=>{const o=T[p.id][d];cel[p.id+'|'+k+d]=!o?(emFer(p,d,k)?['fe','FÉR']:emBan(p,d,k)?['bh','BH']:['f','F']):o.fech?['segc','—']:['t',fh(o.a)+'<br>'+fh(o.b)]})})});
   S.sem=si;carregaSemana();
   const DN={seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb'};
   let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor. Semanas gravadas (grav.) mostram a escala gravada; as demais (sug.), a sugestão pelas regras. Domingo: loja fechada.</p>';
+  if(ed){const np=ks.filter(k=>MESP[mesKey(k)]).length;
+    h+='<div class="row"><button class="btn" onclick="mesSalvar()"'+(np?'':' disabled')+'>Salvar escala do mês'+(np?' ('+np+' semana'+(np>1?'s':'')+')':'')+'</button><button class="btn alt" onclick="mesSugerir()">Sugerir o mês pelas regras</button>'+(np?'<button class="btn alt" onclick="mesDesfaz()">Desfazer alterações</button>':'')+'<span class="note">Toque num dia de trabalho para levar a folga daquela semana para ele. Semana alterada e ainda não salva aparece como edit.</span></div>';
+    if(avis.length)h+='<div class="box2" style="margin:0 0 10px;border-color:var(--red)"><b>Regras de folga quebradas nas semanas alteradas</b><ul>'+avis.map(a=>'<li>'+a+'</li>').join('')+'</ul></div>'}
   /* sem rolar para o lado (Bruno, 11/12/2026): o mês inteiro numa tabela quando cabe; em tela estreita, quebra em blocos de semanas */
   const W=Math.min(innerWidth,1180)-34,per=col.length*35<=W-150?99:Math.max(1,Math.floor((W-110)/210)),nf={},bl=[];
   ks.forEach((k,i)=>{const c=col.filter(x=>x.k===k);if(!c.length)return;if(!bl.length||bl[bl.length-1].n>=per)bl.push({n:0,c:[]});const B=bl[bl.length-1];B.n++;B.c.push(...c)});
   P.forEach(p=>nf[p.id]=col.filter(c=>cel[p.id+'|'+c.k+c.d][0]==='f').length);
   const bs=c=>c.d==='seg'?' style="border-left:3px solid var(--line)"':'';
   bl.forEach((B,bi)=>{const ult=bi===bl.length-1;
-    h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left;width:110px;padding-left:6px">Pessoa</th>'+B.c.map(c=>'<th'+bs(c)+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+(c.gr?'grav.':'sug.')+'</small>':'')+'</th>').join('')+(ult?'<th style="width:40px">Folgas</th>':'')+'</tr>';
-    P.forEach(p=>{h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+B.c.map(c=>{const x=cel[p.id+'|'+c.k+c.d];return '<td class="'+x[0]+'"'+bs(c)+'>'+x[1]+'</td>'}).join('')+(ult?'<td class="h">'+nf[p.id]+'</td>':'')+'</tr>'});
+    h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left;width:110px;padding-left:6px">Pessoa</th>'+B.c.map(c=>'<th'+bs(c)+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+c.gr+'</small>':'')+'</th>').join('')+(ult?'<th style="width:40px">Folgas</th>':'')+'</tr>';
+    P.forEach(p=>{h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+B.c.map(c=>{const x=cel[p.id+'|'+c.k+c.d],cl=ed&&x[0]==='t';return '<td class="'+x[0]+(cl?' edit':'')+'"'+bs(c)+(cl?' onclick="mesFolga('+c.k+',\''+p.id+'\',\''+c.d+'\')"':'')+'>'+x[1]+'</td>'}).join('')+(ult?'<td class="h">'+nf[p.id]+'</td>':'')+'</tr>'});
     h+='</table></div>'});
   return h+'<div class="legend"><span><i class="sw" style="background:var(--red)"></i>F = folga</span><span><i class="sw" style="background:#2a78d6"></i>FÉR = férias</span><span><i class="sw" style="background:#7c3aed"></i>BH = banco de horas</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho (entrada em cima, saída embaixo)</span><span><i class="sw" style="background:var(--surface2)"></i>— = loja fechada</span></div>';
 }
