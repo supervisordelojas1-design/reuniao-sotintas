@@ -302,14 +302,22 @@ const mesDe=k=>{const d=semIni(k);return d.getFullYear()*12+d.getMonth()};
 const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const FERL=()=>(((CFG[loja().c]||{}).ferias)||[]).filter((e,i,a)=>a.findIndex(x=>x.n===e.n&&x.i===e.i&&x.f===e.f)===i); // o mesmo período marcado duas vezes conta uma
 /* Abertura e fechamento (Bruno, 10/12/2026): só gerente ou Vendedor Responsável 1 ou 2 abre e fecha a loja; a cada dia um abre e
-   outro fecha, revezando, nunca os dois no mesmo turno. R1 e R2 são marcados pela coordenação por loja (CFG.resp); sem marcação,
+   outro fecha, nunca os dois no mesmo turno (desde 15/12/2026 com entrada fixa por pessoa: ver entFixa). R1 e R2 são marcados pela coordenação por loja (CFG.resp); sem marcação,
    ficam os dois vendedores com mais tempo de casa. */
-function resp(k=S.sem){ // responsável de férias na semana é coberto pelo próximo vendedor com mais tempo de casa
-  const FS=ferSem(k),V=vends().filter(p=>!FS[p.id]),m=((CFG[loja().c]||{}).resp)||[],ac=n=>V.find(p=>STEquipe.mesmo(p.nome,n));
+function resp(k=S.sem,base){ // responsável de férias na semana é coberto pelo próximo vendedor com mais tempo de casa (base=true: sem olhar férias)
+  const FS=base?{}:ferSem(k),V=vends().filter(p=>!FS[p.id]),m=((CFG[loja().c]||{}).resp)||[],ac=n=>V.find(p=>STEquipe.mesmo(p.nome,n));
   const r=m.map(ac).filter(Boolean),fila=[...V].sort((a,b)=>(a.adm||'9')<(b.adm||'9')?-1:(a.adm||'9')>(b.adm||'9')?1:(perf(b)||0)-(perf(a)||0));
   const alvo=Math.min(2,m.length||2);for(const p of fila){if(r.length>=alvo)break;if(!r.includes(p))r.push(p)}
   return r.slice(0,2)}
 const qual=(k=S.sem)=>{const g=ger();return (g?[g]:[]).concat(resp(k))};
+/* Entrada fixa (Bruno, 15/12/2026): cada pessoa entra sempre no mesmo horário (true = abre, false = fecha). O gerente abre e o último
+   responsável fecha (com R1 e R2: R1 abre com o gerente, R2 fecha); assistente e auxiliar ficam no turno oposto ao do gerente (fecham);
+   os demais vendedores equilibram os dois turnos. */
+function entFixa(){const g=ger(),Q=(g?[g]:[]).concat(resp(S.sem,true)),fx={};
+  Q.forEach((p,j)=>fx[p.id]=!(Q.length>1&&j===Q.length-1));
+  P.forEach(p=>{if(!(p.id in fx)&&p.cargo!=='Vendedor')fx[p.id]=false});
+  vends().forEach(p=>{if(p.id in fx)return;const na=Object.values(fx).filter(Boolean).length,nf=Object.keys(fx).length-na;fx[p.id]=na<nf||(na===nf&&loja().fraca!=='a')});
+  return fx}
 function ferSem(k){const o={};P.forEach(p=>{const ds=DS6.filter(d=>{const x=iso(dataDe(d,k));return FERL().some(e=>STEquipe.mesmo(e.n,p.nome)&&e.i<=x&&x<=e.f)});if(ds.length)o[p.id]=ds});return o}
 const emFer=(p,d,k=S.sem)=>(ferSem(k)[p.id]||[]).includes(d);
 /* Banco de horas, dia completo (Bruno, 10/12/2026): [{n:nome,d:'AAAA-MM-DD'}] no CFG da loja. A pessoa não trabalha no dia; as folgas da semana não mudam. */
@@ -400,7 +408,7 @@ const JOR=()=>S.jor===40?40:42;
    ACORDO=false mantém desligada a compensação entre dias das pontas (9h + 7h48). */
 const ACORDO=false;
 function plano(f,k=S.sem){
-  const WD=['seg','ter','qua','qui','sex'],T={},FS=ferSem(k),fe=(p,d)=>(FS[p.id]||[]).includes(d)||emBan(p,d,k);P.forEach(p=>T[p.id]={});
+  const WD=['seg','ter','qua','qui','sex'],T={},FX=entFixa(),FS=ferSem(k),fe=(p,d)=>(FS[p.id]||[]).includes(d)||emBan(p,d,k);P.forEach(p=>T[p.id]={});
   const J=S.jor===40?40:42,Lb=J/5,EPS=1e-6; // jornada semanal e horas de um dia normal (8h ou 8h24)
   const fimSab=parseInt(SB(S.sab)[2]),pres=d=>P.filter(p=>f[p.id]!==d&&!fe(p,d)),ini=S.ini,fim=S.fim;
   P.forEach(p=>{if(f[p.id]==='sab'||fe(p,'sab'))T[p.id].sab=null});
@@ -426,13 +434,11 @@ function plano(f,k=S.sem){
         const o=J===40?{a:i0,b:f0,l:Wd-L}:{a:i0,b:i0+L+1,l:1};if(o.b>f0+EPS){if(diaCheio(p)){o.a=f0-L-1;o.b=f0;o.pre=1}else o.pos=1}T[p.id][d]=o;
       }else flex.push([p,L]);
     });
-    const kf=Math.floor(flex.length/2),Q=qual(k),q=flex.filter(([p])=>Q.includes(p)),ab={};
-    if(q.length){ // responsáveis: um abre e outro fecha, revezando a cada dia; os demais equilibram as pontas
-      const rq=q.map((x,j)=>q[(j+di)%q.length]);rq.forEach(([p],j)=>ab[p.id]=j===0?true:j===1?false:(j+di)%2===0);
-      let na=rq.filter(([p])=>ab[p.id]).length,nf=rq.length-na;
-      flex.filter(x=>!q.includes(x)).forEach(([p],j)=>{const a=na<nf||(na===nf&&(j+di)%2===0);ab[p.id]=a;a?na++:nf++});
-    }
-    flex.forEach(([p,L],i)=>{const naFraca=((i+di)%flex.length)<kf,abre=p.id in ab?ab[p.id]:loja().fraca==='a'?naFraca:!naFraca;T[p.id][d]=abre?{a:i0,b:i0+L+1,l:1}:{a:f0-L-1,b:f0,l:1}});
+    const Q=qual(k),q=flex.map(x=>x[0]).filter(p=>Q.includes(p)),ab={},tr={};flex.forEach(([p])=>ab[p.id]=!!FX[p.id]);
+    const igual=l=>l.length>1&&l.every(p=>ab[p.id]===ab[l[0].id]),vira=u=>{ab[u.id]=!ab[u.id];tr[u.id]=1};
+    if(igual(q))vira(q.reduce((x,y)=>Q.indexOf(y)>Q.indexOf(x)?y:x)); // dia sem responsável numa das pontas: o último responsável troca de turno só nesse dia
+    const fl=flex.map(x=>x[0]);if(igual(fl))vira(q.length===1?q[0]:fl[fl.length-1]); // dia em que todos os presentes cairiam no mesmo turno: um cobre a outra ponta
+    flex.forEach(([p,L])=>{T[p.id][d]=ab[p.id]?{a:i0,b:i0+L+1,l:1}:{a:f0-L-1,b:f0,l:1};if(tr[p.id])T[p.id][d].tr=1});
     if(modo==='nada'||Wd!==10)return;
     const normal=o=>!o.x&&!o.pos&&Math.abs(o.b-o.a-(Lb+1))<EPS;
     for(let g=0;g<3;g++){
@@ -536,9 +542,9 @@ function vSemana(){
   h+='<div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th>Horas</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
-    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+'</small></td>';
+    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+1<S.fim-S.ini?' · entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-1):'')+'</small></td>';
     DIAS.forEach(([d])=>{
-      const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':'');
+      const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':o&&o.tr?'<br><span class="tag">cobre '+(o.a===S.ini?'a abertura':'o fechamento')+'</span>':'');
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
