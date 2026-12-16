@@ -6,11 +6,20 @@
   var CARGO = { ger: 'Gerente', vend: 'Vendedor', asc: 'Assistente', aux: 'Auxiliar' };
   var ID1 = { Gerente: 'g', Assistente: 'a', Auxiliar: 'x', Vendedor: 'v' };
   function chave(n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  /* 15/12/2026: os nomes do Cadastro passaram a seguir o Autcom (planilha INDICADORES) sem guardar a grafia antiga;
+     a base e as escalas gravadas ainda têm a antiga ("Marcus"/"Marcos", "Wiliam"/"Willian"), então uma ou duas letras de diferença contam como o mesmo nome */
+  function perto(a, b) {
+    if (a === b) return true;
+    var m = Math.min(a.length, b.length); if (m < 3 || Math.abs(a.length - b.length) > 2) return false;
+    var ant = [], i, j; for (j = 0; j <= b.length; j++) ant[j] = j;
+    for (i = 1; i <= a.length; i++) { var cur = [i]; for (j = 1; j <= b.length; j++) cur[j] = Math.min(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); ant = cur; }
+    return ant[b.length] <= (m < 5 ? 1 : 2);
+  }
   /* mesmo nome: igual, ou mesmo 1º e último nome; cadastro só com o 1º nome (comum em gerente) casa pelo 1º nome */
   function mesmo(a, b) {
     a = chave(a); b = chave(b); if (!a || !b) return false; if (a === b) return true;
     var x = a.split(' '), y = b.split(' ');
-    if (x.length > 1 && y.length > 1) return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
+    if (x.length > 1 && y.length > 1) return perto(x[0], y[0]) && perto(x[x.length - 1], y[y.length - 1]);
     return x[0].length > 2 && y[0].length > 2 && (x[0].indexOf(y[0]) === 0 || y[0].indexOf(x[0]) === 0);   // "Wel Pinheiro" × "Welderson"
   }
   function loja3(c) { var m = String(c == null ? '' : c).match(/\d+/); return m ? ('00' + Number(m[0])).slice(-3) : ''; }

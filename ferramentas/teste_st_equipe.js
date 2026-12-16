@@ -28,3 +28,6 @@ assert.deepStrictEqual(g.map(p => p.nome + '/' + p.cargo), ['Carlos Alexandre/Ge
 console.log('ok');
 // 15/12/2026: gerente de várias filiais entra na escala de todas, mesmo onde a base não o tinha
 assert.deepStrictEqual(E.mesclar({ '006': [{ id: 'v1', nome: 'Beltrano Um', cargo: 'Vendedor' }] }, pes.concat([{ nome: 'Beltrano Um', cargo: 'vend', lojas: ['006'], ativo: true }])).equipes['006'].map(p => p.id + ' ' + p.nome), ['v1 Beltrano Um', 'g François']);
+// 15/12/2026: grafia antiga × grafia do Autcom
+[['Marcus Paulo', 'Marcos Paulo'], ['Luiz Mateus', 'Luiz Matheus'], ['Franklin Wiliam', 'Franklin Willian'], ['Gabriel William', 'Gabriel Willian'], ['Lucas Brayan', 'Luccas Brayan'], ['Mateus De Souza', 'Matheus de Souza'], ['Vitor Lar', 'Vitor Lahr'], ['Joana', 'Joana Carla'], ['João', 'Joao Rodrigues']].forEach(p => assert.ok(E.mesmo(p[0], p[1]), p.join(' × ')));
+[['Pedro Ramos', 'Paulo Ramos'], ['Fernando Daniel', 'Fernanda Souza'], ['Thiago Leal', 'Thiago Gomes'], ['Ana Botelho', 'Ana Lemos'], ['Luciano Vale', 'Luciano Farias']].forEach(p => assert.ok(!E.mesmo(p[0], p[1]), p.join(' = ')));

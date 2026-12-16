@@ -209,7 +209,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
 <div id="toast"></div>
 
 <script src="st-dados.js?v=93"></script>
-<script src="st-equipe.js?v=3"></script>
+<script src="st-equipe.js?v=4"></script>
 <script>
 let DIAS=[];
 /* dia de semana de maior movimento da loja: maior índice de faturamento entre segunda e sexta */
@@ -943,7 +943,7 @@ function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.seg===false)S.segLo
 /* 15/12/2026 (Bruno): folga e almoço alterados valem de forma geral no mês; o que ainda não foi salvo fica em MESP (folgas por semana) e ALMP (almoço por loja) */
 function carregaSemana(){carregaBase();const pe=MESP[mesKey(S.sem)];if(pe){S.folga=Object.assign({},pe);S.salvo=null}Object.assign(S.alm,ALMP[loja().c]||{});P.forEach(p=>{const i=almFixa(p);if(i!=null)S.alm[p.id]=i});if(LA()>1)P.forEach(p=>{if(S.alm[p.id]===2)S.alm[p.id]=1})} // com três turnos, o antigo 14h vira o 3º turno
 function carregaBase(){const sv=SALVOS[loja().c+'|'+semKey(S.sem)];S.salvo=null;
-  if(sv&&sv.folga){const f={},a={};let okk=true,cc;const FS=ferSem(S.sem);P.forEach(p=>{if(sv.folga[p.nome])f[p.id]=sv.folga[p.nome];else if(!FS[p.id]){okk=false;f[p.id]=(cc=cc||calc(S.sem))[p.id]}if(sv.alm&&sv.alm[p.nome]!=null)a[p.id]=+sv.alm[p.nome]});
+  if(sv&&sv.folga){const f={},a={};let okk=true,cc;const FS=ferSem(S.sem);const de=(o,p)=>o[p.nome]!=null?o[p.nome]:o[Object.keys(o).find(n=>STEquipe.mesmo(n,p.nome))]; /* nome gravado com a grafia antiga também vale */P.forEach(p=>{const fg=de(sv.folga,p),al=sv.alm?de(sv.alm,p):null;if(fg)f[p.id]=fg;else if(!FS[p.id]){okk=false;f[p.id]=(cc=cc||calc(S.sem))[p.id]}if(al!=null)a[p.id]=+al});
     S.folga=f;Object.assign(S.alm,a);if(okk)S.salvo=sv;return} // 15/12/2026: quem entrou na equipe depois da gravação recebe a folga sugerida; a escala gravada dos demais é mantida
   S.folga=calc(S.sem);ajustaAlmoco();}
 function salvarSemana(){MESP[mesKey(S.sem)]=Object.assign({},S.folga);return mesSalvar()}
