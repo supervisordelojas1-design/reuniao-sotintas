@@ -239,7 +239,9 @@ const TODOS=[
 ];
 const EQ4=['g','a','v1','v2'];
 let P=TODOS.filter(p=>EQ4.includes(p.id));
-const TOP='v1'; // vendedor de maior performance
+let TOP='v1'; // vendedor de maior performance: o marcado pela coordenação (CFG.top) ou, sem marcação, o primeiro da lista
+/* 15/12/2026 (Bruno): TOP e Resp 1 e 2 só aparecem como etiqueta quando a coordenação marca. Sem marcação o app segue usando o padrão por baixo (tempo de casa e performance), sem etiqueta. */
+const topMarc=()=>{const n=(CFG[loja().c]||{}).top;return (n&&P.find(x=>x.cargo==='Vendedor'&&STEquipe.mesmo(x.nome,n)))||null},respMarc=()=>(((CFG[loja().c]||{}).resp)||[]).length>0;
 /* alta performance: o vendedor TOP e todo vendedor que bateu 100% da meta no mês fechado */
 const alta=p=>p.cargo==='Vendedor'&&(p.id===TOP||(p.pct!==null&&p.pct>=100));
 /* Vendedor-chave (regra do Bruno, 16/11/2026): entre os vendedores de alta performance, o de mais tempo de casa (admissão do RH). Sem data, fica o de maior performance. */
@@ -282,7 +284,7 @@ const INI5X2=new Date(2026,11,14,12); // semana em que começa a jornada 5x2 (a 
 const perf=p=>p.pct90!=null?p.pct90:p.pct,fat=p=>p.fat90!=null?p.fat90:(perf(p)||0);
 const vends=()=>P.filter(p=>p.cargo==='Vendedor'),ger=()=>P.find(p=>p.cargo==='Gerente');
 const diasV=()=>ger()?3:4; // dias de terça a sexta que sobram para os vendedores (um é só do gerente)
-const topV=()=>[...vends()].sort((a,b)=>(perf(b)==null?-1:perf(b))-(perf(a)==null?-1:perf(a)))[0]||null; // vendedor de maior performance
+const topV=()=>topMarc()||[...vends()].sort((a,b)=>(perf(b)==null?-1:perf(b))-(perf(a)==null?-1:perf(a)))[0]||null; // vendedor de maior performance
 const melhores=()=>[...vends()].sort((a,b)=>fat(b)-fat(a)).slice(0,diasV()).map(p=>p.id);
 function conflito(f){
   const r=[],g=ger(),dg=g&&f[g.id],V=vends(),M=melhores(),ch=chave(),tp=topV(),df=forte(loja())[0];
@@ -554,14 +556,14 @@ function vSemana(){
   if(S.perfil!=='vendedor')h+=orientacao();
   if(S.semEquipe)h+='<div class="alert warn" style="margin:0 0 12px">Esta loja não aparece no INDICADORES de 06/11: usando uma equipe de exemplo.</div>';
   else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
-  {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
-   h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
+  {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,C=CFG[loja().c]||{},M=C.resp||[],op=n=>'<option value="">Automático</option>'+V.map(p=>'<option'+(n&&STEquipe.mesmo(p.nome,n)?' selected':'')+'>'+p.nome+'</option>').join('');
+   h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(M[0])+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(M[1])+'</select></label><label class="fl">Vendedor TOP<select id="rt" onchange="poeResp()">'+op(C.top)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(respMarc()?RS.map(p=>p.nome).join(' e '):'não marcados')+(topMarc()?' · TOP: '+topMarc().nome:'')+'</span>')+'<span class="note">Marque quem é o Resp 1, o Resp 2 e o TOP desta loja: as etiquetas só aparecem para quem foi marcado. Só o gerente e os vendedores responsáveis abrem e fecham a loja; responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa. Em "Automático" o app segue usando, sem etiqueta, os dois vendedores com mais tempo de casa e o de maior performance.</span></div>'}
   if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="repeteSemana()" title="Copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês">Repetir nas próximas semanas</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
   if(simAlm())h+='<div class="alert warn"><b>Simulação:</b> almoço de '+fdur(LA())+(LA()>1?' em três turnos ('+[3,0,1].map(almTxt).join(', ')+')':'')+'. A duração gravada desta loja é '+fdur(almCfg())+'; nada muda para os outros até gravar.'+(PFREAL==='coord'&&!RO?' <button class="btn" onclick="gravarAlmH()">Gravar '+fdur(LA())+' para a loja</button>':'')+' <button class="btn alt" onclick="poeAlmH(almCfg())">Voltar para '+fdur(almCfg())+'</button></div>';
   h+=expBar()+'<div id="expo"><p class="expt">Escala da semana de '+dm(semIni(S.sem))+' a '+dm(dataDe('sab'))+' — '+loja().c+' '+loja().n+'</p><div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th title="Em cima, as horas trabalhadas na semana. Embaixo, as horas convencionais: trabalhadas + feriado com a loja fechada + banco de horas usado.">Horas</th><th title="Saldo de banco de horas da semana: negativo = horas abatidas do banco (dia inteiro de banco ou véspera em que a loja fecha cedo); positivo = horas a mais para o banco.">Banco</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
-    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+LA()<S.fim-S.ini-1e-6?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-LA())+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
+    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(respMarc()&&resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(topMarc()===p?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+LA()<S.fim-S.ini-1e-6?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-LA())+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
     DIAS.forEach(([d])=>{
       const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':o&&o.tr?'<br><span class="tag">cobre '+(o.a===S.ini?'a abertura':'o fechamento')+'</span>':'');
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
@@ -621,9 +623,9 @@ function vFeriasLoja(){
   else h+='<p class="note">Só a coordenação marca férias.</p>';
   return h+'</div>';
 }
-async function poeResp(){const a=$('r1').value,b=$('r2').value;if(a&&a===b)return toast('Escolha duas pessoas diferentes.');
-  const c=loja().c,antes=CFG[c];CFG[c]=Object.assign({},antes||{},{resp:[a,b].filter(Boolean)});
-  if(!await salvarCfg(true)){CFG[c]=antes}else{sugerir();S.salvo=null;toast('Responsáveis gravados. Confira a escala sugerida e salve a semana se as folgas mudaram.')}render()}
+async function poeResp(){const a=$('r1').value,b=$('r2').value,t=$('rt').value;if(a&&a===b)return toast('Escolha duas pessoas diferentes para Resp 1 e Resp 2.');
+  const c=loja().c,antes=CFG[c];CFG[c]=Object.assign({},antes||{},{resp:[a,b].filter(Boolean),top:t||undefined});
+  if(!await salvarCfg(true)){CFG[c]=antes}else{TOP=(topMarc()||{id:'v1'}).id;toast('Marcação gravada. Os horários de abertura e fechamento seguem quem foi marcado; confira a grade.')}render()}
 function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');if(FERL().some(e=>e.n===n&&e.i<=f&&i<=e.f))return toast(n+' já tem férias marcadas nesse período.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
 function tiraFerias(ix){const e=FERL()[ix];mudaFerias(FERL().filter((x,j)=>j!==ix),e.i,e.f)}
 async function mudaFerias(nova,i,f){
@@ -856,13 +858,13 @@ function vFerias(){
   return h;
 }
 function equipeDe(i){const e=S.equipe==='real'&&EQUIPES[LOJAS[i].c];return e&&e.length?e:TODOS.filter(p=>S.equipe==='6'||EQ4.includes(p.id))}
-function montaEquipe(){P=equipeDe(S.loja);S.semEquipe=S.equipe==='real'&&!(EQUIPES[loja().c]||[]).length;montaAlmoco()}
+function montaEquipe(){P=equipeDe(S.loja);TOP=(topMarc()||{id:'v1'}).id;S.semEquipe=S.equipe==='real'&&!(EQUIPES[loja().c]||[]).length;montaAlmoco()}
 function escalaLoja(i){
   if(i===S.loja)return {P,f:S.folga};
   const bk=[S.loja,S.sab,S.segLock,S.min2,P,S.ini,S.fim,S.jor],l=LOJAS[i];
-  S.loja=i;S.jor=(CFG[l.c]||{}).jor===40?40:42;aplicaRec(l);P=equipeDe(i);
+  const t0=TOP;S.loja=i;S.jor=(CFG[l.c]||{}).jor===40?40:42;aplicaRec(l);P=equipeDe(i);TOP=(topMarc()||{id:'v1'}).id;
   const r={P,f:calc(S.sem)};
-  [S.loja,S.sab,S.segLock,S.min2,P,S.ini,S.fim,S.jor]=bk;return r;
+  [S.loja,S.sab,S.segLock,S.min2,P,S.ini,S.fim,S.jor]=bk;TOP=t0;return r;
 }
 const CG=['Gerente','Assistente','Vendedor','Auxiliar'],CGC={Gerente:'#cde2fb',Assistente:'#fbd9cb',Vendedor:'#c9efe0',Auxiliar:'#fbe7b8'},CGL={Gerente:'G',Assistente:'A',Vendedor:'V',Auxiliar:'X'};
 function vGeral(){
@@ -902,7 +904,7 @@ function carregaBase(){const sv=SALVOS[loja().c+'|'+semKey(S.sem)];S.salvo=null;
   S.folga=calc(S.sem);ajustaAlmoco();}
 function salvarSemana(){MESP[mesKey(S.sem)]=Object.assign({},S.folga);return mesSalvar()}
 function salvarCfg(dado){ // dado=true: férias, banco ou responsáveis (vale o crachá, não a visualização escolhida)
-  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,ent:(CFG[loja().c]||{}).ent,almh:(CFG[loja().c]||{}).almh,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
+  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,ent:(CFG[loja().c]||{}).ent,top:(CFG[loja().c]||{}).top,almh:(CFG[loja().c]||{}).almh,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
   if(JSON.stringify(cfg).length>1000){toast('Férias demais marcadas nesta loja: tire as que já passaram.');return Promise.resolve(false)}
   return STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');return true}).catch(e=>{toast('A seleção não foi gravada: '+e.message);return false});
 }
