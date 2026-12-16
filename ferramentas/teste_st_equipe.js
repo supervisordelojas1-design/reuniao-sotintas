@@ -26,3 +26,5 @@ const g = E.mesclar({ '023': [{ id: 'g', nome: 'Carlos Alexandre', cargo: 'Geren
   { '023': ['Franklin Willian', 'Carlos Alexandre'] }).equipes['023'];
 assert.deepStrictEqual(g.map(p => p.nome + '/' + p.cargo), ['Carlos Alexandre/Gerente', 'Franklin Willian/Vendedor']);
 console.log('ok');
+// 15/12/2026: gerente de várias filiais entra na escala de todas, mesmo onde a base não o tinha
+assert.deepStrictEqual(E.mesclar({ '006': [{ id: 'v1', nome: 'Beltrano Um', cargo: 'Vendedor' }] }, pes.concat([{ nome: 'Beltrano Um', cargo: 'vend', lojas: ['006'], ativo: true }])).equipes['006'].map(p => p.id + ' ' + p.nome), ['v1 Beltrano Um', 'g François']);

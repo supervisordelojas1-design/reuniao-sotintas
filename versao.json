@@ -2,6 +2,29 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v374",
+      "data": "15/12/2026",
+      "hora": "23:05",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Novo quadro Divergências de cadastro: cruza o Cadastro da Equipe com a meta do mês, as escalas gravadas e os ajustes da loja, e mostra o que não bate em cada loja.",
+          "para": [
+            "coord"
+          ]
+        },
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Gerente que responde por mais de uma loja passa a entrar na escala de todas elas. Quem entra na equipe depois de a semana ter sido gravada recebe a folga sugerida, sem desfazer a escala gravada dos demais.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v373",
       "data": "15/12/2026",
       "hora": "22:20",
@@ -9,7 +32,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Almoço fixo por pessoa: o bloco Folga e almoço fixos de cada colaborador, na Grade da semana, agora tem também o horário de almoço fixo de cada um.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -21,7 +48,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Folga fixa por pessoa: na Grade da semana, o bloco Folga fixa de cada colaborador deixa a coordenação escolher o dia de folga de cada um. Quem tem dia fixo sai do rodízio do sábado.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -33,7 +64,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "As etiquetas RESP 1, RESP 2 e TOP só aparecem para quem a coordenação marcar. Na Grade da semana há três seletores por loja: Vendedor Responsável 1, Vendedor Responsável 2 e Vendedor TOP.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -45,7 +80,9 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Novo seletor Duração do almoço (1h, 1h15, 1h30 ou 1h36). Acima de 1h, o almoço passa a ter três turnos a partir das 11h e a escala é recalculada na tela como simulação; só vale para a loja quando a coordenação gravar.",
-          "para": ["coord"]
+          "para": [
+            "coord"
+          ]
         }
       ]
     },
@@ -57,7 +94,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Correção: mudar a folga de uma semana não altera mais as outras semanas sozinho (isso desfazia semanas já montadas). Para levar as folgas de uma semana adiante, use o botão novo Repetir nas próximas semanas. O almoço continua valendo para o mês.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -69,7 +110,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Abertura e fechamento: o gerente reveza sempre com o Vendedor Responsável 1. O gerente abre e o Resp 1 fecha; na folga do gerente, é o Resp 1 quem abre.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -81,7 +126,9 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Voltou o seletor Trava de folga na segunda: a coordenação pode desbloquear a segunda por loja e marcar a folga nesse dia à mão. A sugestão automática continua sem folga na segunda.",
-          "para": ["coord"]
+          "para": [
+            "coord"
+          ]
         }
       ]
     },
@@ -93,7 +140,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Escala do mês: a semana escolhida no seletor fica sublinhada em azul no cabeçalho, para dar para ver a troca de semana dentro do mesmo mês.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -105,7 +156,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Grade da semana: a coluna Horas mostra as horas trabalhadas e, embaixo, as horas convencionais da semana (trabalhadas + feriado + banco usado), com ✓ quando fecham 42h. A coluna Banco passou a mostrar o saldo da semana: negativo quando abate do banco, positivo quando sobra.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -117,7 +172,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Correção do PDF da escala: a tabela saía cortada em duas páginas; agora ela encolhe para caber inteira numa folha A4 deitada.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -129,7 +188,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Exportar a escala: botões Imagem, Planilha e PDF na Grade da semana e na Escala do mês. A planilha abre no Excel; o PDF sai pela impressão do navegador (Salvar como PDF).",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -141,7 +204,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Grade da semana: coluna Banco ao lado de Horas, com as horas abatidas do banco de horas na semana (dias inteiros de banco e vésperas) e a soma com as horas trabalhadas.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -153,7 +220,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Folga e almoço valem de forma geral: trocar o dia fixo de folga ou o horário de almoço de alguém, na Grade da semana ou na Escala do mês, atualiza as outras semanas do mês (da atual em diante). Salvar grava todas as semanas alteradas de uma vez.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -165,7 +236,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Almoço a partir das 11h: a coluna Almoço da Grade da semana ganhou a opção 11h–12h, além de 12h, 13h e 14h.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -177,7 +252,9 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Entrada fixa ajustável por pessoa: na Grade da semana, a coordenação toca em entra 8h ou entra 8h36, abaixo do nome, para trocar o horário fixo daquela pessoa.",
-          "para": ["coord"]
+          "para": [
+            "coord"
+          ]
         }
       ]
     },
@@ -189,7 +266,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Escala do mês agora também monta a escala: toque num dia de trabalho para levar a folga daquela semana para ele, use Sugerir o mês pelas regras e grave tudo em Salvar escala do mês. A tela avisa se alguma regra de folga for quebrada.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -201,7 +282,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Entrada fixa: cada pessoa entra sempre no mesmo horário (8h ou 8h36), em vez de revezar a cada dia. O gerente abre, um Vendedor Responsável fecha, e assistente e auxiliar ficam no turno oposto ao do gerente. Quando falta responsável numa ponta, a grade mostra quem cobre naquele dia.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -213,7 +298,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Escala do mês cabe na tela, sem rolar para o lado: células compactas (entrada em cima, saída embaixo; F, FÉR, BH). No celular, o mês aparece em blocos de semanas, um abaixo do outro.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -225,7 +314,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Véspera de Natal e de Ano-Novo (loja fecha às 13h): quem trabalha abate do banco de horas o dia cheio menos as horas trabalhadas. Aparece na grade (etiqueta roxa) e na aba Banco de horas, com o total por pessoa.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },
@@ -237,7 +330,11 @@
         {
           "painel": "Escala & Folgas",
           "o_que": "Aba Banco de horas: cada dia lançado mostra quantas horas foram abatidas (a jornada que a pessoa faria no dia) e o total por pessoa.",
-          "para": ["coord", "sup", "ger"]
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
         }
       ]
     },

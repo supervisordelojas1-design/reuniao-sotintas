@@ -52,7 +52,7 @@
     (pessoas || []).forEach(function (p) {
       if (!p || !p.ativo || !CARGO[p.cargo]) return;
       var ls = (p.lojas || []).map(loja3).filter(Boolean);
-      /* quem responde por várias filiais só segura o lugar onde a base já o tem; não é incluído nas outras (não dá para estar em duas lojas no mesmo dia) */
+      /* até 15/12/2026 quem respondia por várias filiais só ficava onde a base já o tinha; agora entra em todas (Bruno) */
       ls.forEach(function (l) { (porLoja[l] = porLoja[l] || []).push({ nome: p.nome, apelidos: p.apelidos || [], cargo: CARGO[p.cargo], multi: ls.length > 1 }); });
     });
     Object.keys(base || {}).forEach(function (cod) {
@@ -68,7 +68,7 @@
       lista.forEach(function (p) { if (fica.indexOf(p) < 0) mudou.push(cod + ': saiu ' + p.nome + ' (' + p.cargo + ')'); });
       var nova = fica.slice();
       cad.forEach(function (q) {
-        if (usados.indexOf(q) >= 0 || q.multi) return;
+        if (usados.indexOf(q) >= 0) return;                                 // 15/12/2026 (Bruno): quem responde por várias filiais entra na escala de todas elas
         nova.push({ id: novoId(nova, q.cargo), nome: q.nome, cargo: q.cargo, pct: null, sem: 0, obs: 'entrou no Cadastro' });
         mudou.push(cod + ': entrou ' + q.nome + ' (' + q.cargo + ')');
       });
