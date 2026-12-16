@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v381",
+      "data": "16/12/2026",
+      "hora": "00:50",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Folga do sábado ganhou a opção Escada: quem folgou no sábado folga na sexta da semana seguinte e depois volta ao dia comum até a vez do sábado chegar de novo.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v380",
       "data": "16/12/2026",
       "hora": "00:35",
