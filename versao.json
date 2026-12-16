@@ -2,6 +2,18 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v372",
+      "data": "15/12/2026",
+      "hora": "22:05",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Folga fixa por pessoa: na Grade da semana, o bloco Folga fixa de cada colaborador deixa a coordenação escolher o dia de folga de cada um. Quem tem dia fixo sai do rodízio do sábado.",
+          "para": ["coord", "sup", "ger"]
+        }
+      ]
+    },
+    {
       "v": "ast-v371",
       "data": "15/12/2026",
       "hora": "21:55",
