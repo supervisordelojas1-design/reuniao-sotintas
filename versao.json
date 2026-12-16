@@ -2,6 +2,17 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v388",
+      "data": "16/12/2026",
+      "hora": "07:40",
+      "itens": [
+        {
+          "painel": "Painel de Metas",
+          "o_que": "Orçamentos em aberto: os valores voltam a aparecer certos e a lista mostra o telefone e o celular do cliente quando houver os dois, ou o que estiver cadastrado (na tela, no WhatsApp e no PDF)."
+        }
+      ]
+    },
+    {
       "v": "ast-v387",
       "data": "16/12/2026",
       "hora": "04:35",

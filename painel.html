@@ -620,7 +620,7 @@ button.b{border:none;border-radius:9px;padding:11px 17px;font:inherit;font-size:
   <div class="hdtop">
    <div class="brand">
     <div class="logo">ST</div>
-    <div><h1 id="hTit">Coordenação de Supervisão</h1><span id="hSub">Só Tintas · Painel de Performance · <b style="color:#FFD100">v45</b></span></div>
+    <div><h1 id="hTit">Coordenação de Supervisão</h1><span id="hSub">Só Tintas · Painel de Performance · <b style="color:#FFD100">v46</b></span></div>
    </div>
    <div class="per"><select class="mes" id="selMes" style="display:none" title="Escolher o mês"></select><b id="hPer">—</b><span id="hDias">—</span><span id="btnUp" style="display:none" onclick="abrirUpload()"> · ⚙️ atualizar dados</span><span id="lnkSair" style="display:none" onclick="sairPainel()"> · sair</span></div>
   </div>
@@ -869,7 +869,7 @@ const ORC={};
    const dt=dOrc(r[2]);
    const dias=dt?Math.max(0,Math.round((base-dt)/86400000)):0;
    return {vend:r[0], comMeta:!!r[1], data:fmtD(dt), dias:dias, faixa:faixa(dias),
-           cli:r[3], tel:r[4], valor:r[5], doc:r[6]!=null?String(r[6]).trim():''};
+           cli:r[3], tel:[r[4],r[7]].filter(Boolean).join(' / '), valor:r[5], doc:r[6]!=null?String(r[6]).trim():''};
   });
   ORC[cod]=grupaOrc(lista); ORC[('000'+cod).slice(-3)]=ORC[cod];
   if(!isNaN(Number(cod))) ORC[String(Number(cod))]=ORC[cod];
