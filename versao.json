@@ -2,6 +2,21 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v379",
+      "data": "16/12/2026",
+      "hora": "00:15",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Novo botão Planilha de todas as lojas: baixa um arquivo Excel do mês escolhido com uma aba Geral e uma aba para cada loja.",
+          "para": [
+            "coord",
+            "sup"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v378",
       "data": "16/12/2026",
       "hora": "00:05",

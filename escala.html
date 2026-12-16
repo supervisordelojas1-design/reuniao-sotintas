@@ -723,12 +723,19 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
 }
 /* horas abatidas do banco num dia completo = jornada que a pessoa faria nesse dia (Bruno, 11/12/2026) */
 /* Exportar a escala que está na tela (Bruno, 15/12/2026): imagem (html2canvas, a mesma biblioteca do Painel), planilha (CSV que o Excel abre) e PDF (impressão do navegador, "Salvar como PDF") */
-const expBar=()=>'<div class="row"><span class="note" style="margin:0">Exportar:</span><button class="btn alt" onclick="expImg()">Imagem</button><button class="btn alt" onclick="expCSV()">Planilha</button><button class="btn alt" onclick="expPDF()">PDF</button></div>';
+const expBar=()=>'<div class="row"><span class="note" style="margin:0">Exportar:</span><button class="btn alt" onclick="expImg()">Imagem</button><button class="btn alt" onclick="expCSV()">Planilha</button><button class="btn alt" onclick="expPDF()">PDF</button>'+(LOJAS.length>1?'<button class="btn alt" onclick="expTodas()" title="Planilha do mês escolhido com uma aba Geral e uma aba para cada loja">Planilha de todas as lojas</button>':'')+'</div>';
 const expNome=()=>'escala_'+loja().c+'_'+(S.tab==='mes'?'mes_'+Math.floor(mesDe(S.sem)/12)+'-'+String(mesDe(S.sem)%12+1).padStart(2,'0'):'semana_'+semKey(S.sem));
 function expBaixa(b,nome){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();a.remove()}
 function expLinhas(){const E=$('expo'),L=[[(E.querySelector('.expt,h3')||{}).textContent||'']];
   E.querySelectorAll('table').forEach(t=>{[...t.rows].forEach(r=>L.push([...r.cells].map(c=>{const sl=c.querySelector('select');return (sl?sl.options[sl.selectedIndex].text:c.innerText).replace(/\s*\n\s*/g,t.classList.contains('mes')&&c.tagName==='TD'&&!c.classList.contains('nome')?'–':' · ').trim()})));L.push([])});return L}
 function expCSV(){expBaixa(new Blob(['\ufeff'+expLinhas().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),expNome()+'.csv');toast('Planilha baixada (abre no Excel).')}
+function expTodas(){ // 16/12/2026 (Bruno): planilha .xlsx do mês escolhido com todas as lojas: aba Geral e uma aba por loja
+  const m=mesDe(S.sem),vai=()=>{try{const R=linhasMes(m),wb=XLSX.utils.book_new(),poe=(L,n)=>{const ws=XLSX.utils.aoa_to_sheet(L);ws['!cols']=L[0].map((h,i)=>({wch:Math.min(34,Math.max(String(h).length,...L.slice(1,300).map(r=>String(r[i]==null?'':r[i]).length))+2)}));ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:L.length-1,c:L[0].length-1}})};XLSX.utils.book_append_sheet(wb,ws,n)};
+    if(R.length<2)return toast('Não há semanas deste mês para exportar.');
+    poe(R,'Geral');LOJAS.forEach(l=>{const L=[R[0]].concat(R.slice(1).filter(r=>r[0]===l.c));if(L.length>1)poe(L,(l.c+' '+l.n).replace(/[\\/?*\[\]:]/g,' ').slice(0,31))});
+    XLSX.writeFile(wb,'escala_todas_as_lojas_'+Math.floor(m/12)+'-'+String(m%12+1).padStart(2,'0')+'.xlsx');toast('Planilha baixada: aba Geral e uma aba para cada loja.')}catch(e){toast('Não consegui montar a planilha: '+(e&&e.message||e))}};
+  toast('Montando a planilha de todas as lojas…');if(window.XLSX)return setTimeout(vai,60);
+  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=vai;sc.onerror=()=>toast('A biblioteca de planilha não carregou. Confira a internet.');document.head.appendChild(sc)}
 function expImg(){
   const vai=()=>html2canvas($('expo'),{backgroundColor:getComputedStyle(document.body).backgroundColor,scale:2,logging:false,ignoreElements:e=>!!e.classList&&(e.classList.contains('row')||e.classList.contains('note')||e.classList.contains('box2'))}).then(cv=>cv.toBlob(b=>{expBaixa(b,expNome()+'.png');toast('Imagem baixada.')})).catch(e=>toast('Não consegui gerar a imagem: '+(e&&e.message||e)));
   toast('Gerando a imagem…');if(window.html2canvas)return vai();
@@ -1022,11 +1029,11 @@ function resumoMes(){
       pessoas:P.map(p=>({nome:p.nome,cargo:p.cargo,folgas:sem.map(x=>{const d=x.sv.folga[p.nome];return d?NOME_DIA[d]+' '+dm(new Date(semIni(x.k).getTime()+['seg','ter','qua','qui','sex','sab'].indexOf(d)*D1)):'—'})}))})});
   [S.loja,P]=bk;return res;
 }
-function linhasMes(){ // conferência do mês gravado: uma linha por pessoa e por semana
-  const alvo=mesAlvo(),li=S.loja,si=S.sem,R=[['Loja','Nome da loja','Cidade','Pessoa','Cargo','Semana (seg a sáb)','Seg','Ter','Qua','Qui','Sex','Sáb','Almoço','Dias de trabalho','Folgas (com domingo)','Total da semana','Diferença para 42h','Dias acima de 8h','Feriados na semana','Situação']];
-  for(let i=0;i<LOJAS.length;i++){trocaLoja(i);for(let k=0;k<6;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;S.sem=k;carregaSemana();const T=plano(S.folga),l=loja();
+function linhasMes(m){ // conferência do mês gravado: uma linha por pessoa e por semana. m: mês escolhido (exportar todas as lojas); sem m, o mês da gravação automática
+  const alvo=m==null?mesAlvo():m,KM=m==null?6:110,li=S.loja,si=S.sem,R=[['Loja','Nome da loja','Cidade','Pessoa','Cargo','Semana (seg a sáb)','Seg','Ter','Qua','Qui','Sex','Sáb','Almoço','Dias de trabalho','Folgas (com domingo)','Total da semana','Diferença para 42h','Dias acima de 8h','Feriados na semana','Situação']];
+  for(let i=0;i<LOJAS.length;i++){trocaLoja(i);for(let k=0;k<KM;k++){if(mesDe(k)!==alvo||semIni(k)<INI5X2)continue;S.sem=k;carregaSemana();const T=plano(S.folga),l=loja(),FS=ferSem(k);
     const fer=DS6.map(d=>{const f=feriado(dataDe(d),l.c);return f?ddmm(dataDe(d))+' '+f.n+' ('+f.t+')':''}).filter(Boolean).join(' | ');
-    P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return 'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'+(o.pau?' · pausa '+fh(o.ph):'')});
+    P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return (FS[p.id]||[]).includes(d)?'FÉRIAS':emBan(p,d,k)?'BANCO DE HORAS':'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'+(o.pau?' · pausa '+fh(o.ph):'')});
       const fol=DS6.filter(d=>!T[p.id][d]).length+1,dif=tot+perda-2520,pt=[];if(fol!==2)pt.push('folgas: '+fol);if(m8)pt.push(m8+' dia(s) acima de 8h');if(dif<0)pt.push('faltam '+hm(-dif));if(dif>0)pt.push('passa '+hm(dif));if(perda)pt.push('loja reduziu '+hm(perda));if(fer)pt.push('feriado na semana');
       R.push([l.c,l.n,CID[l.c]||'',p.nome,p.cargo,ddmm(semIni(k))+' a '+ddmm(dataDe('sab',k)),...cel,almTxt(S.alm[p.id]),dias,fol,hm(tot),(dif<0?'-':dif>0?'+':'')+hm(Math.abs(dif)),m8,fer,S.salvo?(pt.length?'Ponto de atenção: '+pt.join('; '):'OK'):'NÃO GRAVADA'])})}}
   S.sem=si;$('sem').value=si;trocaLoja(li);return R;
