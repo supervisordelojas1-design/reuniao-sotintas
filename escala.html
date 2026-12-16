@@ -159,6 +159,9 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
   <label>Jornada semanal
     <select id="jor"><option value="42">42h (transição) ★ recomendado</option><option value="40">40h</option></select>
   </label>
+  <label>Duração do almoço
+    <select id="almh"><option value="1">1h</option><option value="1.25">1h15</option><option value="1.5">1h30</option><option value="1.6">1h36</option></select>
+  </label>
   <label>Horário na semana
     <select id="hor"></select>
   </label>
@@ -243,9 +246,9 @@ const alta=p=>p.cargo==='Vendedor'&&(p.id===TOP||(p.pct!==null&&p.pct>=100));
 function chave(){const c=P.filter(p=>alta(p)&&p.adm).sort((a,b)=>a.adm<b.adm?-1:a.adm>b.adm?1:0);return c.length?c[0]:P.find(p=>p.id===TOP)||null}
 const casaTxt=p=>{if(!p||!p.adm)return '';const m=Math.floor((Date.now()-new Date(p.adm+'T12:00:00'))/2629800000),a=Math.floor(m/12),r=m%12;return a?a+(a>1?' anos':' ano')+(r?' e '+r+(r>1?' meses':' mês'):''):r+(r>1?' meses':' mês')};
 /* almoço: o gerente não sai junto com o assistente nem com vendedor de alta performance */
-function almJuntos(){if(S.alm.g===undefined||!P.some(p=>p.id==='g'))return [];return P.filter(p=>p.id!=='g'&&(p.id==='a'||alta(p))&&S.alm[p.id]===S.alm.g)}
+function almJuntos(){if(S.alm.g===undefined||!P.some(p=>p.id==='g'))return [];return P.filter(p=>p.id!=='g'&&(p.id==='a'||alta(p))&&Math.abs(almIni(S.alm[p.id])-almIni(S.alm.g))<LA()-1e-6)}
 function montaAlmoco(){
-  S.alm={};const n=[0,0,0],poe=(p,k)=>{S.alm[p.id]=k;n[k]++};
+  S.alm={};const K=LA()>1?[3,0,1]:[0,1,2],n=[0,0,0],poe=(p,k)=>{S.alm[p.id]=K[k];n[k]++}; // com almoço maior: gerente às 11h, assistente no 2º turno, alta performance no 2º ou 3º
   P.filter(p=>p.id==='g').forEach(p=>poe(p,0));
   P.filter(p=>p.id==='a').forEach(p=>poe(p,1));
   P.filter(p=>p.id!=='a'&&alta(p)).forEach(p=>poe(p,n[2]<=n[1]?2:1));
@@ -326,7 +329,7 @@ function poeEnt(id){ // coordenação troca a entrada fixa de uma pessoa; igual 
   if(PFREAL!=='coord'||RO)return toast('Só a coordenação muda a entrada fixa.');
   const p=P.find(x=>x.id===id),c=CFG[loja().c]=CFG[loja().c]||{},e=Object.assign({},c.ent),novo=!entFixa()[id];
   Object.keys(e).forEach(n=>{if(STEquipe.mesmo(p.nome,n))delete e[n]});if(novo!==entFixa(true)[id])e[p.nome]=novo?1:0;
-  c.ent=Object.keys(e).length?e:undefined;salvarCfg(true).then(ok=>{render();if(ok)toast(p.nome.split(' ')[0]+' passa a entrar às '+fh(novo?S.ini:S.fim-JOR()/5-1)+'.')})}
+  c.ent=Object.keys(e).length?e:undefined;salvarCfg(true).then(ok=>{render();if(ok)toast(p.nome.split(' ')[0]+' passa a entrar às '+fh(novo?S.ini:S.fim-JOR()/5-LA())+'.')})}
 function ferSem(k){const o={};P.forEach(p=>{const ds=DS6.filter(d=>{const x=iso(dataDe(d,k));return FERL().some(e=>STEquipe.mesmo(e.n,p.nome)&&e.i<=x&&x<=e.f)});if(ds.length)o[p.id]=ds});return o}
 const emFer=(p,d,k=S.sem)=>(ferSem(k)[p.id]||[]).includes(d);
 /* Banco de horas, dia completo (Bruno, 10/12/2026): [{n:nome,d:'AAAA-MM-DD'}] no CFG da loja. A pessoa não trabalha no dia; as folgas da semana não mudam. */
@@ -359,13 +362,18 @@ function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo
 function sugerir(){delete MESP[mesKey(S.sem)];S.folga=calc(S.sem);ajustaAlmoco()} // sugerir de novo descarta a alteração pendente da semana
 /* Almoço: a loja nunca fica sem ninguém. vazios() lista dia e hora em que todos os presentes estão em almoço. */
 const SLOTH=[12,13,14,11];
+/* Duração do almoço configurável (Bruno, 15/12/2026): 1h usa os quatro horários de sempre; acima de 1h são três turnos em sequência a partir das 11h,
+   com o último começando no máximo às 14h (trabalho contínuo de até 6h, CLT art. 71). S.almH em horas; o gravado da loja fica em CFG.almh. */
+const LA=()=>S.almH||1,almK=()=>LA()>1?[3,0,1]:[3,0,1,2],almCfg=()=>(CFG[loja().c]||{}).almh||1,simAlm=()=>Math.abs(LA()-almCfg())>1e-6;
+const almIni=i=>LA()>1?[11,11+LA(),Math.min(11+2*LA(),14)][{3:0,0:1,1:2,2:2}[i]]:SLOTH[i];
+const almTxt=i=>i==null||almIni(i)===undefined?'':fh(almIni(i))+'–'+fh(almIni(i)+LA());
 function vazios(f=S.folga){
   const T=plano(f),out=[];
   ['seg','ter','qua','qui','sex','sab'].forEach(d=>{
     const pr=P.filter(p=>T[p.id][d]);if(!pr.some(p=>T[p.id][d].l>=1))return;
-    for(let h=11;h<16;h++){
+    for(let h=11;h<16-1e-6;h+=LA()>1?.2:1){ // com almoço maior os turnos não caem em hora cheia: confere de 12 em 12 minutos
       const aberta=pr.some(p=>h>=T[p.id][d].a&&h<T[p.id][d].b);if(!aberta)continue;
-      const na=pr.filter(p=>{const o=T[p.id][d];if(h<o.a||h>=o.b)return false;const st=SLOTH[S.alm[p.id]];return !(o.l>=1&&h>=st&&h<st+o.l)}).length;
+      const na=pr.filter(p=>{const o=T[p.id][d];if(h<o.a||h>=o.b)return false;const st=almIni(S.alm[p.id]);return !(o.l>=1&&h>=st-1e-6&&h<st+o.l-1e-6)}).length;
       if(!na)out.push([d,h]);
     }
   });
@@ -377,7 +385,7 @@ function ajustaAlmoco(){
     const T=plano(S.folga),d=v[0][0],pr=P.filter(p=>T[p.id][d]).sort((x,y)=>(x.id==='g')-(y.id==='g'));
     let ok=false;
     for(const p of pr){const antes=S.alm[p.id];
-      for(let k=0;k<3&&!ok;k++){if(k===antes)continue;S.alm[p.id]=k;
+      for(const k of (LA()>1?[3,0,1]:[0,1,2])){if(ok)break;if(k===antes)continue;S.alm[p.id]=k;
         if(almJuntos().length||vazios().length>=v.length)S.alm[p.id]=antes;else ok=true}
       if(ok)break}
     if(!ok)return;
@@ -417,7 +425,7 @@ const JOR=()=>S.jor===40?40:42;
    ACORDO=false mantém desligada a compensação entre dias das pontas (9h + 7h48). */
 const ACORDO=false;
 function plano(f,k=S.sem){
-  const WD=['seg','ter','qua','qui','sex'],T={},FX=entFixa(),FS=ferSem(k),fe=(p,d)=>(FS[p.id]||[]).includes(d)||emBan(p,d,k);P.forEach(p=>T[p.id]={});
+  const WD=['seg','ter','qua','qui','sex'],T={},la=LA(),FX=entFixa(),FS=ferSem(k),fe=(p,d)=>(FS[p.id]||[]).includes(d)||emBan(p,d,k);P.forEach(p=>T[p.id]={});
   const J=S.jor===40?40:42,Lb=J/5,EPS=1e-6; // jornada semanal e horas de um dia normal (8h ou 8h24)
   const fimSab=parseInt(SB(S.sab)[2]),pres=d=>P.filter(p=>f[p.id]!==d&&!fe(p,d)),ini=S.ini,fim=S.fim;
   P.forEach(p=>{if(f[p.id]==='sab'||fe(p,'sab'))T[p.id].sab=null});
@@ -439,16 +447,16 @@ function plano(f,k=S.sem){
     P.forEach(p=>{if(f[p.id]===d||fe(p,d))T[p.id][d]=null});
     pr.forEach(p=>{
       let L=d!=='sab'&&diaCheio(p)?Ldc:Lb;if(J===40)L=Math.min(L,Wd-1);
-      if(L+1>=Wd-EPS){ // o dia não cabe com folga no horário da loja: entra na abertura e, em 42h, sai depois do fechamento
-        const o=J===40?{a:i0,b:f0,l:Wd-L}:{a:i0,b:i0+L+1,l:1};if(o.b>f0+EPS){if(diaCheio(p)){o.a=f0-L-1;o.b=f0;o.pre=1}else o.pos=1}T[p.id][d]=o;
+      if(L+la>=Wd-EPS){ // o dia não cabe com folga no horário da loja: entra na abertura e, em 42h, sai depois do fechamento
+        const o=J===40?{a:i0,b:f0,l:Wd-L}:{a:i0,b:i0+L+la,l:la};if(o.b>f0+EPS){if(diaCheio(p)){o.a=f0-L-la;o.b=f0;o.pre=1}else o.pos=1}T[p.id][d]=o;
       }else flex.push([p,L]);
     });
     const Q=qual(k),q=flex.map(x=>x[0]).filter(p=>Q.includes(p)),ab={},tr={};flex.forEach(([p])=>ab[p.id]=!!FX[p.id]);
     const igual=l=>l.length>1&&l.every(p=>ab[p.id]===ab[l[0].id]),vira=u=>{ab[u.id]=!ab[u.id];tr[u.id]=1};
     if(igual(q))vira(q.reduce((x,y)=>Q.indexOf(y)<Q.indexOf(x)?y:x)); // dia sem responsável numa das pontas (folga do gerente): o primeiro da lista, o Resp 1, cobre a outra ponta só nesse dia
     const fl=flex.map(x=>x[0]);if(igual(fl))vira(q.length===1?q[0]:fl[fl.length-1]); // dia em que todos os presentes cairiam no mesmo turno: um cobre a outra ponta
-    flex.forEach(([p,L])=>{T[p.id][d]=ab[p.id]?{a:i0,b:i0+L+1,l:1}:{a:f0-L-1,b:f0,l:1};if(tr[p.id])T[p.id][d].tr=1});
-    if(modo==='nada'||Wd!==10)return;
+    flex.forEach(([p,L])=>{T[p.id][d]=ab[p.id]?{a:i0,b:i0+L+la,l:la}:{a:f0-L-la,b:f0,l:la};if(tr[p.id])T[p.id][d].tr=1});
+    if(modo==='nada'||Wd!==10||la>1)return; // com almoço maior todos já ficam mais tempo na loja: não mexe nas pontas
     const normal=o=>!o.x&&!o.pos&&Math.abs(o.b-o.a-(Lb+1))<EPS;
     for(let g=0;g<3;g++){
       const ab=pr.filter(p=>T[p.id][d].a===i0).length,fe=pr.filter(p=>T[p.id][d].b>=f0-EPS).length;
@@ -509,9 +517,9 @@ function alertas(){
   Object.keys(curtas).forEach(mm=>{const n=curtas[mm];warn.push((n.length===1?n[0]+' fecha':n.length+' pessoas ('+n.join(', ')+') fecham')+' a semana em '+hm(+mm)+': a loja está liberando '+hm(JOR()*60-mm)+(n.length>1?' de cada uma.':'.'))});
   const ow=plano(S.folga)._owed;if(ow)P.forEach(p=>{if(ow[p.id]>0)warn.push(p.nome+' fica com +'+ow[p.id]+'h sem dia para compensar nesta semana.')});
   const vez=sabDaSemana(S.sem);if(vez&&S.folga[vez.id]!=='sab')warn.push('Pelo rodízio, o sábado desta semana é de '+vez.nome+' e a folga não está com essa pessoa.');
-  vazios().forEach(([d,h])=>bad.push((d==='sab'?'No sábado':'Na '+DNOME[d])+', das '+h+'h às '+(h+1)+'h, a loja fica sem ninguém: todos os presentes estão em almoço. Troque o horário de almoço de uma pessoa.'));
-  almJuntos().forEach(p=>bad.push((p.id==='a'?'Gerente e assistente':'Gerente e '+p.nome+' (vendedor de alta performance)')+' estão no mesmo horário de almoço ('+SLOTS[S.alm.g]+').'));
-  for(let s=0;s<SLOTS.length;s++){const n=P.filter(p=>S.alm[p.id]===s).length;if(n>Math.max(3,Math.ceil(P.length/3)))warn.push('Mais de 3 pessoas almoçando às '+SLOTS[s]+'.')}
+  vazios().filter(([d,h],i,a)=>LA()<=1||!i||a[i-1][0]!==d||h-a[i-1][1]>.21).forEach(([d,h])=>bad.push((d==='sab'?'No sábado':'Na '+DNOME[d])+(LA()>1?', por volta das '+fh(h):', das '+h+'h às '+(h+1)+'h')+', a loja fica sem ninguém: todos os presentes estão em almoço. Troque o horário de almoço de uma pessoa.'));
+  almJuntos().forEach(p=>bad.push((p.id==='a'?'Gerente e assistente':'Gerente e '+p.nome+' (vendedor de alta performance)')+' estão no mesmo horário de almoço ('+almTxt(S.alm.g)+').'));
+  almK().forEach(s=>{const n=P.filter(p=>S.alm[p.id]===s).length;if(n>Math.max(3,Math.ceil(P.length/3)))warn.push('Mais de 3 pessoas almoçando às '+almTxt(s)+'.')});
   return {bad,warn};
 }
 /* toque na grade (Bruno, 10/12/2026): 1º toque = folga comum; 2º no mesmo dia = banco de horas (a folga comum volta para o dia
@@ -549,17 +557,18 @@ function vSemana(){
   {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,M=((CFG[loja().c]||{}).resp)||RS.map(p=>p.nome),op=i=>'<option value="">—</option>'+V.map(p=>'<option'+(M[i]&&STEquipe.mesmo(p.nome,M[i])?' selected':'')+'>'+p.nome+'</option>').join('');
    h+='<div class="row">'+(co?'<label class="fl">Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(0)+'</select></label><label class="fl">Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(1)+'</select></label>':'<span class="note">Vendedores responsáveis: '+(RS.map(p=>p.nome).join(' e ')||'—')+'</span>')+'<span class="note">Só o gerente e os vendedores responsáveis abrem e fecham a loja: a cada dia um abre e outro fecha, revezando. Responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa.'+(((CFG[loja().c]||{}).resp)?'':' Sem marcação, ficam os dois vendedores com mais tempo de casa.')+'</span></div>'}
   if(podeEditar())h+='<div class="row"><button class="btn" onclick="salvarSemana()">Salvar escala da semana</button><button class="btn alt" onclick="repeteSemana()" title="Copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês">Repetir nas próximas semanas</button><button class="btn alt" onclick="sugerir();S.salvo=null;render();toast(\'Escala sugerida pelas regras e pela fila do sábado.\')">Sugerir escala automática</button><span class="note">'+(S.salvo?'Salva por '+(S.salvo.por||'—')+(S.salvo.em?' em '+S.salvo.em:'')+'.':'Sugestão automática, ainda não salva.')+'</span><span class="note">Toque num dia: 1 vez = folga; 2 vezes = banco de horas (roxo); 3 vezes = volta ao trabalho.</span></div>';
+  if(simAlm())h+='<div class="alert warn"><b>Simulação:</b> almoço de '+fdur(LA())+(LA()>1?' em três turnos ('+[3,0,1].map(almTxt).join(', ')+')':'')+'. A duração gravada desta loja é '+fdur(almCfg())+'; nada muda para os outros até gravar.'+(PFREAL==='coord'&&!RO?' <button class="btn" onclick="gravarAlmH()">Gravar '+fdur(LA())+' para a loja</button>':'')+' <button class="btn alt" onclick="poeAlmH(almCfg())">Voltar para '+fdur(almCfg())+'</button></div>';
   h+=expBar()+'<div id="expo"><p class="expt">Escala da semana de '+dm(semIni(S.sem))+' a '+dm(dataDe('sab'))+' — '+loja().c+' '+loja().n+'</p><div class="wrap"><table><tr><th style="text-align:left">Pessoa</th>'+DIAS.map(([d,l])=>'<th class="'+(d===forte(loja())[0]?'forte':d==='seg'&&S.segLock?'seg':'')+'"'+(d===forte(loja())[0]?' title="Dia de maior movimento da loja: '+forte(loja())[1]+'% da média de segunda a sexta"':'')+'>'+l+(d===forte(loja())[0]?'<small>🔥 maior movimento</small>':'')+(d==='seg'&&S.segLock?'<small>🔒 sem folga</small>':'')+(feriado(dataDe(d),loja().c)?'<small title="Feriado '+feriado(dataDe(d),loja().c).t+'">🎉 '+feriado(dataDe(d),loja().c).n+'</small>':'')+(ESP[ddmm(dataDe(d))]?'<small>fecha às '+ESP[ddmm(dataDe(d))]+'h</small>':'')+'</th>').join('')+'<th>Almoço</th><th title="Em cima, as horas trabalhadas na semana. Embaixo, as horas convencionais: trabalhadas + feriado com a loja fechada + banco de horas usado.">Horas</th><th title="Saldo de banco de horas da semana: negativo = horas abatidas do banco (dia inteiro de banco ou véspera em que a loja fecha cedo); positivo = horas a mais para o banco.">Banco</th></tr>';
   lista.forEach(p=>{
     const i=P.indexOf(p);
-    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+1<S.fim-S.ini?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-1)+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
+    h+='<tr><td class="nome"><b>'+p.nome+'</b>'+(resp().indexOf(p)>=0?'<span class="tag">RESP '+(resp().indexOf(p)+1)+'</span>':'')+(p.id===TOP?'<span class="tag">TOP</span>':'')+'<small>'+p.cargo+(JOR()/5+LA()<S.fim-S.ini-1e-6?' · '+(PFREAL==='coord'&&!RO?'<a href="#" onclick="poeEnt(\''+p.id+'\');return false" title="Trocar a entrada fixa" style="color:inherit;text-decoration:underline dotted">':'')+'entra '+fh(entFixa()[p.id]?S.ini:S.fim-JOR()/5-LA())+(PFREAL==='coord'&&!RO?'</a>':''):'')+'</small></td>';
     DIAS.forEach(([d])=>{
       const o=PL[p.id][d],f=!o,fr=f&&emFer(p,d),bh=f&&!fr&&emBan(p,d),t=fr?'FÉRIAS':bh?'BANCO DE HORAS':lab(o)+(o&&o.x===1?'<br><span class="tag">+'+fdur(o.dl)+' cobre as pontas</span>':o&&o.x===-1?'<br><span class="tag" style="background:var(--okbg);color:var(--ok)">−'+fdur(o.dl)+' compensa</span>':o&&o.x===2?'<br><span class="tag">almoço de '+fdur(o.l)+'</span>':o&&o.fech?'':o&&o.pau?'<br><span class="tag">pausa '+fh(o.ph)+'–'+fh(o.ph+.25)+'</span>'+(o.esp&&o.orig>mins(o)?'<br><span class="tag" style="background:#7c3aed;color:#fff">banco −'+fdur((o.orig-mins(o))/60)+'</span>':''):o&&o.pos?'<br><span class="tag">sai após fechar</span>':o&&o.tr?'<br><span class="tag">cobre '+(o.a===S.ini?'a abertura':'o fechamento')+'</span>':'');
       h+='<td class="'+(fr?'fe':bh?'bh':f?'f':d==='seg'&&S.segLock?'segc':'t')+(podeEditar()&&!fr?' edit':'')+'"'+(fr?'':' onclick="setFolga(\''+p.id+'\',\''+d+'\')"')+'>'+t+'</td>';
     });
     h+='<td>'+(podeEditar()
-      ?'<select onchange="poeAlm(\''+p.id+'\',+this.value)">'+[3,0,1,2].map(k=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+SLOTS[k]+'</option>').join('')+'</select>'
-      :SLOTS[S.alm[p.id]])+'</td>';
+      ?'<select onchange="poeAlm(\''+p.id+'\',+this.value)">'+almK().map(k=>'<option value="'+k+'"'+(S.alm[p.id]===k?' selected':'')+'>'+almTxt(k)+'</option>').join('')+'</select>'
+      :almTxt(S.alm[p.id]))+'</td>';
     const cv=convSem(p,PL),mt=minutos(p.id),J60=JOR()*60,sb=mt+cv.fer-Math.min(cv.conv,J60),sm='<small style="display:block;font-weight:400;opacity:.85;white-space:nowrap">';
     h+='<td class="h">'+hm(mt)+(cv.conv?sm+'conv. '+hm(cv.conv)+(cv.conv===J60?' ✓':' ⚠')+'</small>':'')+'</td><td class="h"'+(sb?' style="color:'+(sb<0?'#c4b5fd':'#6ee7a8')+'"':'')+'>'+(sb?(sb<0?'−':'+')+hm(Math.abs(sb)):'—')+'</td></tr>';
   });
@@ -578,7 +587,7 @@ function vSemana(){
     warn.forEach(a=>h+='<div class="alert warn">⚠️ '+a+'</div>');
     if(!bad.length&&!warn.length)h+='<div class="alert ok">✅ Escala dentro de todas as regras.</div>';
   }else{
-    h+='<div class="alert ok">Sua folga desta semana: <b>'+NOME_DIA[S.folga[EU()]]+'</b> · Almoço: <b>'+SLOTS[S.alm[EU()]]+'</b> · Total: <b>'+hm(minutos(EU()))+'</b></div>';
+    h+='<div class="alert ok">Sua folga desta semana: <b>'+NOME_DIA[S.folga[EU()]]+'</b> · Almoço: <b>'+almTxt(S.alm[EU()])+'</b> · Total: <b>'+hm(minutos(EU()))+'</b></div>';
   }
   return h;
 }
@@ -640,14 +649,20 @@ function repeteSemana(){ // copia o dia de folga de cada pessoa desta semana par
 function poeAlm(id,v){ // almoço escolhido vale para todas as semanas do mês, da atual em diante
   S.alm[id]=v;(ALMP[loja().c]=ALMP[loja().c]||{})[id]=v;MESP[mesKey(S.sem)]=Object.assign({},S.folga);S.salvo=null;
   mesKs().filter(k=>k>=0&&k!==S.sem).forEach(k=>{if(!MESP[mesKey(k)])MESP[mesKey(k)]=folgaDe(k)});
-  render();toast('Almoço das '+SLOTS[v].split('–')[0]+' vale para as semanas do mês. Salve para gravar.')}
+  render();toast('Almoço das '+almTxt(v).split('–')[0]+' vale para as semanas do mês. Salve para gravar.')}
 function mesFolga(k,id,d){
   if(!podeEditar())return toast('Este perfil só visualiza a escala.');
   if(d==='seg'&&S.segLock)return toast('Ninguém folga na segunda. A coordenação pode desbloquear em "Trava de folga na segunda".');
   const f=folgaDe(k);f[id]=d;MESP[mesKey(k)]=f;if(k===S.sem)carregaSemana();render()}
 function mesSugerir(){mesKs().filter(k=>k>=0).forEach(k=>MESP[mesKey(k)]=calc(k));render();toast('Mês sugerido pelas regras, a partir desta semana. Confira e salve.')}
 function mesDesfaz(){Object.keys(MESP).forEach(x=>{if(x.startsWith(loja().c+'|'))delete MESP[x]});delete ALMP[loja().c];montaAlmoco();carregaSemana();render()}
-async function mesSalvar(){const si=S.sem,ok=[],err=[];toast('Salvando…');
+function poeAlmH(v){ // troca a duração do almoço na tela (simulação) e redistribui os turnos; só vale para a loja depois de gravarAlmH()
+  S.almH=v;$('almh').value=String(v);delete ALMP[loja().c];montaAlmoco();ajustaAlmoco();if(simAlm())ALMP[loja().c]=Object.assign({},S.alm);carregaSemana();render();
+  toast(simAlm()?'Simulação: almoço de '+fdur(v)+(v>1?' em três turnos a partir das 11h':'')+'. Nada foi gravado.':'Almoço de volta à duração gravada da loja ('+fdur(v)+').')}
+function gravarAlmH(){if(PFREAL!=='coord'||RO)return toast('Só a coordenação grava a duração do almoço.');
+  const c=CFG[loja().c]=CFG[loja().c]||{};c.almh=LA()>1?LA():undefined;
+  salvarCfg(true).then(ok=>{if(!ok)return;mesKs().filter(k=>k>=0).forEach(k=>{if(!MESP[mesKey(k)])MESP[mesKey(k)]=folgaDe(k)});render();toast('Duração de '+fdur(LA())+' gravada para a loja. Agora confira os turnos e salve a escala.')})}
+async function mesSalvar(){const si=S.sem,ok=[],err=[];if(simAlm())return toast('Você está simulando almoço de '+fdur(LA())+'. Grave a duração para a loja ou volte para '+fdur(almCfg())+' antes de salvar a escala.');toast('Salvando…');
   for(const k of mesKs(si)){const key=mesKey(k),f=MESP[key];if(!f)continue;
     try{S.sem=k;carregaSemana();S.folga=Object.assign({},f);ajustaAlmoco();
       const folga={},alm={};P.forEach(p=>{folga[p.nome]=S.folga[p.id];alm[p.nome]=S.alm[p.id]});
@@ -738,7 +753,7 @@ function render(){
   setDias();$('sub').textContent=loja().c+' '+loja().n+' · Semana de '+dm(semIni(S.sem))+' a '+dm(new Date(semIni(S.sem).getTime()+5*D1))+' · Escala 5x2 · '+JOR()+'h semanais';
   $('tabs').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" onclick="S.tab=\''+k+'\';render()">'+l+'</button>').join('');
   $('view').innerHTML={semana:vSemana,fila:vFila,feriados:vFeriados,banco:vBanco,geral:vGeral,mes:vMes,ferias:()=>vFeriasLoja()+'<h3>Prazos de férias — em preparação</h3><p>Esta área vai avisar quem está com férias vencendo, por loja, região e rede. Falta entrar o arquivo do RH com as datas de admissão.</p>'}[S.tab]();
-  const co=S.perfil==='coord'&&!RO;['seg','hor','sab','aperto','crit','vagas','equipe','jor'].forEach(k=>$(k).disabled=!co);$('modo').disabled=!co||!curto();$('trava').style.display=co?'none':'block';
+  const co=S.perfil==='coord'&&!RO;['seg','hor','sab','aperto','crit','vagas','equipe','jor','almh'].forEach(k=>$(k).disabled=!co);$('modo').disabled=!co||!curto();$('trava').style.display=co?'none':'block';
 }
 $('equipe').onchange=e=>{S.equipe=e.target.value;montaEquipe();sugerir();render()};
 const HOR={'8-18':'8h às 18h'}; // todas as lojas abrem às 8h (Bruno, 10/12/2026) e fecham às 18h (15/11/2026)
@@ -748,7 +763,7 @@ function recOf(l){
   const hor='8-18';
   return {seg:true,hor,sab:l.sab==='i'?(l.recSab.startsWith('Fechar')?'integral17':'integral'):'curto'};
 }
-function aplicaRec(l){const r=recOf(l);S.sab=r.sab;S.segLock=true;S.min2=!!l.duas;[S.ini,S.fim]=r.hor.split('-').map(Number)}
+function aplicaRec(l){const r=recOf(l);S.almH=1;S.sab=r.sab;S.segLock=true;S.min2=!!l.duas;[S.ini,S.fim]=r.hor.split('-').map(Number)}
 function motivos(l){
   const r=recOf(l),m={};
   m.seg='Regra da rede: ninguém folga na segunda. Nesta loja a segunda é o '+l.seg+'º dia mais forte ('+l.idx[0]+'% da média).';
@@ -778,7 +793,7 @@ function opcoes(){
   $('seg').innerHTML=[['1','Sim'],['0','Não']].map(([v,t])=>'<option value="'+v+'">'+t+((v==='1')===r.seg?st:'')+'</option>').join('');
   $('hor').innerHTML=Object.keys(HOR).map(k=>'<option value="'+k+'">'+HOR[k]+(k===r.hor?st:'')+'</option>').join('');
   $('sab').innerHTML=Object.keys(SAB).map(k=>'<option value="'+k+'">'+SB(k)[0]+' ('+SB(k)[1]+')'+(k===r.sab?st:'')+'</option>').join('');
-  $('seg').value=S.segLock?'1':'0';$('hor').value=S.ini+'-'+S.fim;$('sab').value=S.sab;
+  $('seg').value=S.segLock?'1':'0';$('almh').value=String(LA());$('hor').value=S.ini+'-'+S.fim;$('sab').value=S.sab;
 }
 /* ───────── FÉRIAS ───────── */
 const HOJE=new Date(2026,10,15),DIA=864e5;
@@ -878,16 +893,16 @@ function vGeral(){
   h+='</table></div><p class="note">🔥 marca o dia de maior movimento de cada loja, de segunda a sexta.</p><p class="note">A escala de cada loja é a sugerida pelas regras e pelo movimento dela. Ajustes feitos à mão valem só para a loja aberta na grade.</p>';
   return h;
 }
-function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.seg===false)S.segLock=false;if(c.sab&&SAB[c.sab])S.sab=c.sab;if(c.hor&&HOR[c.hor])[S.ini,S.fim]=c.hor.split('-').map(Number);['modo','aperto','crit'].forEach(k=>{if(c[k])S[k]=c[k]});if(c.vagas)S.vagas=+c.vagas;if(!ACORDO){S.modo='A';if(S.aperto==='comp')S.aperto='alm'}}
+function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.seg===false)S.segLock=false;if(c.almh>1)S.almH=+c.almh;if(c.sab&&SAB[c.sab])S.sab=c.sab;if(c.hor&&HOR[c.hor])[S.ini,S.fim]=c.hor.split('-').map(Number);['modo','aperto','crit'].forEach(k=>{if(c[k])S[k]=c[k]});if(c.vagas)S.vagas=+c.vagas;if(!ACORDO){S.modo='A';if(S.aperto==='comp')S.aperto='alm'}}
 /* 15/12/2026 (Bruno): folga e almoço alterados valem de forma geral no mês; o que ainda não foi salvo fica em MESP (folgas por semana) e ALMP (almoço por loja) */
-function carregaSemana(){carregaBase();const pe=MESP[mesKey(S.sem)];if(pe){S.folga=Object.assign({},pe);S.salvo=null}Object.assign(S.alm,ALMP[loja().c]||{})}
+function carregaSemana(){carregaBase();const pe=MESP[mesKey(S.sem)];if(pe){S.folga=Object.assign({},pe);S.salvo=null}Object.assign(S.alm,ALMP[loja().c]||{});if(LA()>1)P.forEach(p=>{if(S.alm[p.id]===2)S.alm[p.id]=1})} // com três turnos, o antigo 14h vira o 3º turno
 function carregaBase(){const sv=SALVOS[loja().c+'|'+semKey(S.sem)];S.salvo=null;
   if(sv&&sv.folga){const f={},a={};let okk=true;const FS=ferSem(S.sem);P.forEach(p=>{if(sv.folga[p.nome])f[p.id]=sv.folga[p.nome];else if(!FS[p.id])okk=false;if(sv.alm&&sv.alm[p.nome]!=null)a[p.id]=+sv.alm[p.nome]});
     if(okk){S.folga=f;Object.assign(S.alm,a);S.salvo=sv;return}}
   S.folga=calc(S.sem);ajustaAlmoco();}
 function salvarSemana(){MESP[mesKey(S.sem)]=Object.assign({},S.folga);return mesSalvar()}
 function salvarCfg(dado){ // dado=true: férias, banco ou responsáveis (vale o crachá, não a visualização escolhida)
-  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,ent:(CFG[loja().c]||{}).ent,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
+  if((!dado&&S.perfil!=='coord')||!REAL||RO||PFREAL!=='coord'){if(dado)toast('Só a coordenação grava férias, banco de horas e responsáveis.');return Promise.resolve(false)}const cfg={ferias:FERL(),banco:BANL(),resp:(CFG[loja().c]||{}).resp,ent:(CFG[loja().c]||{}).ent,almh:(CFG[loja().c]||{}).almh,jor:JOR(),sab:S.sab,seg:S.segLock,hor:S.ini+'-'+S.fim,modo:S.modo,aperto:S.aperto,crit:S.crit,vagas:S.vagas};CFG[loja().c]=cfg;
   if(JSON.stringify(cfg).length>1000){toast('Férias demais marcadas nesta loja: tire as que já passaram.');return Promise.resolve(false)}
   return STDados.chamar('escalaCfg',{loja:loja().c,cfg},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não confirmou.');return true}).catch(e=>{toast('A seleção não foi gravada: '+e.message);return false});
 }
@@ -899,6 +914,7 @@ $('aperto').onchange=e=>{S.aperto=e.target.value;salvarCfg();render()};
 $('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render()};
 $('sem').onchange=e=>{S.sem=+e.target.value;carregaSemana();render()};
 $('perfil').onchange=e=>{S.perfil=e.target.value;render()};
+$('almh').onchange=e=>poeAlmH(+e.target.value);
 $('jor').onchange=e=>{S.jor=+e.target.value===40?40:42;if(curto())S.sab=recOf(loja()).sab;salvarCfg();opcoes();sugerir();S.salvo=null;render()};
 $('sab').onchange=e=>{S.sab=e.target.value;salvarCfg();render()};
 $('modo').onchange=e=>{S.modo=e.target.value;salvarCfg();render()};
@@ -957,7 +973,7 @@ function linhasMes(){ // conferência do mês gravado: uma linha por pessoa e po
     const fer=DS6.map(d=>{const f=feriado(dataDe(d),l.c);return f?ddmm(dataDe(d))+' '+f.n+' ('+f.t+')':''}).filter(Boolean).join(' | ');
     P.forEach(p=>{let tot=0,dias=0,m8=0,perda=0;const cel=DS6.map(d=>{const o=T[p.id][d];if(!o)return 'FOLGA';if(o.fech){perda+=o.orig;return 'LOJA FECHADA'}const m=mins(o);tot+=m;dias++;if(m>480)m8++;if(o.orig!==undefined)perda+=o.orig-m;return fh(o.a)+' às '+fh(o.b)+' ('+hm(m)+')'+(o.pau?' · pausa '+fh(o.ph):'')});
       const fol=DS6.filter(d=>!T[p.id][d]).length+1,dif=tot+perda-2520,pt=[];if(fol!==2)pt.push('folgas: '+fol);if(m8)pt.push(m8+' dia(s) acima de 8h');if(dif<0)pt.push('faltam '+hm(-dif));if(dif>0)pt.push('passa '+hm(dif));if(perda)pt.push('loja reduziu '+hm(perda));if(fer)pt.push('feriado na semana');
-      R.push([l.c,l.n,CID[l.c]||'',p.nome,p.cargo,ddmm(semIni(k))+' a '+ddmm(dataDe('sab',k)),...cel,SLOTS[S.alm[p.id]]||'',dias,fol,hm(tot),(dif<0?'-':dif>0?'+':'')+hm(Math.abs(dif)),m8,fer,S.salvo?(pt.length?'Ponto de atenção: '+pt.join('; '):'OK'):'NÃO GRAVADA'])})}}
+      R.push([l.c,l.n,CID[l.c]||'',p.nome,p.cargo,ddmm(semIni(k))+' a '+ddmm(dataDe('sab',k)),...cel,almTxt(S.alm[p.id]),dias,fol,hm(tot),(dif<0?'-':dif>0?'+':'')+hm(Math.abs(dif)),m8,fer,S.salvo?(pt.length?'Ponto de atenção: '+pt.join('; '):'OK'):'NÃO GRAVADA'])})}}
   S.sem=si;$('sem').value=si;trocaLoja(li);return R;
 }
 function baixarMes(){const csv='﻿'+linhasMes().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='escala_conferencia_'+Math.floor(mesAlvo()/12)+'-'+String(mesAlvo()%12+1).padStart(2,'0')+'.csv';document.body.appendChild(a);a.click();a.remove()}
