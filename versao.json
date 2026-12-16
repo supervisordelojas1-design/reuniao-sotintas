@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v387",
+      "data": "16/12/2026",
+      "hora": "04:35",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "O título da escala e o nome dos arquivos exportados (imagem, planilha, PDF e planilha de todas as lojas) passam a trazer a loja e o mês, por exemplo: Escala Mais Tintas Janeiro 2027.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v386",
       "data": "16/12/2026",
       "hora": "04:15",
