@@ -692,6 +692,8 @@ function mesKs(si=S.sem){const m=mesDe(si),ks=[];for(let k=si-6;k<=si+6;k++){con
 function folgaDe(k){const si=S.sem;S.sem=k;carregaSemana();const f=Object.assign({},S.folga);S.sem=si;carregaSemana();return f}
 function repeteSemana(ano){ // ano: até a última semana de dezembro do ano seguinte (15/12/2026, Bruno). Copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês. Só quando pedido: a troca automática (v361) alterava sozinha as outras semanas e desfazia semanas montadas à mão, como a do Natal
   const fimAno=+[...$('mesSel').options].pop().value,ks=ano?[...Array(110).keys()].filter(k=>k>S.sem&&mesDe(k)<=fimAno):mesKs().filter(k=>k>S.sem);if(!ks.length)return toast(ano?'Esta é a última semana do período.':'Esta é a última semana do mês.');
+  if(S.crit==='rot'){ks.forEach(k=>MESP[mesKey(k)]=calc(k));render(); // 16/12/2026: no Sábado Rotatório cada semana tem o seu dia; repetir o mesmo dia quebrava a roda, então o botão aplica a roda nas semanas seguintes
+    return toast('Sábado Rotatório aplicado a '+ks.length+' semana'+(ks.length>1?'s':'')+' seguinte'+(ks.length>1?'s':'')+(ano?', até '+dm(dataDe('sab',ks[ks.length-1]))+'/'+dataDe('sab',ks[ks.length-1]).getFullYear():' do mês')+'. Salve para gravar.')}
   const base=Object.assign({},S.folga);MESP[mesKey(S.sem)]=base;
   ks.forEach(k=>{const f=folgaDe(k),FS=ferSem(k);P.forEach(p=>{const d=base[p.id];if(d&&d!=='sab'&&f[p.id]!=='sab'&&!FS[p.id])f[p.id]=d});MESP[mesKey(k)]=f});
   render();toast('Folgas desta semana copiadas para '+ks.length+' semana'+(ks.length>1?'s':'')+' seguinte'+(ks.length>1?'s':'')+(ano?', até '+dm(dataDe('sab',ks[ks.length-1]))+'/'+dataDe('sab',ks[ks.length-1]).getFullYear()+'. Salve para gravar todas.':' do mês. Confira e salve.'))}

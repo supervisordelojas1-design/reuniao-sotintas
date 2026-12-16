@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v383",
+      "data": "16/12/2026",
+      "hora": "01:10",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Nas lojas com Sábado Rotatório, os botões Repetir nas próximas semanas e Repetir nos próximos meses passam a aplicar a roda nas semanas seguintes, em vez de copiar o mesmo dia.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v382",
       "data": "16/12/2026",
       "hora": "01:00",
