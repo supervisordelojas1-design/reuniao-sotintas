@@ -382,8 +382,10 @@ function filaSab(k){ // gerente e vendedores, maior performance média de 90 dia
 }
 /* 16/12/2026 (Bruno): opção de alternar o sábado entre o gerente e os vendedores: um sábado o gerente folga, no seguinte um vendedor (em rodízio entre eles), e assim por diante.
    Conta pela semana do calendário, para não repetir o gerente na virada do mês. Sem gerente na semana (férias, folga fixa), segue só o rodízio dos vendedores. */
-function sabAlt(k){const F=filaSab(k),g=F.find(p=>p.cargo==='Gerente'),V=F.filter(p=>p.cargo==='Vendedor'),w=Math.round(semIni(k).getTime()/DIA7);
-  if(g&&(w%2===0||!V.length))return g;return V.length?V[Math.floor(w/2)%V.length]:null}
+function sabAlt(k){const pode=p=>!folFixa(p)&&P.includes(p),g=P.find(p=>p.cargo==='Gerente'&&pode(p)),w=Math.round(semIni(k).getTime()/DIA7),
+    VA=equipeDe(S.loja).filter(p=>p.cargo==='Vendedor').sort((a,b)=>(perf(b)==null?-1:perf(b))-(perf(a)==null?-1:perf(a))).map(v=>P.find(p=>p.id===v.id)||v); // ordem fixa da equipe inteira: a vez não muda quando alguém sai de férias
+  if(g&&(w%2===0||!VA.some(pode)))return g;
+  for(let i=0;i<VA.length;i++){const v=VA[(Math.floor(w/2)+i)%VA.length];if(pode(v))return v}return null}
 function sabDaSemana(k){if(S.crit==='alt')return sabAlt(k);const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesDe(j)===m&&semIni(j)>=INI5X2;j--)n++;return F.length?F[n%F.length]:null}
 function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';P.forEach(q=>{const d=folFixa(q);if(d)f[q.id]=d});return f}finally{P=bk}}
 function sugerir(){delete MESP[mesKey(S.sem)];S.folga=calc(S.sem);ajustaAlmoco()} // sugerir de novo descarta a alteração pendente da semana
