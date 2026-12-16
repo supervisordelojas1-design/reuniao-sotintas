@@ -678,7 +678,7 @@ function mesFolga(k,id,d){
   if(!podeEditar())return toast('Este perfil só visualiza a escala.');
   if(d==='seg'&&S.segLock)return toast('Ninguém folga na segunda. A coordenação pode desbloquear em "Trava de folga na segunda".');
   const f=folgaDe(k);f[id]=d;MESP[mesKey(k)]=f;if(k===S.sem)carregaSemana();render()}
-function mesSugerir(){mesKs().filter(k=>k>=0).forEach(k=>MESP[mesKey(k)]=calc(k));render();toast('Mês sugerido pelas regras, a partir desta semana. Confira e salve.')}
+function mesSugerir(){mesKs().filter(k=>k>=0&&mesDe(k)===mesDe(S.sem)).forEach(k=>MESP[mesKey(k)]=calc(k)); /* a semana que começa no mês anterior é sugerida pelo mês dela, para não desfazer o que já foi montado lá */render();toast('Mês sugerido pelas regras, a partir desta semana. Confira e salve.')}
 function mesDesfaz(){Object.keys(MESP).forEach(x=>{if(x.startsWith(loja().c+'|'))delete MESP[x]});delete ALMP[loja().c];montaAlmoco();carregaSemana();render()}
 function poeAlmH(v){ // troca a duração do almoço na tela (simulação) e redistribui os turnos; só vale para a loja depois de gravarAlmH()
   S.almH=v;$('almh').value=String(v);delete ALMP[loja().c];montaAlmoco();ajustaAlmoco();if(simAlm())ALMP[loja().c]=Object.assign({},S.alm);carregaSemana();render();
