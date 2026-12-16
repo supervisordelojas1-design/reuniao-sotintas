@@ -391,8 +391,9 @@ function sabAlt(k){const pode=p=>!folFixa(p)&&P.includes(p),g=P.find(p=>p.cargo=
 /* 16/12/2026 (Bruno): Sábado Rotatório. Gerente e vendedores descem um degrau por semana: sábado, sexta, quinta, quarta, terça e de volta ao sábado,
    pulando o dia de maior movimento da loja. Fila fixa (gerente, depois vendedores por performance) contada pela semana do calendário; com mais gente que degraus, os últimos esperam juntos no último.
    Assistente e auxiliar ficam fora da fila: vão para o dia com menos gente de folga, nunca no dia do gerente, e o auxiliar nunca no dia do vendedor de maior performance. */
-function rotDias(k){const df=forte(loja())[0],ST=['sab','sex','qui','qua','ter'].filter(d=>d==='sab'||d!==df),pf=p=>perf(p)==null?-1:perf(p),
-    Q=equipeDe(S.loja).filter(p=>(p.cargo==='Gerente'||p.cargo==='Vendedor')&&!folFixa(p)).sort((a,b)=>(b.cargo==='Gerente')-(a.cargo==='Gerente')||pf(b)-pf(a)),N=Q.length,w=Math.round(semIni(k).getTime()/DIA7),m={};
+function rotDias(k){const df=forte(loja())[0],pf=p=>perf(p)==null?-1:perf(p),
+    Q=equipeDe(S.loja).filter(p=>(p.cargo==='Gerente'||p.cargo==='Vendedor')&&!folFixa(p)).sort((a,b)=>(b.cargo==='Gerente')-(a.cargo==='Gerente')||pf(b)-pf(a)),N=Q.length,w=Math.round(semIni(k).getTime()/DIA7),m={},
+    ST=['sab','sex','qui','qua','ter'].filter(d=>d==='sab'||d!==df||N>4); // com cinco ou mais na fila o dia forte entra na roda, para não juntar duas pessoas no mesmo dia
   Q.forEach((p,i)=>{if(P.includes(p))m[p.id]=ST[Math.min(((w-i)%N+N)%N,ST.length-1)]});return m}
 function sabDaSemana(k){if(S.crit==='alt')return sabAlt(k);if(S.crit==='rot'){const m=rotDias(k);return P.find(p=>m[p.id]==='sab')||null}const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesDe(j)===m&&semIni(j)>=INI5X2;j--)n++;return F.length?F[n%F.length]:null}
 /* 16/12/2026 (Bruno): escada do sábado. Quem folgou no sábado da semana anterior folga na sexta desta semana (uma vaga só) e depois volta ao dia comum até a vez do sábado chegar de novo.
