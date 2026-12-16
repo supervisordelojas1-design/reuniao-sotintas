@@ -447,7 +447,7 @@ const fh=v=>{const m=Math.round(v*60);return Math.floor(m/60)+'h'+(m%60?String(m
 const fdur=v=>{const m=Math.round(v*60);return m%60?(m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min'):m/60+'h'};
 /* Feriados por localidade — o painel só SINALIZA, não bloqueia nem tira ninguém da escala (Bruno, 10/12/2026).
    Fonte dos municipais: TJRJ, Corregedoria, "Feriados municipais" por comarca (consulta de 10/12/2026). Estaduais: Leis 5.198/2008 (São Jorge)
-   e 5.243/2008 (terça de Carnaval). Marcados com "?" = não constam na lista do TJRJ, a confirmar com a prefeitura. */
+   5.243/2008 (terça de Carnaval) e 11.002/2025 (Corpus Christi). Marcados com "?" = não constam na lista do TJRJ, a confirmar com a prefeitura. */
 const CID={"002": "Teresópolis", "007": "Teresópolis", "022": "Teresópolis", "023": "Teresópolis", "004": "Petrópolis", "010": "Petrópolis", "006": "Petrópolis", "008": "Nova Friburgo", "009": "Magé", "012": "Magé", "013": "Duque de Caxias", "015": "Três Rios", "016": "Maricá", "017": "Rio de Janeiro", "018": "Nova Iguaçu", "024": "Nova Iguaçu", "019": "Nilópolis", "021": "Queimados", "025": "Belford Roxo", "026": "Rio de Janeiro", "027": "Araruama", "028": "Angra dos Reis", "029": "Niterói", "030": "Niterói", "032": "São Gonçalo", "033": "Macaé", "034": "Cabo Frio", "035": "Rio de Janeiro", "036": "São João de Meriti", "038": "Itaguaí"};
 const FER_NAC={'01/01':'Confraternização Universal','21/04':'Tiradentes','01/05':'Dia do Trabalho','07/09':'Independência','12/10':'Nossa Senhora Aparecida','02/11':'Finados','15/11':'Proclamação da República','20/11':'Consciência Negra','25/12':'Natal'},FER_EST={'23/04':'São Jorge'};
 const FER_MUN={'Teresópolis':{'13/06':'Santo Antônio','06/07':'Aniversário da cidade','15/10':'Santa Teresa'},'Petrópolis':{'16/03':'Fundação da cidade','29/06':'Chegada dos colonos alemães'},
@@ -463,7 +463,7 @@ function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=
 function feriado(dt,cod){ // {n: nome, t: tipo} ou null
   const k=ddmm(dt),pa=pascoa(dt.getFullYear()),mv=n=>ddmm(new Date(pa.getTime()+n*D1))===k,mu=(FER_MUN[CID[cod]]||{})[k];
   if(FER_NAC[k])return{n:FER_NAC[k],t:'nacional'};if(mv(-2))return{n:'Sexta-feira Santa',t:'nacional'};
-  if(FER_EST[k])return{n:FER_EST[k],t:'estadual'};if(mv(-47))return{n:'Terça-feira de Carnaval',t:'estadual'};
+  if(FER_EST[k])return{n:FER_EST[k],t:'estadual'};if(mv(-47))return{n:'Terça-feira de Carnaval',t:'estadual'};if(mv(60))return{n:'Corpus Christi',t:'estadual'}; // Lei estadual 11.002/2025, mantida pelo STF
   if(mu)return mu[0]==='?'?{n:mu.slice(1),t:'municipal, a confirmar'}:{n:mu,t:'municipal'};
   return null;
 }
@@ -739,6 +739,8 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
   S.sem=si;carregaSemana();
   const DN={seg:'Seg',ter:'Ter',qua:'Qua',qui:'Qui',sex:'Sex',sab:'Sáb'};
   let h='<h3 style="margin-top:0">Escala de '+MN[m%12]+' de '+Math.floor(m/12)+' — '+loja().c+' '+loja().n+'</h3><p class="note">Mês da semana escolhida no seletor (a semana escolhida fica sublinhada em azul no cabeçalho; a semana pertence ao mês da sua segunda-feira, então 28/12 a 02/01 ainda é dezembro). Semanas gravadas (grav.) mostram a escala gravada; as demais (sug.), a sugestão pelas regras. Domingo: loja fechada.</p>';
+  {const DS=['dom','seg','ter','qua','qui','sex','sáb'],L=[];for(let d=new Date(Math.floor(m/12),m%12,1,12);d.getMonth()===m%12;d=new Date(d.getTime()+D1)){const f=feriado(d,loja().c);if(f)L.push('<b>'+ddmm(d)+'</b> ('+DS[d.getDay()]+') '+f.n+' — '+f.t)}
+   if(L.length)h+='<div class="alert warn" style="margin:0 0 10px">🎉 <b>Feriados de '+MN[m%12]+' nesta loja:</b> '+L.join(' · ')+'. A escala só sinaliza; não bloqueia.</div>'} // 16/12/2026 (Bruno): feriados sinalizados na Escala do mês
   if(ed){const np=ks.filter(k=>MESP[mesKey(k)]).length;
     h+='<div class="row"><button class="btn" onclick="mesSalvar()"'+(np?'':' disabled')+'>Salvar escala do mês'+(np?' ('+np+' semana'+(np>1?'s':'')+')':'')+'</button><button class="btn alt" onclick="mesSugerir()">Sugerir o mês pelas regras</button>'+(np?'<button class="btn alt" onclick="mesDesfaz()">Desfazer alterações</button>':'')+'<span class="note">Toque num dia de trabalho para levar a folga daquela semana para ele; as outras semanas não mudam. Semana alterada e ainda não salva aparece como edit.</span></div>';
     if(avis.length)h+='<div class="box2" style="margin:0 0 10px;border-color:var(--red)"><b>Regras de folga quebradas nas semanas alteradas</b><ul>'+avis.map(a=>'<li>'+a+'</li>').join('')+'</ul></div>'}
@@ -748,7 +750,7 @@ function vMes(){ // escala do mês da semana escolhida, dia a dia
   P.forEach(p=>nf[p.id]=col.filter(c=>cel[p.id+'|'+c.k+c.d][0]==='f').length);
   const bs=c=>c.d==='seg'?' style="border-left:3px solid var(--line)"':'';
   bl.forEach((B,bi)=>{const ult=bi===bl.length-1;
-    h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left;width:110px;padding-left:6px">Pessoa</th>'+B.c.map(c=>'<th style="'+(c.d==='seg'?'border-left:3px solid var(--line);':'')+(c.k===si?'box-shadow:inset 0 -4px 0 #6ea8fe;color:#9cc2ff':'')+'"'+(c.k===si?' title="Semana escolhida no seletor"':'')+'>'+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+c.gr+'</small>':'')+'</th>').join('')+(ult?'<th style="width:40px">Folgas</th>':'')+'</tr>';
+    h+='<div class="wrap"><table class="mes"><tr><th style="text-align:left;width:110px;padding-left:6px">Pessoa</th>'+B.c.map(c=>'<th style="'+(c.d==='seg'?'border-left:3px solid var(--line);':'')+(c.k===si?'box-shadow:inset 0 -4px 0 #6ea8fe;color:#9cc2ff':'')+'"'+(feriado(c.dt,loja().c)?' title="Feriado: '+feriado(c.dt,loja().c).n+' ('+feriado(c.dt,loja().c).t+')"':c.k===si?' title="Semana escolhida no seletor"':'')+'>'+(feriado(c.dt,loja().c)?'🎉 ':'')+DN[c.d]+'<br>'+ddmm(c.dt)+(c.d==='seg'?'<small>'+c.gr+'</small>':'')+'</th>').join('')+(ult?'<th style="width:40px">Folgas</th>':'')+'</tr>';
     P.forEach(p=>{h+='<tr><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td>'+B.c.map(c=>{const x=cel[p.id+'|'+c.k+c.d],cl=ed&&x[0]==='t';return '<td class="'+x[0]+(cl?' edit':'')+'"'+bs(c)+(cl?' onclick="mesFolga('+c.k+',\''+p.id+'\',\''+c.d+'\')"':'')+'>'+x[1]+'</td>'}).join('')+(ult?'<td class="h">'+nf[p.id]+'</td>':'')+'</tr>'});
     h+='</table></div>'});
   return expBar()+'<div id="expo">'+h+'<div class="legend"><span><i class="sw" style="background:var(--red)"></i>F = folga</span><span><i class="sw" style="background:#2a78d6"></i>FÉR = férias</span><span><i class="sw" style="background:#7c3aed"></i>BH = banco de horas</span><span><i class="sw" style="background:var(--navybg);border:1px solid var(--line)"></i>Trabalho (entrada em cima, saída embaixo)</span><span><i class="sw" style="background:var(--surface2)"></i>— = loja fechada</span></div>'+'</div>';

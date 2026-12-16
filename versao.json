@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v386",
+      "data": "16/12/2026",
+      "hora": "04:15",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Feriados de 2027 sinalizados também na Escala do mês: o dia aparece marcado no cabeçalho e há a lista dos feriados do mês da loja (nacionais, estaduais e municipais). Corpus Christi (27/05/2027) entrou como feriado estadual.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v385",
       "data": "16/12/2026",
       "hora": "03:55",
