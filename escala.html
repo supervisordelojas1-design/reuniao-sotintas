@@ -190,6 +190,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
       <option value="fila" selected>Rodízio: gerente e vendedores</option>
       <option value="alt">Alternado: gerente × vendedores</option>
       <option value="esc">Escada: sábado, depois sexta</option>
+      <option value="rot">Sábado Rotatório</option>
     </select>
   </label>
   <label>Mês
@@ -387,13 +388,22 @@ function sabAlt(k){const pode=p=>!folFixa(p)&&P.includes(p),g=P.find(p=>p.cargo=
     VA=equipeDe(S.loja).filter(p=>p.cargo==='Vendedor').sort((a,b)=>(perf(b)==null?-1:perf(b))-(perf(a)==null?-1:perf(a))).map(v=>P.find(p=>p.id===v.id)||v); // ordem fixa da equipe inteira: a vez não muda quando alguém sai de férias
   if(g&&(w%2===0||!VA.some(pode)))return g;
   for(let i=0;i<VA.length;i++){const v=VA[(Math.floor(w/2)+i)%VA.length];if(pode(v))return v}return null}
-function sabDaSemana(k){if(S.crit==='alt')return sabAlt(k);const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesDe(j)===m&&semIni(j)>=INI5X2;j--)n++;return F.length?F[n%F.length]:null}
+/* 16/12/2026 (Bruno): Sábado Rotatório. Gerente e vendedores descem um degrau por semana: sábado, sexta, quinta, quarta, terça e de volta ao sábado,
+   pulando o dia de maior movimento da loja. Fila fixa (gerente, depois vendedores por performance) contada pela semana do calendário; com mais gente que degraus, os últimos esperam juntos no último.
+   Assistente e auxiliar ficam fora da fila: vão para o dia com menos gente de folga, nunca no dia do gerente, e o auxiliar nunca no dia do vendedor de maior performance. */
+function rotDias(k){const df=forte(loja())[0],ST=['sab','sex','qui','qua','ter'].filter(d=>d==='sab'||d!==df),pf=p=>perf(p)==null?-1:perf(p),
+    Q=equipeDe(S.loja).filter(p=>(p.cargo==='Gerente'||p.cargo==='Vendedor')&&!folFixa(p)).sort((a,b)=>(b.cargo==='Gerente')-(a.cargo==='Gerente')||pf(b)-pf(a)),N=Q.length,w=Math.round(semIni(k).getTime()/DIA7),m={};
+  Q.forEach((p,i)=>{if(P.includes(p))m[p.id]=ST[Math.min(((w-i)%N+N)%N,ST.length-1)]});return m}
+function sabDaSemana(k){if(S.crit==='alt')return sabAlt(k);if(S.crit==='rot'){const m=rotDias(k);return P.find(p=>m[p.id]==='sab')||null}const m=mesDe(k),F=filaSab(k);let n=0;for(let j=k-1;mesDe(j)===m&&semIni(j)>=INI5X2;j--)n++;return F.length?F[n%F.length]:null}
 /* 16/12/2026 (Bruno): escada do sábado. Quem folgou no sábado da semana anterior folga na sexta desta semana (uma vaga só) e depois volta ao dia comum até a vez do sábado chegar de novo.
    Vale o sábado gravado da semana anterior; sem gravação, o da sugestão. Quem estava na sexta troca de dia com quem entrou nela. */
 function sabAnterior(k){const sv=SALVOS[loja().c+'|'+semKey(k-1)],F=filaSab(k);
   if(sv&&sv.folga)return F.find(p=>Object.keys(sv.folga).some(n=>sv.folga[n]==='sab'&&STEquipe.mesmo(n,p.nome)))||null;
   const a=sabDaSemana(k-1);return a&&P.includes(a)?a:null}
 function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';
+  if(S.crit==='rot'){const m=rotDias(k),g=ger(),tp=topV(),D=loja().dias.filter(d=>d!=='seg'&&d!=='sab'),AX=P.filter(q=>(q.cargo==='Assistente'||q.cargo==='Auxiliar')&&!folFixa(q));
+    P.forEach(q=>{if(m[q.id])f[q.id]=m[q.id]});AX.forEach(q=>delete f[q.id]);
+    AX.forEach(q=>{const n=d=>Object.keys(f).filter(id=>f[id]===d).length,ok=D.filter(d=>!(g&&f[g.id]===d)&&!(q.cargo==='Auxiliar'&&tp&&f[tp.id]===d));f[q.id]=[...(ok.length?ok:D)].sort((x,y)=>n(x)-n(y))[0]})}
   if(S.crit==='esc'){const a=sabAnterior(k);if(a&&a!==p&&!folFixa(a)){const meu=f[a.id],o=P.find(q=>q!==a&&f[q.id]==='sex'&&!folFixa(q));if(o&&meu&&meu!=='sex'&&meu!=='sab')f[o.id]=meu;f[a.id]='sex'}}P.forEach(q=>{const d=folFixa(q);if(d)f[q.id]=d});return f}finally{P=bk}}
 function sugerir(){delete MESP[mesKey(S.sem)];S.folga=calc(S.sem);ajustaAlmoco()} // sugerir de novo descarta a alteração pendente da semana
 /* Almoço: a loja nunca fica sem ninguém. vazios() lista dia e hora em que todos os presentes estão em almoço. */
@@ -964,7 +974,7 @@ function vGeral(){
   h+='</table></div><p class="note">🔥 marca o dia de maior movimento de cada loja, de segunda a sexta.</p><p class="note">A escala de cada loja é a sugerida pelas regras e pelo movimento dela. Ajustes feitos à mão valem só para a loja aberta na grade.</p>';
   return h;
 }
-function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.seg===false)S.segLock=false;if(c.almh>1)S.almH=+c.almh;if(c.sab&&SAB[c.sab])S.sab=c.sab;if(c.hor&&HOR[c.hor])[S.ini,S.fim]=c.hor.split('-').map(Number);['modo','aperto','crit'].forEach(k=>{if(c[k])S[k]=c[k]});if(c.vagas)S.vagas=+c.vagas;if(S.crit!=='alt'&&S.crit!=='esc')S.crit='fila';if(!ACORDO){S.modo='A';if(S.aperto==='comp')S.aperto='alm'}}
+function aplicaCfg(){const c=CFG[loja().c];if(!c)return;if(c.seg===false)S.segLock=false;if(c.almh>1)S.almH=+c.almh;if(c.sab&&SAB[c.sab])S.sab=c.sab;if(c.hor&&HOR[c.hor])[S.ini,S.fim]=c.hor.split('-').map(Number);['modo','aperto','crit'].forEach(k=>{if(c[k])S[k]=c[k]});if(c.vagas)S.vagas=+c.vagas;if(!['alt','esc','rot'].includes(S.crit))S.crit='fila';if(!ACORDO){S.modo='A';if(S.aperto==='comp')S.aperto='alm'}}
 /* 15/12/2026 (Bruno): folga e almoço alterados valem de forma geral no mês; o que ainda não foi salvo fica em MESP (folgas por semana) e ALMP (almoço por loja) */
 function carregaSemana(){carregaBase();const pe=MESP[mesKey(S.sem)];if(pe){S.folga=Object.assign({},pe);S.salvo=null}Object.assign(S.alm,ALMP[loja().c]||{});P.forEach(p=>{const i=almFixa(p);if(i!=null)S.alm[p.id]=i});if(LA()>1)P.forEach(p=>{if(S.alm[p.id]===2)S.alm[p.id]=1})} // com três turnos, o antigo 14h vira o 3º turno
 function carregaBase(){const sv=SALVOS[loja().c+'|'+semKey(S.sem)];S.salvo=null;
@@ -982,7 +992,7 @@ $('hor').onchange=e=>{[S.ini,S.fim]=e.target.value.split('-').map(Number);salvar
 $('loja').onchange=e=>trocaLoja(+e.target.value);
 $('seg').onchange=e=>{S.segLock=e.target.value==='1';salvarCfg();render();toast(S.segLock?'Segunda travada: ninguém folga na segunda nesta loja.':'Segunda desbloqueada nesta loja: a folga na segunda pode ser marcada à mão.')};
 $('aperto').onchange=e=>{S.aperto=e.target.value;salvarCfg();render()};
-$('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render();toast(S.crit==='alt'?'Sábado alternado entre o gerente e os vendedores. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='esc'?'Escada: quem folgou no sábado folga na sexta da semana seguinte. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':'Sábado em rodízio entre o gerente e os vendedores.')};
+$('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render();toast(S.crit==='alt'?'Sábado alternado entre o gerente e os vendedores. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='rot'?'Sábado Rotatório: cada um desce um dia por semana (sábado, sexta, quinta…), pulando o dia mais forte da loja. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='esc'?'Escada: quem folgou no sábado folga na sexta da semana seguinte. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':'Sábado em rodízio entre o gerente e os vendedores.')};
 $('sem').onchange=e=>{S.sem=+e.target.value;carregaSemana();render()};
 /* 15/12/2026 (Bruno): montar a escala de qualquer mês até dezembro do ano seguinte. A semana pertence ao mês da segunda-feira, como na Escala do mês. */
 function semOps(m){const ks=[];for(let k=0;k<110;k++)if(mesDe(k)===m)ks.push(k);$('sem').innerHTML=ks.map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');return ks}
