@@ -191,6 +191,9 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
       <option value="rod">Rodízio mensal: gerente × vendedor TOP</option>
     </select>
   </label>
+  <label>Mês
+    <select id="mesSel"></select>
+  </label>
   <label>Semana
     <select id="sem">
       
@@ -614,7 +617,7 @@ function vSemana(){
 }
 function vFila(){
   let h='<h3 style="margin-top:0">Rodízio do sábado — quem folga e quem cobre a loja</h3><p class="note">Uma folga por sábado, em rodízio entre o gerente e os vendedores. A ordem é a performance média dos últimos 90 dias; quem ficou sem sábado no mês anterior abre a fila do mês seguinte. Assistente e auxiliar folgam durante a semana.</p><div class="wrap"><table><tr><th>Sábado</th><th style="text-align:left">Folga</th><th style="text-align:left">Quem cobre a loja</th><th>Responsável</th></tr>';
-  for(let k=0;k<6;k++){
+  for(const k of (S.sem>5?mesKs().filter(k=>k>=0):[0,1,2,3,4,5])){
     const sv=SALVOS[loja().c+'|'+semKey(k)],f=calc(k);if(sv&&sv.folga)P.forEach(q=>{if(sv.folga[q.nome])f[q.id]=sv.folga[q.nome]});
     const c=cobre('sab',f),fol=P.filter(q=>f[q.id]==='sab').map(q=>q.nome+' <small style="display:inline">('+q.cargo+')</small>').join('<br>');
     h+='<tr'+(k===S.sem?' style="outline:2px solid var(--red);outline-offset:-2px"':'')+'><td>'+dm(new Date(semIni(k).getTime()+5*D1))+(sv?'<br><small>gravada</small>':'')+'</td><td class="nome"><b>'+fol+'</b></td><td class="nome">'+c.pres.map(o=>o.p.nome+' <small style="display:inline">'+o.t+'</small>').join(' · ')+'</td><td><b>'+c.resp.nome+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td></tr>';
@@ -959,6 +962,9 @@ $('seg').onchange=e=>{S.segLock=e.target.value==='1';salvarCfg();render();toast(
 $('aperto').onchange=e=>{S.aperto=e.target.value;salvarCfg();render()};
 $('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render()};
 $('sem').onchange=e=>{S.sem=+e.target.value;carregaSemana();render()};
+/* 15/12/2026 (Bruno): montar a escala de qualquer mês até dezembro do ano seguinte. A semana pertence ao mês da segunda-feira, como na Escala do mês. */
+function semOps(m){const ks=[];for(let k=0;k<110;k++)if(mesDe(k)===m)ks.push(k);$('sem').innerHTML=ks.map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');return ks}
+$('mesSel').onchange=e=>{const ks=semOps(+e.target.value);if(!ks.length)return;S.sem=ks[0];$('sem').value=S.sem;carregaSemana();render()};
 $('perfil').onchange=e=>{S.perfil=e.target.value;render()};
 $('almh').onchange=e=>poeAlmH(+e.target.value);
 $('jor').onchange=e=>{S.jor=+e.target.value===40?40:42;if(curto())S.sab=recOf(loja()).sab;salvarCfg();opcoes();sugerir();S.salvo=null;render()};
@@ -974,7 +980,8 @@ function boot(d){
   LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
-  $('sem').innerHTML=[0,1,2,3,4,5].map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');
+  {const h=new Date(),m0=h.getFullYear()*12+h.getMonth(),MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],ms=[];for(let m=Math.min(m0,mesDe(0));m<=(h.getFullYear()+1)*12+11;m++)ms.push(m);
+   $('mesSel').innerHTML=ms.map(m=>'<option value="'+m+'">'+MN[m%12]+' de '+Math.floor(m/12)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0))}
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';
