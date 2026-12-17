@@ -176,7 +176,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       }).catch(function(){});
     }catch(e){}
   }
-  var D=null, BUSCA='', FC='', LOJAS={}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={};
+  var D=null, BUSCA='', FC='', LOJAS={}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={}, TIRA=null, ERRO_TIRA='';
   function sessao(){ try{ return JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null'); }catch(e){ return null; } }
   function toast(m){ var t=document.createElement('div'); t.className='tip'; t.style.cssText='left:0;right:0;margin:auto;bottom:18px;top:auto;width:max-content;max-width:calc(100% - 24px)'; t.setAttribute('role','status'); t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},3200); }
   var coord=function(){ return D&&D.perfil==='coord'&&!(window.STDados&&STDados.visao&&STDados.visao()); };
@@ -243,23 +243,26 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   }
   function lista(){
     var P=D.pessoas.filter(filtra), g={};
-    P.forEach(function(p){ var k=(p.cargo==='sup'||p.cargo==='coord'||p.cargo==='anl'||p.cargo==='mkt')?'~sup':(p.lojas[0]||'—'); (g[k]=g[k]||[]).push(p); });
+    P.forEach(function(p){ var k=(p.cargo==='sup'||p.cargo==='coord'||p.cargo==='anl'||p.cargo==='mkt')?'~sup':(p.lojas[0]||'—'); (g[k]=g[k]||[]).push(p); if(k!=='~sup') p.lojas.slice(1).forEach(function(l){ if(l!==k) (g[l]=g[l]||[]).push(p); }); }); /* 17/12/2026 (Bruno): quem tem mais de uma loja aparece em cada uma, para poder ser tirado só daquela */
     var ks=Object.keys(g).sort();
     if(!ks.length) return '<p class="sub">Ninguém encontrado.</p>';
     var ord={ger:0,vend:1,asc:2,aux:3,anl:4,mkt:5};
     return ks.map(function(k){ var L=g[k].sort(function(a,b){return (ord[a.cargo]-ord[b.cargo])||(a.nome<b.nome?-1:1);});
       var tit=k==='~sup'?'Supervisão, coordenação e administrativo':'Loja '+k+' '+esc((LOJAS[k]||'').replace(/^\s*\d+\s*-\s*/,''))+(D.pL&&D.pL[k]!=null?' <span class="sub" style="font-weight:600">· projeção <b style="color:'+corPct(D.pL[k])+'">'+Math.round(D.pL[k]*100)+'%</b></span>':'');
-      return '<section class="card"><h2>'+tit+' <span class="sub" style="font-weight:600">· '+L.length+'</span></h2><ul class="lista">'+L.map(item).join('')+'</ul></section>'; }).join('');
+      return '<section class="card"><h2>'+tit+' <span class="sub" style="font-weight:600">· '+L.length+'</span></h2><ul class="lista">'+L.map(function(p){ return item(p,k); }).join('')+'</ul></section>'; }).join('');
   }
   var chave=function(n){return sem(n).replace(/\s*-?\s*n\s*\d+\s*$/,'').replace(/\s+\d+\s*$/,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();};
   function projVend(p){ if(p.cargo!=='vend') return null; var ks=[p.nome].concat(p.apelidos||[]).map(chave);
     var v=(D.pV||[]).filter(function(x){ return p.lojas.indexOf(x.loja)>=0&&ks.indexOf(chave(x.nome))>=0; })[0]; return v?v.pp:null; }
   function corPct(x){ return x>=1?'var(--ok)':x>=.9?'var(--warn)':'var(--bad)'; }
-  function item(p){
+  function item(p,k){
+    var varias=k&&k!=='~sup'&&p.ativo&&p.lojas.length>1&&p.lojas.indexOf(k)>=0&&podeEditar(p), bTira=varias?'<button class="btnp" type="button" data-tl="'+esc(p.codigo+'|'+k)+'" title="Tira só desta loja; continua ativo nas outras">Tirar desta loja</button>':'',
+        cTira=TIRA===p.codigo+'|'+k?'<div class="lib" role="group" aria-label="Tirar '+esc(p.nome)+' da loja '+esc(k)+'"><span class="sub" style="flex-basis:100%"><b>Tirar '+esc(p.nome)+' só da loja '+esc(k)+'?</b> Continua ativo, com o mesmo acesso, na(s) loja(s) '+esc(p.lojas.filter(function(l){return l!==k;}).join(', '))+'.</span><button class="btnp azul" type="button" data-tlok="'+esc(p.codigo+'|'+k)+'">Sim, tirar desta loja</button><button class="btnp" type="button" data-tlx="1">Cancelar</button>'+(ERRO_TIRA?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_TIRA)+'</span>':'')+'</div>':'';
+    if(varias&&k!==p.lojas[0]) return '<li style="display:block"><div class="linha" style="justify-content:space-between"><span><b>'+esc(p.nome)+'</b> <span class="cod">'+esc(p.codigo)+'</span> <span class="sub">'+esc(CARGO[p.cargo]||p.cargo)+' · também nas lojas '+esc(p.lojas.filter(function(l){return l!==k;}).join(', '))+'</span></span><span class="linha"><button class="btnp" type="button" data-ed="'+esc(p.codigo)+'">editar</button>'+bTira+'</span></div>'+cTira+'</li>';
     var ac=ehVendas(p)&&D.liberadosConhecidos?(p.liberado?'<span class="chip s-ativo">✓ com acesso</span>':'<span class="chip s-semacesso">🔒 sem acesso</span>'):'';
     var h='<li style="display:block"><div class="linha" style="justify-content:space-between"><span><b>'+esc(p.nome)+'</b> <span class="cod">'+esc(p.codigo)+'</span> <span class="sub">'+esc(CARGO[p.cargo]||p.cargo)+(p.cargo==='anl'?' · rede Só Tintas':'')+(!ehVendas(p)&&p.cargo!=='anl'&&p.lojas.length?' · lojas '+esc(p.lojas.join(', ')):'')+(p.cargo!=='sup'&&p.cargo!=='anl'&&p.supervisor?' · sup. '+esc(p.supervisor):'')+'</span>'+
       (p.travado?' <span class="sub" title="Corrigido pela coordenação">🔒</span>':'')+'</span><span class="linha">'+(function(){ var x=projVend(p); return x==null?'':'<span class="sub">projeção <b style="color:'+corPct(x)+'">'+Math.round(x*100)+'%</b></span>'; })()+ac+'<span class="sub">'+esc(quando(p.ultimo))+'</span>'+
-      (podeEditar(p)?'<button class="btnp" type="button" data-ed="'+esc(p.codigo)+'">editar</button>':'')+
+      (podeEditar(p)?'<button class="btnp" type="button" data-ed="'+esc(p.codigo)+'">editar</button>':'')+bTira+
       (mkt()&&p.ativo&&p.cargo!=='coord'?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'" title="Cria o login ou dá um PIN novo">'+(ehVendas(p)&&p.liberado===false?'Liberar acesso':'Acesso / novo PIN')+'</button>':'')+
       (!mkt()&&p.ativo&&ehVendas(p)&&p.liberado===false&&!(STDados.visao&&STDados.visao())?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'">Liberar acesso</button>':'')+
       (podeArquivar(p)?(p.ativo?'<button class="btnp" type="button" data-arq="'+esc(p.codigo)+'" title="Tira o acesso e tira dos painéis; o histórico fica">Arquivar</button>':'<button class="btnp verde" type="button" data-arq="'+esc(p.codigo)+'">Restaurar</button>'):'')+'</span></div>';
@@ -272,7 +275,16 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     if(ARQ===p.codigo) h+=p.ativo
       ? '<div class="lib" role="group" aria-label="Arquivar '+esc(p.nome)+'"><span class="sub" style="flex-basis:100%"><b>Arquivar '+esc(p.nome)+'?</b> Ele perde o acesso ao app na hora e sai do cadastro ativo. O histórico (vendas, PDI, ranking) fica guardado e dá para restaurar depois.</span><button class="btnp azul" type="button" data-arqok="'+esc(p.codigo)+'">Sim, arquivar</button><button class="btnp" type="button" data-arqx="1">Cancelar</button>'+(ERRO_ARQ[p.codigo]?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_ARQ[p.codigo])+'</span>':'')+'</div>'
       : '<div class="lib" role="group" aria-label="Restaurar '+esc(p.nome)+'"><input id="arqPin" inputmode="numeric" maxlength="6" placeholder="PIN inicial" aria-label="PIN inicial para restaurar"><button class="btnp azul" type="button" data-arqok="'+esc(p.codigo)+'">Restaurar</button><button class="btnp" type="button" data-arqx="1">Cancelar</button><span class="sub" style="flex-basis:100%">Volta ao cadastro ativo e o acesso é religado com este PIN; no primeiro acesso o app pede para trocar.</span>'+(ERRO_ARQ[p.codigo]?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_ARQ[p.codigo])+'</span>':'')+'</div>';
-    return h+'</li>';
+    return h+cTira+'</li>';
+  }
+  function tirarDaLoja(par){
+    var c=par.split('|')[0], l=par.split('|')[1], p=D.pessoas.filter(function(x){return x.codigo===c;})[0]; if(!p) return;
+    var resto=p.lojas.filter(function(x){return x!==l;}); if(!resto.length||resto.length===p.lojas.length) return;
+    var bt=document.querySelector('[data-tlok]'); if(bt){ bt.disabled=true; bt.textContent='Gravando…'; }
+    STDados.chamar('pessoaSalvar',{codigo:p.codigo,nome:p.nome,cargo:p.cargo,lojas:resto,supervisor:p.supervisor,ativo:p.ativo,apelidos:p.apelidos}).then(function(r){
+      if(!r||!r.ok) throw new Error((r&&r.erro)||'Não gravou.');
+      TIRA=null; toast('✓ '+p.nome+' saiu da loja '+l+' e continua na(s) loja(s) '+resto.join(', ')+'.'); carregar();
+    }).catch(function(e){ ERRO_TIRA=e.message||'Sem conexão: nada foi gravado.'; montar(); });
   }
   function arquivar(codigo){
     var p=D.pessoas.filter(function(x){return x.codigo===codigo;})[0]; if(!p) return;
@@ -549,6 +561,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     if(b.dataset.libok){ liberar(b.dataset.libok); return; }
     if(b.dataset.arq){ ARQ=b.dataset.arq; ERRO_ARQ[ARQ]=''; montar(); var ip=$('arqPin'); if(ip) ip.focus(); return; }
     if(b.dataset.arqx){ ARQ=null; montar(); return; }
+    if(b.dataset.tl){ TIRA=b.dataset.tl; ERRO_TIRA=''; montar(); return; }
+    if(b.dataset.tlx){ TIRA=null; montar(); return; }
+    if(b.dataset.tlok){ tirarDaLoja(b.dataset.tlok); return; }
     if(b.dataset.arqok){ arquivar(b.dataset.arqok); return; }
     if(b.dataset.sinc){ b.disabled=true; b.textContent='Atualizando…'; STDados.chamar('pessoasSincronizar').then(function(r){ toast(r&&r.ok?'Atualizado: '+r.novos+' novos, '+r.atualizados+' ajustados.':(r&&r.erro)||'Não atualizou.'); carregar(); }).catch(function(x){ toast(x.message); carregar(); }); return; }
     if(b.dataset.sd!=null){ var s=D.semDono[+b.dataset.sd], cod=$('sd'+b.dataset.sd).value; if(!cod){ toast('Escolha a pessoa.'); return; }

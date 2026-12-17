@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v393",
+      "data": "17/12/2026",
+      "hora": "15:15",
+      "itens": [
+        {
+          "painel": "Cadastro da Equipe",
+          "o_que": "Quem responde por mais de uma loja passa a aparecer em cada uma delas, com o botão \"Tirar desta loja\": a pessoa sai só daquela loja e continua ativa, com o mesmo acesso, nas outras. \"Arquivar\" continua tirando a pessoa de todas.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v392",
       "data": "17/12/2026",
       "hora": "14:40",
