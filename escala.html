@@ -226,6 +226,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
 <script>
 let DIAS=[];
 /* dia de semana de maior movimento da loja: maior índice de faturamento entre segunda e sexta */
+const ADM='400';
 const forte=l=>{const W=['seg','ter','qua','qui','sex'];let k=0;(l.idx||[]).forEach((v,i)=>{if(v>l.idx[k])k=i});return l.idx&&l.idx.length?[W[k],l.idx[k]]:['',0]};
 const DIA7=6048e5,D1=864e5;
 const SEG0=(()=>{const d=new Date();d.setHours(12,0,0,0);if(d.getDay()===0)d.setDate(d.getDate()+1);return new Date(d.getTime()-((d.getDay()+6)%7)*D1)})();
@@ -366,7 +367,7 @@ function fixo(){ // dia fixo de cada pessoa no mês; loja().dias vem do menor pa
     if(o){f[ch.id]=f[o.id];f[o.id]=df}else{const d=DV.find(x=>x!==df&&!V.some(q=>q!==ch&&f[q.id]===x));if(d)f[ch.id]=d}
   }
   // assistente e auxiliar: o dia com menos gente de folga (empate: o de menor fluxo), para a loja pequena não ficar com uma pessoa só
-  P.filter(p=>p.cargo==='Assistente'||p.cargo==='Auxiliar').forEach(p=>{const n=d=>Object.values(f).filter(x=>x===d).length,tp=topV(),ok=DV.filter(d=>!(p.cargo==='Auxiliar'&&tp&&f[tp.id]===d));f[p.id]=[...(ok.length?ok:DV)].sort((x,y)=>n(x)-n(y))[0]});
+  P.filter(p=>p.cargo==='Assistente'||p.cargo==='Auxiliar'||p.cargo==='Administrativo').forEach(p=>{const n=d=>Object.values(f).filter(x=>x===d).length,tp=topV(),ok=DV.filter(d=>!(p.cargo==='Auxiliar'&&tp&&f[tp.id]===d));f[p.id]=[...(ok.length?ok:DV)].sort((x,y)=>n(x)-n(y))[0]});
   return f;
 }
 /* Folga fixa por pessoa (Bruno, 15/12/2026): a coordenação escolhe o dia de folga de cada colaborador (CFG.fol: nome → dia). Quem tem dia fixo sai do rodízio do sábado; fixo no sábado folga todo sábado. */
@@ -411,7 +412,7 @@ function sabAnterior(k){const sv=SALVOS[loja().c+'|'+semKey(k-1)],F=filaSab(k);
   if(sv&&sv.folga)return F.find(p=>Object.keys(sv.folga).some(n=>sv.folga[n]==='sab'&&STEquipe.mesmo(n,p.nome)))||null;
   const a=sabDaSemana(k-1);return a&&P.includes(a)?a:null}
 function calc(k){const F=ferSem(k),bk=P;P=P.filter(p=>!F[p.id]);try{const f=fixo(),p=sabDaSemana(k);if(p)f[p.id]='sab';
-  if(S.crit==='rot'){const m=rotDias(k),g=ger(),tp=topV(),D=loja().dias.filter(d=>d!=='seg'&&d!=='sab'),AX=P.filter(q=>(q.cargo==='Assistente'||q.cargo==='Auxiliar')&&!folFixa(q));
+  if(S.crit==='rot'){const m=rotDias(k),g=ger(),tp=topV(),D=loja().dias.filter(d=>d!=='seg'&&d!=='sab'),AX=P.filter(q=>(q.cargo==='Assistente'||q.cargo==='Auxiliar'||q.cargo==='Administrativo')&&!folFixa(q));
     P.forEach(q=>{if(m[q.id])f[q.id]=m[q.id]});AX.forEach(q=>delete f[q.id]);
     AX.forEach(q=>{const n=d=>Object.keys(f).filter(id=>f[id]===d).length,ok=D.filter(d=>!(g&&f[g.id]===d)&&!(q.cargo==='Auxiliar'&&tp&&f[tp.id]===d));f[q.id]=[...(ok.length?ok:D)].sort((x,y)=>n(x)-n(y))[0]})}
   if(S.crit==='esc'){const a=sabAnterior(k);if(a&&a!==p&&!folFixa(a)){const meu=f[a.id],o=P.find(q=>q!==a&&f[q.id]==='sex'&&!folFixa(q));if(o&&meu&&meu!=='sex'&&meu!=='sab')f[o.id]=meu;f[a.id]='sex'}}P.forEach(q=>{const d=folFixa(q);if(d)f[q.id]=d});return f}finally{P=bk}}
@@ -553,7 +554,7 @@ function alertas(){
     if(d==='seg')continue;
     const fora=P.filter(p=>S.folga[p.id]===d||ausente(p,d));
     const vend=P.filter(p=>p.cargo.startsWith('Vend')&&S.folga[p.id]!==d&&!ausente(p,d)).length;
-    if(vend<1){const nv=P.filter(p=>p.cargo.startsWith('Vend')).length;(nv<=1?warn:bad).push(nv<=1?'Loja com 1 vendedor: na '+NOME_DIA[d]+' o balcão fica sem vendedor.':'Nenhum vendedor escalado na '+NOME_DIA[d]+'.')}
+    if(vend<1&&loja().c!==ADM){const nv=P.filter(p=>p.cargo.startsWith('Vend')).length;(nv<=1?warn:bad).push(nv<=1?'Loja com 1 vendedor: na '+NOME_DIA[d]+' o balcão fica sem vendedor.':'Nenhum vendedor escalado na '+NOME_DIA[d]+'.')}
     if(d!=='sab'&&fora.length>Math.max(2,Math.ceil(P.length/4)))warn.push('Mais de 2 pessoas de folga na '+NOME_DIA[d]+'.');
   }
   for(const [d] of DIAS){
@@ -607,9 +608,9 @@ function vSemana(){
      +'<div class="kpi '+(bad.length?'bad':'ok')+'"><b>'+bad.length+'</b><span>regras quebradas</span></div>'
      +'<div class="kpi '+(warn.length?'warn':'ok')+'"><b>'+warn.length+'</b><span>avisos</span></div></div>';
   }
-  if(S.perfil==='coord')h+=orientacao(); // 16/12/2026 (Bruno): tela limpa para gerente e supervisor
+  if(S.perfil==='coord'&&loja().c!==ADM)h+=orientacao(); // 16/12/2026 (Bruno): tela limpa para gerente e supervisor
   if(S.semEquipe)h+='<div class="alert warn" style="margin:0 0 12px">Esta loja não aparece no INDICADORES de 06/11: usando uma equipe de exemplo.</div>';
-  else if(S.equipe==='real'&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
+  else if(S.equipe==='real'&&loja().c!==ADM&&!P.some(p=>p.id==='g'))h+='<div class="alert warn" style="margin:0 0 12px">Gerente não identificado no INDICADORES desta loja. As travas ligadas ao gerente ficam sem efeito até ele ser incluído.</div>';
   {const RS=resp(),V=vends(),co=PFREAL==='coord'&&!RO&&REAL,C=CFG[loja().c]||{},M=C.resp||[],op=n=>'<option value="">Automático</option>'+V.map(p=>'<option'+(n&&STEquipe.mesmo(p.nome,n)?' selected':'')+'>'+p.nome+'</option>').join('');
    CTLX=(co?'<label>Vendedor Responsável 1<select id="r1" onchange="poeResp()">'+op(M[0])+'</select></label><label>Vendedor Responsável 2<select id="r2" onchange="poeResp()">'+op(M[1])+'</select></label><label>Vendedor TOP<select id="rt" onchange="poeResp()">'+op(C.top)+'</select></label>':'<span class="note" style="grid-column:1/-1">Vendedores responsáveis: '+(respMarc()?RS.map(p=>p.nome).join(' e '):'não marcados')+(topMarc()?' · TOP: '+topMarc().nome:'')+'</span>')+'<span class="note" style="grid-column:1/-1">Marque quem é o Resp 1, o Resp 2 e o TOP desta loja: as etiquetas só aparecem para quem foi marcado. Só o gerente e os vendedores responsáveis abrem e fecham a loja; responsável de férias é coberto, naquela semana, pelo vendedor com mais tempo de casa. Em "Automático" o app segue usando, sem etiqueta, os dois vendedores com mais tempo de casa e o de maior performance.</span>'} // 15/12/2026 (Bruno): responsáveis e botões da semana ficam no quadro de seleções do topo (#ctlx)
   if(S.perfil!=='coord')CTLX=''; // tela limpa: marcação de responsáveis e TOP só para a coordenação
@@ -960,7 +961,7 @@ function escalaLoja(i){
   const r={P,f:calc(S.sem)};
   [S.loja,S.sab,S.segLock,S.min2,P,S.ini,S.fim,S.jor]=bk;TOP=t0;return r;
 }
-const CG=['Gerente','Assistente','Vendedor','Auxiliar'],CGC={Gerente:'#cde2fb',Assistente:'#fbd9cb',Vendedor:'#c9efe0',Auxiliar:'#fbe7b8'},CGL={Gerente:'G',Assistente:'A',Vendedor:'V',Auxiliar:'X'};
+const CG=['Gerente','Assistente','Vendedor','Auxiliar','Administrativo'],CGC={Gerente:'#cde2fb',Assistente:'#fbd9cb',Vendedor:'#c9efe0',Auxiliar:'#fbe7b8',Administrativo:'#e2d6f7'},CGL={Gerente:'G',Assistente:'A',Vendedor:'V',Auxiliar:'X',Administrativo:'M'};
 function vGeral(){
   if(S.perfil==='vendedor')return '<p>Esta visão é para gerente, supervisor e coordenação.</p>';
   let niv=S.nivel;if(S.perfil==='gerente')niv='loja';else if(S.perfil==='supervisor'&&niv==='rede')niv='reg';
@@ -1026,6 +1027,11 @@ function metasDoMes(tk){return fetch(API_PAINEL,{method:'POST',headers:{'Content
 function boot(d){
   const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES,METAS):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
   LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
+  /* 17/12/2026 (Bruno): o Administrativo entra como se fosse uma loja (código 400), com quem está no Cadastro com o cargo "Outro".
+     Só para coordenação e análise: o servidor recorta as lojas dos demais perfis pelo crachá. Folga como a de assistente e auxiliar (durante a semana). */
+  {const adm=(PES||[]).filter(p=>p&&p.ativo&&p.cargo==='outro');if(adm.length&&LOJAS.length&&['coord','anl'].includes(d.pf||'coord')&&!LOJAS.some(l=>l.c===ADM)){
+    LOJAS=LOJAS.concat([{c:ADM,n:'Administrativo',sab:'c',fraca:'a',duas:0,dias:['ter','qua','qui','sex','seg'],seg:0,recSab:'',recSem:'',idx:[100,100,100,100,100]}]);
+    EQUIPES[ADM]=adm.map((p,i)=>({id:'m'+(i+1),nome:p.nome,cargo:'Administrativo',pct:null,sem:0}))}}
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
   {const h=new Date(),m0=h.getFullYear()*12+h.getMonth(),MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],ms=[];for(let m=Math.min(m0,mesDe(0));m<=(h.getFullYear()+1)*12+11;m++)ms.push(m);
