@@ -545,7 +545,7 @@ function cobre(d,f=S.folga){
   const T=plano(f),fn=d==='sab'?parseInt(SB(S.sab)[2]):S.fim,an=d==='sab'?(S.sab==='curto9'?9:8):S.ini;
   const pres=P.map(p=>({p,o:T[p.id][d]})).filter(x=>x.o).map(x=>({p:x.p,o:x.o,t:lab(x.o)}));
   const g=pres.find(o=>o.p.id==='g');
-  const resp=g?g.p:(pres.find(o=>o.p.id===TOP)||pres.find(o=>o.p.id==='a')||pres[0]).p;
+  const resp=g?g.p:(pres.find(o=>o.p.id===TOP)||pres.find(o=>o.p.id==='a')||pres[0]||{}).p; // dia sem ninguém (todos de folga): sem responsável, em vez de quebrar a tela
   return {pres,resp,subst:!g,fim:fn+'h',ini:an+'h',abre:pres.filter(x=>x.o.a===an),fecha:pres.filter(x=>x.o.b>=fn-1e-6)};
 }
 function alertas(){
@@ -559,6 +559,7 @@ function alertas(){
   }
   for(const [d] of DIAS){
     const c=cobre(d),min=d==='sab'&&curto()?1:(S.min2?2:1);
+    if(!c.pres.length&&loja().c===ADM)continue; // Administrativo com todos de folga no dia (sábado sem expediente): não é ponta descoberta
     if(ESP[ddmm(dataDe(d))]!==undefined)continue; // dia de horário especial: as pontas normais não valem
     if(d!=='sab'||!curto()){const Q=qual();if(Q.length&&!c.abre.some(x=>Q.includes(x.p)))warn.push('Na '+NOME_DIA[d]+' ninguém responsável abre a loja (gerente ou vendedor responsável).');if(Q.length&&!c.fecha.some(x=>Q.includes(x.p)))warn.push('Na '+NOME_DIA[d]+' ninguém responsável fecha a loja (gerente ou vendedor responsável).')}
     if(c.abre.length<min)warn.push('Abertura da '+NOME_DIA[d]+' com '+c.abre.length+' pessoa(s) às '+c.ini+'.');
@@ -636,7 +637,7 @@ function vSemana(){
     const C=DIAS.map(([d])=>cobre(d)),nm=a=>a.map(o=>o.p.nome).join(', ')||'—';
     const lin=(t,fn)=>'<tr class="cob"><td class="nome"><b>'+t+'</b></td>'+C.map(fn).join('')+'<td></td><td></td><td></td></tr>';
     h+='<tr class="cob"><th colspan="'+(DIAS.length+4)+'" style="text-align:left">Quem cobre a loja</th></tr>'
-     +lin('Responsável',c=>'<td><b>'+c.resp.nome+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td>')
+     +lin('Responsável',c=>'<td><b>'+(c.resp?c.resp.nome:'—')+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td>')
      +lin('Na loja',c=>'<td>'+c.pres.length+' de '+P.length+'</td>')
      +lin('Abre',c=>'<td>'+nm(c.abre)+'<br><small>'+c.ini+'</small></td>')
      +lin('Fecha',c=>'<td>'+nm(c.fecha)+'<br><small>'+c.fim+'</small></td>');
@@ -656,7 +657,7 @@ function vFila(){
   for(const k of (S.sem>5?mesKs().filter(k=>k>=0):[0,1,2,3,4,5])){
     const sv=SALVOS[loja().c+'|'+semKey(k)],f=calc(k);if(sv&&sv.folga)P.forEach(q=>{if(sv.folga[q.nome])f[q.id]=sv.folga[q.nome]});
     const c=cobre('sab',f),fol=P.filter(q=>f[q.id]==='sab').map(q=>q.nome+' <small style="display:inline">('+q.cargo+')</small>').join('<br>');
-    h+='<tr'+(k===S.sem?' style="outline:2px solid var(--red);outline-offset:-2px"':'')+'><td>'+dm(new Date(semIni(k).getTime()+5*D1))+(sv?'<br><small>gravada</small>':'')+'</td><td class="nome"><b>'+fol+'</b></td><td class="nome">'+c.pres.map(o=>o.p.nome+' <small style="display:inline">'+o.t+'</small>').join(' · ')+'</td><td><b>'+c.resp.nome+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td></tr>';
+    h+='<tr'+(k===S.sem?' style="outline:2px solid var(--red);outline-offset:-2px"':'')+'><td>'+dm(new Date(semIni(k).getTime()+5*D1))+(sv?'<br><small>gravada</small>':'')+'</td><td class="nome"><b>'+fol+'</b></td><td class="nome">'+c.pres.map(o=>o.p.nome+' <small style="display:inline">'+o.t+'</small>').join(' · ')+'</td><td><b>'+(c.resp?c.resp.nome:'—')+'</b>'+(c.subst?'<br><span class="tag">substitui a gerente</span>':'')+'</td></tr>';
   }
   h+='</table></div><h3>Ordem do rodízio — gerente e vendedores</h3><div class="wrap"><table><tr><th>Posição</th><th style="text-align:left">Pessoa</th><th>Performance (média de 90 dias)</th><th>Dia fixo de folga no mês</th></tr>';
   const fx=fixo();filaSab(S.sem).forEach((p,i)=>h+='<tr><td>'+(i+1)+'º</td><td class="nome"><b>'+p.nome+'</b><small>'+p.cargo+'</small></td><td>'+(perf(p)==null?'sem meta':perf(p)+'%'+(p.pct90==null?' <small>(só o último mês fechado)</small>':''))+'</td><td>'+(NOME_DIA[fx[p.id]]||'—')+'</td></tr>');
@@ -1029,7 +1030,7 @@ function boot(d){
   LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
   /* 17/12/2026 (Bruno): o Administrativo entra como se fosse uma loja (código 400), com quem está no Cadastro com o cargo "Outro".
      Só para coordenação e análise: o servidor recorta as lojas dos demais perfis pelo crachá. Folga como a de assistente e auxiliar (durante a semana). */
-  {const adm=(PES||[]).filter(p=>p&&p.ativo&&p.cargo==='outro');if(adm.length&&LOJAS.length&&['coord','anl'].includes(d.pf||'coord')&&!LOJAS.some(l=>l.c===ADM)){
+  {const adm=(PES||[]).filter(p=>p&&p.ativo&&(p.cargo==='outro'||(p.lojas||[]).includes(ADM))); /* cargo "Outro" ou loja 400 no Cadastro (ex.: Marketing lotado no administrativo) */if(adm.length&&LOJAS.length&&['coord','anl'].includes(d.pf||'coord')&&!LOJAS.some(l=>l.c===ADM)){
     LOJAS=LOJAS.concat([{c:ADM,n:'Administrativo',sab:'c',fraca:'a',duas:0,dias:['ter','qua','qui','sex','seg'],seg:0,recSab:'',recSem:'',idx:[100,100,100,100,100]}]);
     EQUIPES[ADM]=adm.map((p,i)=>({id:'m'+(i+1),nome:p.nome,cargo:'Administrativo',pct:null,sem:0}))}}
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
