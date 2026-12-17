@@ -142,7 +142,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
   <label>Trava de folga na segunda
     <select id="seg"><option value="1">Sim</option><option value="0">Não</option></select>
   </label>
-  <label>Gerente pode alterar
+  <label>Gerente e supervisor podem alterar
     <select id="ged"><option value="0">Não</option><option value="1">Sim</option></select>
   </label>
   <label id="lbPerfil" style="display:none">Ver como (simulação)
@@ -282,7 +282,7 @@ const hm=m=>Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 let RO=false,PFREAL='coord';
 const gedOk=()=>!!(CFG[loja().c]||{}).ged; // 16/12/2026 (Bruno): gerente só altera a escala da loja que a coordenação liberar; sem a marca, só visualiza
-const podeEditar=()=>!RO&&(S.perfil==='gerente'?gedOk():S.perfil==='supervisor'||S.perfil==='coord');
+const podeEditar=()=>!RO&&(S.perfil==='coord'||((S.perfil==='gerente'||S.perfil==='supervisor')&&gedOk())); // 17/12/2026 (Bruno): supervisor também só movimenta folga onde a coordenação liberar
 
 function filaPerf(){return P.filter(p=>p.pct!==null).sort((a,b)=>b.pct-a.pct||b.sem-a.sem)}
 function filaRod(){return P.filter(p=>p.pct===null).sort((a,b)=>b.sem-a.sem)}
@@ -846,7 +846,7 @@ function render(){
   setDias();$('sub').textContent=loja().c+' '+loja().n+' · Semana de '+dm(semIni(S.sem))+' a '+dm(new Date(semIni(S.sem).getTime()+5*D1))+' · Escala 5x2 · '+JOR()+'h semanais';
   $('tabs').innerHTML=TABS.map(([k,l])=>'<button class="'+(S.tab===k?'on':'')+'" onclick="S.tab=\''+k+'\';render()">'+l+'</button>').join('');
   $('view').innerHTML=vDiverg()+{semana:vSemana,fila:vFila,feriados:vFeriados,banco:vBanco,geral:vGeral,mes:vMes,ferias:()=>vFeriasLoja()+'<h3>Prazos de férias — em preparação</h3><p>Esta área vai avisar quem está com férias vencendo, por loja, região e rede. Falta entrar o arquivo do RH com as datas de admissão.</p>'}[S.tab]();$('ctlx').innerHTML=S.tab==='semana'?CTLX:'';
-  const co=S.perfil==='coord'&&!RO;['seg','ged','hor','sab','aperto','crit','vagas','equipe','jor','almh','modo'].forEach(k=>{$(k).disabled=!co;const lb=$(k).closest('label');if(lb)lb.classList.toggle('oc',S.perfil!=='coord')});$('rodape').classList.toggle('oc',S.perfil!=='coord');$('trava').textContent=S.perfil==='gerente'&&!gedOk()?'🔒 Nesta loja a escala está só para consulta. Alterações são alinhadas com a supervisão.':'';$('modo').disabled=!co||!curto();$('trava').style.display=S.perfil==='gerente'&&!gedOk()?'block':'none';
+  const co=S.perfil==='coord'&&!RO;['seg','ged','hor','sab','aperto','crit','vagas','equipe','jor','almh','modo'].forEach(k=>{$(k).disabled=!co;const lb=$(k).closest('label');if(lb)lb.classList.toggle('oc',S.perfil!=='coord')});$('rodape').classList.toggle('oc',S.perfil!=='coord');$('trava').textContent=S.perfil!=='coord'&&!gedOk()?'🔒 Nesta loja a escala está só para consulta. Alterações são alinhadas com a supervisão.':'';$('modo').disabled=!co||!curto();$('trava').style.display=S.perfil!=='coord'&&!gedOk()?'block':'none';
 }
 $('equipe').onchange=e=>{S.equipe=e.target.value;montaEquipe();sugerir();render()};
 const HOR={'8-18':'8h às 18h'}; // todas as lojas abrem às 8h (Bruno, 10/12/2026) e fecham às 18h (15/11/2026)
@@ -1002,7 +1002,7 @@ function salvarCfg(dado){ // dado=true: férias, banco ou responsáveis (vale o 
 function trocaLoja(i){S.loja=i;S.jor=(CFG[loja().c]||{}).jor===40?40:42;$('jor').value=S.jor;aplicaRec(loja());aplicaCfg();montaEquipe();opcoes();['modo','aperto','crit'].forEach(k=>$(k).value=S[k]);$('vagas').value=S.vagas;carregaSemana();render()}
 $('hor').onchange=e=>{[S.ini,S.fim]=e.target.value.split('-').map(Number);salvarCfg();render()};
 $('loja').onchange=e=>trocaLoja(+e.target.value);
-$('ged').onchange=e=>{(CFG[loja().c]=CFG[loja().c]||{}).ged=e.target.value==='1'||undefined;salvarCfg().then(ok=>ok&&toast(gedOk()?'O gerente desta loja pode alterar folgas e almoço e salvar a escala.':'O gerente desta loja só visualiza a escala.'));render()};
+$('ged').onchange=e=>{(CFG[loja().c]=CFG[loja().c]||{}).ged=e.target.value==='1'||undefined;salvarCfg().then(ok=>ok&&toast(gedOk()?'Gerente e supervisor desta loja podem alterar folgas e almoço e salvar a escala.':'Gerente e supervisor desta loja só visualizam a escala.'));render()};
 $('seg').onchange=e=>{S.segLock=e.target.value==='1';salvarCfg();render();toast(S.segLock?'Segunda travada: ninguém folga na segunda nesta loja.':'Segunda desbloqueada nesta loja: a folga na segunda pode ser marcada à mão.')};
 $('aperto').onchange=e=>{S.aperto=e.target.value;salvarCfg();render()};
 $('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render();toast(S.crit==='alt'?'Sábado alternado entre o gerente e os vendedores. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='rot'?'Sábado Rotatório: cada um desce um dia por semana (sábado, sexta, quinta…), pulando o dia mais forte da loja. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='esc'?'Escada: quem folgou no sábado folga na sexta da semana seguinte. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':'Sábado em rodízio entre o gerente e os vendedores.')};
