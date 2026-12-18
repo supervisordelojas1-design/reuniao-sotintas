@@ -2,6 +2,34 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v398",
+      "data": "18/12/2026",
+      "hora": "00:20",
+      "itens": [
+        {
+          "painel": "PDI Semanal",
+          "o_que": "O PDI agora mostra a folga da semana, tirada da escala gravada, e o valor por dia trabalhado: a meta que falta é dividida só pelos dias em que a pessoa está na loja. O gerente vê a própria folga e quem da equipe está fora em cada dia.",
+          "para": [
+            "coord",
+            "anl",
+            "sup",
+            "ger",
+            "vend"
+          ]
+        },
+        {
+          "painel": "PDI",
+          "o_que": "O PDI mensal lista os dias fora da loja até o fim do mês (folga, férias, banco de horas) e faz a conta do ritmo diário só com os dias trabalhados.",
+          "para": [
+            "coord",
+            "anl",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v397",
       "data": "17/12/2026",
       "hora": "23:35",

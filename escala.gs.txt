@@ -140,3 +140,63 @@ function escBase_(d, nome) {
   } finally { lock.releaseLock(); }
   return { ok: true, lojas: b.lojas.length, pessoas: Object.keys(b.equipes).reduce(function (s, k) { return s + b.equipes[k].length; }, 0), em: b.em };
 }
+
+/* ==========================================================================
+   18/12/2026 (Bruno): o PDI semanal e o mensal mostram a folga da escala e
+   contam só os dias trabalhados. Só vale a escala GRAVADA (aba ESCALA); a
+   sugestão automática existe só na tela. Dias sem trabalhar, de segunda a
+   sábado: f = folga, fer = férias, bh = banco de horas, fc = folga contemplada.
+   Na semana com folga remarcada a pessoa trabalha os seis dias.
+   ========================================================================== */
+var ESC_AUS_ = null, ESC_D6_ = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+function escAusDados_() {
+  if (ESC_AUS_) return ESC_AUS_;
+  var ss = SpreadsheetApp.getActive(), S = {}, C = {};
+  var a = ss.getSheetByName(ESC_ABA);
+  if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 3).getValues().forEach(function (l) {
+    try { var sem = l[1] instanceof Date ? Utilities.formatDate(l[1], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(l[1]); S[escLoja_(l[0]) + '|' + sem] = JSON.parse(l[2]).folga || {}; } catch (e) {}
+  });
+  var g = ss.getSheetByName(ESC_ABA_CFG);
+  if (g && g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).getValues().forEach(function (l) {
+    if (String(l[0]) === '_perfis') return;
+    try { C[escLoja_(l[0])] = JSON.parse(l[1]); } catch (e) {}
+  });
+  return (ESC_AUS_ = { S: S, C: C });
+}
+function escDia_(iso, n) { var p = String(iso).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function escSeg_(iso) { var p = String(iso).split('-'), w = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); return escDia_(iso, -((w + 6) % 7)); }
+function escFimMes_(iso) { var p = String(iso).split('-'); return new Date(Date.UTC(+p[0], +p[1], 0)).toISOString().slice(0, 10); }
+function escAus_(loja, nome, de, ate) {
+  var D = escAusDados_(), lj = escLoja_(loja), cfg = D.C[lj] || {}, off = [], sem = [], eu = function (e) { return mesmo_(e.n, nome); };
+  var fer = (cfg.ferias || []).filter(eu), ban = (cfg.banco || []).filter(eu), rem = (cfg.rem || []).filter(eu);
+  for (var s = escSeg_(de); s <= ate; s = escDia_(s, 7)) {
+    var f = D.S[lj + '|' + s], fg = '', dias = ESC_D6_.map(function (x, i) { return escDia_(s, i); });
+    if (!f) sem.push(s);
+    else if (f[nome]) fg = f[nome];
+    else Object.keys(f).forEach(function (n) { if (!fg && mesmo_(n, nome)) fg = f[n]; });
+    if (rem.some(function (e) { return dias.indexOf(e.d) >= 0; })) fg = '';
+    dias.forEach(function (d, i) {
+      if (d < de || d > ate) return;
+      var t = fer.some(function (e) { return e.i <= d && d <= e.f; }) ? 'fer' : ban.some(function (e) { return e.d === d; }) ? 'bh' : rem.some(function (e) { return e.c === d; }) ? 'fc' : ESC_D6_[i] === fg ? 'f' : '';
+      if (t) off.push({ d: d, t: t });
+    });
+  }
+  return { off: off, sem: sem };
+}
+/* PDI semanal: da segunda da semana até o fim do mês (ou até o sábado, se a semana vira o mês) */
+function escAusPdi_(loja, nome, seg) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(seg)) || !nome) return null;
+  var fim = escFimMes_(seg), sab = escDia_(seg, 5), r = escAus_(loja, nome, seg, fim > sab ? fim : sab);
+  r.seg = seg; r.fim = fim; return r;
+}
+/* quem da equipe não trabalha em cada dia da semana (para o gerente planejar a cobertura) */
+function escAusEquipe_(loja, seg) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(seg))) return null;
+  var f = escAusDados_().S[escLoja_(loja) + '|' + seg], out = {};
+  if (!f) return null;
+  Object.keys(f).forEach(function (n) { var o = escAus_(loja, n, seg, escDia_(seg, 5)).off; if (o.length) out[n] = o; });
+  return out;
+}
+
+/* conferência no editor (só leitura): Executar > escAusTeste */
+function escAusTeste() { var D = escAusDados_(), k = Object.keys(D.S).sort().pop() || '', p = k.split('|'), n = Object.keys(D.S[k] || {})[0] || ''; Logger.log(JSON.stringify({ semanas: Object.keys(D.S).length, lojas: Object.keys(D.C).length, ultima: k, pessoa: escAusPdi_(p[0], n, p[1]), equipe: Object.keys(escAusEquipe_(p[0], p[1]) || {}).length, jan: escAus_('002', Object.keys(D.S['002|2027-01-04'] || {})[1] || '', '2027-01-04', '2027-01-31') })); }

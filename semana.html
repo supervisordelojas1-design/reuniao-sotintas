@@ -152,10 +152,10 @@ h3{font-size:14px;margin:0 0 6px}
   function carregar(){
     return STDados.chamar('semana').then(function(j){
       if(!j||!j.ok) throw new Error((j&&j.erro)||'O servidor não respondeu.');
-      D=j; var ps=[];
+      D=j; (j.linhas||[]).forEach(function(l){ if(l.comp&&l.esc) l.comp.esc=l.esc; }); var ps=[];
       if(j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaSup').then(function(k){ SUPD=(k&&k.ok)?k:null; }).catch(function(){ SUPD=null; }));
       if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(banco('pdiGerHoraLer').then(function(k){ GERHORA=(k&&k.ok)?k:null; }).catch(function(){ GERHORA=null; }));
-      if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaGer').then(function(k){ GERD=(k&&k.ok)?k:null; }).catch(function(){ GERD=null; }));
+      if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaGer').then(function(k){ GERD=(k&&k.ok)?k:null; ((GERD&&GERD.linhas)||[]).forEach(function(x){ if(x.ficha&&x.esc){ x.ficha.esc=x.esc; x.ficha.escEq=x.escEq; } }); }).catch(function(){ GERD=null; }));
       return Promise.all(ps);
     }).then(function(){ montar(); }).catch(function(e){ $('raiz').innerHTML='<div class="card"><h2>Não consegui abrir</h2><p class="sub">'+esc(e.message||e)+'</p><button class="btn azul" type="button" id="deNovo">Tentar de novo</button></div>'; $('deNovo').onclick=carregar; });
   }
@@ -180,16 +180,49 @@ h3{font-size:14px;margin:0 0 6px}
   /* 17/11/2026 (Bruno): ligações de orçamento, carteira, pós-venda e pintores só valem se lançadas no CRM do app */
   var CRM_REGRA='As ações de ligação para orçamentos em aberto, carteira de clientes, pós-venda e pintores só serão validadas se estiverem lançadas no CRM do app, na aba de cada área (Orçamentos, Carteira, Pós-venda e Pintores).';
   function crmNota(){ return '<div class="comp" style="border-left-color:var(--bad);background:var(--badbg)"><b style="color:var(--bad)">⚠ Validação pelo CRM</b><div style="margin-top:4px">'+esc(CRM_REGRA)+'</div><div style="margin-top:6px"><a class="btn" style="display:inline-block;text-decoration:none;padding:6px 12px" href="crm.html">Abrir o CRM</a></div></div>'; }
+  /* 18/12/2026 (Bruno): o PDI mostra a folga da escala gravada e faz a conta só com os dias trabalhados.
+     esc = {seg, fim, off:[{d,t}], sem:[segundas sem escala gravada]} vem do servidor; sem escala gravada, a conta fica como era. */
+  var MEU=null;
+  var ESCT={f:'folga',fer:'férias',bh:'banco de horas',fc:'folga contemplada'}, ESCD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  function escDm(d){ return d.slice(8,10)+'/'+d.slice(5,7); }
+  function escDiaTxt(o){ return ESCD[new Date(o.d+'T12:00').getDay()]+', '+escDm(o.d)+(o.t!=='f'?' ('+ESCT[o.t]+')':''); }
+  function escSab(e){ var p=e.seg.split('-'), d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+5)); return d.toISOString().slice(0,10); }
+  function escCalc(c){
+    var e=c&&c.esc; if(!e||!e.seg) return null;
+    var sab=escSab(e), sm=(e.off||[]).filter(function(o){return o.d<=sab;}), mes=(e.off||[]).filter(function(o){return o.d<=e.fim;});
+    var gravada=(e.sem||[]).indexOf(e.seg)<0, falta=Math.max(0,(c.meta||0)-(c.fat||0)), R=c.dia>0&&falta>0?Math.round(falta/c.dia):0, W=Math.max(1,R-mes.length);
+    return {e:e, sm:sm, mes:mes, gravada:gravada, falta:falta, R:R, W:W, diaT:R&&mes.length&&gravada?falta/W:0, semSem:(e.sem||[]).filter(function(s){return s!==e.seg&&s<=e.fim;}).length, trab:6-sm.length};
+  }
+  function escKpi(c){ var x=escCalc(c); return x&&x.diaT?'<div class="kpi"><span>Por dia trabalhado (sem a folga)</span><b>'+brl(x.diaT)+'</b></div>':''; }
+  function escBox(c,minha){
+    var x=escCalc(c); if(!x) return '';
+    if(!x.gravada) return '<p class="sub" style="margin:6px 0">📅 A escala desta semana ainda não foi gravada: o valor por dia segue sem descontar a folga.</p>';
+    var h='<div class="comp" style="border-left-color:var(--navy)"><b>📅 '+(minha?'Sua folga':'Folga')+' nesta semana: '+(x.sm.length?x.sm.map(escDiaTxt).join(' · '):'sem folga (trabalha os seis dias)')+'</b>';
+    if(x.diaT) h+='<div style="margin-top:4px">Faltam '+brl(x.falta)+' e restam '+x.R+' dias úteis no mês. Sem '+(x.mes.length===1?'o dia':'os '+x.mes.length+' dias')+' fora da loja ('+x.mes.map(function(o){return escDm(o.d);}).join(', ')+'), são <b>'+x.W+' dias trabalhados</b>: <b>'+brl(x.diaT)+' por dia trabalhado</b>. O resultado precisa sair nesses dias, sem contar com a folga.</div>';
+    if(x.semSem) h+='<div class="sub" style="margin-top:4px">'+x.semSem+(x.semSem===1?' semana do mês ainda está':' semanas do mês ainda estão')+' sem escala gravada; as folgas delas não entraram na conta.</div>';
+    return h+'</div>';
+  }
+  function escFolgaGer(f){
+    var x=escCalc(f); if(!x) return '';
+    if(!x.gravada) return '<p class="sub" style="margin:6px 0">📅 A escala desta semana ainda não foi gravada: as folgas não aparecem aqui.</p>';
+    return '<div class="comp" style="border-left-color:var(--navy)"><b>📅 Folga do gerente nesta semana: '+(x.sm.length?x.sm.map(escDiaTxt).join(' · '):'sem folga (trabalha os seis dias)')+'</b><div style="margin-top:4px">A meta diária da loja não muda, porque a loja abre nos seis dias. As ações do gerente ficam nos '+x.trab+' dias em que ele está na loja; no dia da folga, deixe combinado quem responde pela loja.</div></div>';
+  }
+  function escEquipe(f){
+    var q=f&&f.escEq, e=f&&f.esc; if(!q||!e||!e.seg) return '';
+    var dias={}; Object.keys(q).forEach(function(n){ (q[n]||[]).forEach(function(o){ (dias[o.d]=dias[o.d]||[]).push(nm(n)+(o.t!=='f'?' ('+ESCT[o.t]+')':'')); }); });
+    var ks=Object.keys(dias).sort(); if(!ks.length) return '';
+    return '<div class="comp" style="border-left-color:var(--navy)"><b>📅 Quem da equipe está fora em cada dia</b><ul class="lista">'+ks.map(function(d){return '<li><span>'+ESCD[new Date(d+'T12:00').getDay()]+', '+escDm(d)+'</span><span>'+esc(dias[d].join(', '))+'</span></li>';}).join('')+'</ul><div class="sub">Combine as ações e as metas de cada vendedor nos dias em que ele está na loja.</div></div>';
+  }
   function blocoComp(c, id){
     if(!c) return '<p class="sub">Sem compromissos registrados.</p>';
     var h='<div class="kpis"><div class="kpi"><span>Meta do mês</span><b>'+brl(c.meta)+'</b></div><div class="kpi"><span>Realizado</span><b>'+brl(c.fat)+'</b></div>'+
-      '<div class="kpi"><span>Projeção</span><b>'+pct(c.pp)+'</b></div><div class="kpi"><span>Precisa por dia útil</span><b>'+brl(c.dia)+'</b></div>'+kpiEuc(c)+'</div>';
-    h+=compEuc(c);
+      '<div class="kpi"><span>Projeção</span><b>'+pct(c.pp)+'</b></div><div class="kpi"><span>Precisa por dia útil</span><b>'+brl(c.dia)+'</b></div>'+escKpi(c)+kpiEuc(c)+'</div>';
+    h+=escBox(c,MEU===c)+compEuc(c);
     h+=indicBloco(c.indic);
     h+='<div class="comp"><span class="n">1</span><b>'+(c.foco?'Indicador: '+esc(c.foco.nome)+' — de '+esc(c.foco.atual)+' para '+esc(c.foco.meta):'Indicadores CPF na meta: foco em volume')+'</b>'+
       (c.foco?'<div style="margin-top:4px"><b>Ação:</b> '+esc(c.foco.acao)+'</div><div><b>O gerente observa:</b> '+esc(c.foco.obs)+'</div>':'')+'</div>';
     var L=c.lista||[], ab=ABERTOS[id+':l'];
-    h+='<div class="comp"><span class="n">2</span><b>Positivar '+(c.positMeta||10)+' clientes CNPJ na semana (2 por dia útil)</b><div class="sub">Lista de '+L.length+' clientes da carteira sem compra no mês · lance cada ligação no CRM (aba Carteira)</div>'+
+    h+='<div class="comp"><span class="n">2</span><b>Positivar '+(c.positMeta||10)+' clientes CNPJ na semana ('+(function(){var x=escCalc(c);return x&&x.gravada&&x.trab>0&&x.trab<6?Math.ceil((c.positMeta||10)/x.trab)+' por dia trabalhado, em '+x.trab+' dias':'2 por dia útil';})()+')</b><div class="sub">Lista de '+L.length+' clientes da carteira sem compra no mês · lance cada ligação no CRM (aba Carteira)</div>'+
       '<ul class="lista">'+L.slice(0,ab?L.length:5).map(function(x){return '<li><span>'+esc(x.cli)+(x.daLoja?' <span class="sub">(sem vendedor)</span>':'')+'</span><span>média '+brl(x.media)+'</span></li>';}).join('')+'</ul>'+
       (L.length>5?'<button class="mais" type="button" data-mais="'+esc(id)+':l">'+(ab?'Mostrar menos':'Ver os '+L.length+' clientes')+'</button>':'')+'</div>';
     var O=c.orcs||[];
@@ -224,7 +257,7 @@ h3{font-size:14px;margin:0 0 6px}
     var atual=D.linhas.filter(function(l){return l.semana===D.atual;})[0], ant=D.linhas.filter(function(l){return l.semana===D.anterior;})[0];
     $('sub').textContent=atual?'Semana de '+dBr(atual.semana)+' · '+nm(atual.comp?atual.comp.nome:''):'';
     if(!atual){ $('raiz').innerHTML='<div class="card"><h2>Ainda não há PDI semanal para você</h2><p class="sub">Ele chega toda segunda de manhã, junto com o resumo da loja.</p></div>'; return; }
-    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chip(atual.situacao)+'</div>'+blocoComp(atual.comp,atual.chave)+'</section>';
+    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chip(atual.situacao)+'</div>'+blocoComp((MEU=atual.comp),atual.chave)+'</section>';
     h+='<section class="card" id="aval"><h2>Avaliação da semana</h2>';
     if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu gerente marcar que fez o PDI semanal com você.</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu gerente antes disso.</p>';
     else if(atual.situacao==='liberado') h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(atual.prazo))+'</b>. São '+(atual.questoes||[]).length+' questões sobre o seu PDI e mais a avaliação do Mentor. Só dá para enviar uma vez.</p><div id="questoes"><p class="sub">Preparando as questões…</p></div>';
@@ -307,7 +340,7 @@ h3{font-size:14px;margin:0 0 6px}
     if(!f) return '';
     var h=numerosAte(f.dadosAte,aberto)+'<div class="kpis"><div class="kpi"><span>Meta do mês</span><b>'+brl(f.meta)+'</b></div><div class="kpi"><span>Realizado</span><b>'+brl(f.fat)+'</b></div><div class="kpi"><span>Projeção</span><b>'+pct(f.pp)+'</b></div><div class="kpi"><span>Precisa por dia útil</span><b>'+brl(f.dia)+'</b></div>'+
       kpiEuc(f)+'<div class="kpi"><span>PDI feito na semana passada (vendedores)</span><b>'+f.feitos+'/'+f.nV+'</b></div><div class="kpi"><span>Respondido (semana passada)</span><b>'+f.resp+'/'+f.nV+(f.media!=null?' · média '+String(f.media).replace('.',','):'')+'</b></div></div>';
-    h+='<ul class="lista">'+
+    h+=escFolgaGer(f)+escEquipe(f)+'<ul class="lista">'+
       '<li><span>Abaixo do ritmo</span><span>'+(f.abaixo&&f.abaixo.length?esc(f.abaixo.join(', ')):'ninguém')+'</span></li>'+
       '<li><span>Não fizeram / não responderam o PDI</span><span>'+(f.naoResp&&f.naoResp.length?esc(f.naoResp.join(', ')):'ninguém')+'</span></li>'+
       '<li><span>Orçamentos em aberto</span><span>'+f.orcN+' ('+brl(f.orcV)+') · parados +15 dias: '+f.paradosN+' ('+brl(f.paradosV)+')</span></li>'+

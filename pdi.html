@@ -334,11 +334,16 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
   }
 
   /* ═════════════ Biblioteca de ações (ação · comportamento · exemplo · analogia) ═════════════ */
+  /* 18/12/2026 (Bruno): o PDI conta só os dias trabalhados. v.esc = {off:[{d,t}], sem:[semanas sem escala gravada]} vem do servidor, de hoje até o fim do mês. */
+  const ESCT = { f: 'folga', fer: 'férias', bh: 'banco de horas', fc: 'folga contemplada' };
+  function folgasDe(v) { const o = (v.esc && v.esc.off) || [], dm = d => d.slice(8, 10) + '/' + d.slice(5, 7); return { n: o.length, sem: ((v.esc && v.esc.sem) || []).length, txt: o.map(x => dm(x.d) + (x.t !== 'f' ? ' (' + ESCT[x.t] + ')' : '')).join(', ') }; }
+  function folgasTxt(v) { const F = folgasDe(v); return (F.n ? 'Dias fora da loja até o fim do mês, pela escala: ' + F.txt + '.' : v.esc ? 'Nenhuma folga gravada na escala até o fim do mês.' : '') + (F.sem ? ' ' + F.sem + (F.sem === 1 ? ' semana ainda está' : ' semanas ainda estão') + ' sem escala gravada.' : ''); }
   function acoesDe(v, REST) {
-    const A = [], falta = Math.max(0, v.mo - v.fo), dia = falta / REST, P = primeiro(v);
+    const F = folgasDe(v); if (REST - F.n < 1) F.n = 0; /* mês fechado ou folgas além dos dias que restam: a conta fica como era */ const RT = REST - F.n;
+    const A = [], falta = Math.max(0, v.mo - v.fo), dia = falta / RT, P = primeiro(v);
     const res = v.a3 == null ? v.pj : v.a3;
     if (res != null && res < 0.95) A.push({ k: 'res', peso: (1 - res) * 6 + 0.5, t: 'Ritmo diário de meta',
-      a: `Abrir o dia com o número de ${P}: faltam ${brl(falta)} para a meta do mês em ${REST} dias úteis, o que dá ${brl(dia)} por dia. Fechar o dia comparando o feito com esse número.`,
+      a: `Abrir o dia com o número de ${P}: faltam ${brl(falta)} para a meta do mês em ${F.n ? RT + ' dias trabalhados (' + REST + ' dias úteis menos ' + F.n + (F.n === 1 ? ' dia' : ' dias') + ' fora da loja: ' + F.txt + ')' : REST + ' dias úteis'}, o que dá ${brl(dia)} por dia${F.n ? ' trabalhado. O resultado precisa sair nesses dias, sem contar com a folga' : ''}. Fechar o dia comparando o feito com esse número.`,
       c: `${P} sabe dizer de cabeça, às 12h e às 16h, quanto já vendeu no dia e quanto falta. Quando está abaixo do ritmo, procura o gerente antes das 16h para combinar a reação, e não no fechamento.`,
       e: `Média de ${pct(res)} da meta nos últimos 3 meses e ${v.ab} de ${v.n6} meses abaixo de 95%. O ritmo do mês atual projeta ${pct(v.pj)}.`,
       an: 'É o Brasileirão de pontos corridos: ninguém é campeão na última rodada. Quem perde ponto em casa toda semana chega em dezembro fazendo conta.' });
@@ -590,7 +595,7 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
           </tbody></table></div>
           ${v.cnloja ? `<p class="pdi-meta">Média dos colegas da loja: ${brl(v.cnloja.fat)} de fat. CNPJ, ${n1(v.cnloja.posit)} positivados e ${n1(v.cnloja.novos)} novos por mês. Quando o vendedor está na média da loja, o item não pesa na nota.</p>` : ''}</div>
           <div><h4>Metas do PDI · 90 dias</h4><ul class="pdi-metas">${M.map(m => `<li class="${(r.auto || {}).meta === m[0] ? 'minha' : ''}"><span>${esc(m[1])}${(r.auto || {}).meta === m[0] ? ' <span class="pdi-ok">· a meta dele</span>' : ''}</span><b>${esc(m[2])} → ${esc(m[3])}</b></li>`).join('')}</ul>
-            <h4 class="mt-1">Trilha no MENTOR ST PRO</h4><div class="pdi-mods">${modulosDe(v, P.REST).map(m => `<span>${m}</span>`).join('')}</div>
+            ${folgasTxt(v) ? `<h4 class="mt-1">Folgas da escala</h4><p>📅 ${esc(folgasTxt(v))}</p>` : ''}<h4 class="mt-1">Trilha no MENTOR ST PRO</h4><div class="pdi-mods">${modulosDe(v, P.REST).map(m => `<span>${m}</span>`).join('')}</div>
             <h4 class="mt-1">Contexto da loja</h4><p class="pdi-meta">${esc(opts.lojaNome(v.loja_id))} · loja ${NL[v.nl]} · último mês fechado ${pct(L.set && L.set.a)} · mês atual projeta ${pct(L.out && L.out.p)}. Histórico: ${MESES.filter(m => v.alc[m] != null).map(m => m + ' ' + pct(v.alc[m])).join(' · ')}.</p></div>
         </div>
         <div><h4>Clientes CNPJ para recuperar</h4>
