@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v397",
+      "data": "17/12/2026",
+      "hora": "23:35",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Dois indicadores novos no gabarito: Folga remarcada (a pessoa trabalhou no dia da folga; pede o motivo) e Folga contemplada (o dia em que ela tira essa folga; pede a data da remarcada que está sendo abatida). Para lançar, toque duas vezes no dia de folga na Grade da semana. A lista fica na aba Banco e remarcadas.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v396",
       "data": "17/12/2026",
       "hora": "16:40",

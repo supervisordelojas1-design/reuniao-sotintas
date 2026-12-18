@@ -121,7 +121,7 @@ function escSalvar_(d, nome) {
 }
 function escCfg_(d, nome) {
   var loja = escLoja_(d.loja), dados = JSON.stringify(d.cfg || {});
-  if (dados.length > 1000) return { ok: false, erro: 'Seleção inválida.' };
+  if (dados.length > 4000) return { ok: false, erro: 'Seleção inválida.' };   /* 17/12/2026: 4.000 para caber as folgas remarcadas */
   escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], [loja], [loja, dados, nome, escAgora_()]);
   return { ok: true };
 }
