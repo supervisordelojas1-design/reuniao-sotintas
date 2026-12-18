@@ -2,6 +2,33 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v402",
+      "data": "18/12/2026",
+      "hora": "01:55",
+      "itens": [
+        {
+          "painel": "Termômetro",
+          "o_que": "A segunda pergunta agora é \"O que influenciou a sua escolha?\", com as opções em um bloco só: Família, Finanças, Liderança, Reconhecimento, Meta e Resultado, Cansaço, Equipe e Clima da loja, Rotina e carga de trabalho, Prefiro não falar e Outros.",
+          "para": [
+            "coord",
+            "anl",
+            "sup",
+            "ger",
+            "vend"
+          ]
+        },
+        {
+          "painel": "Termômetro",
+          "o_que": "No painel da equipe, as respostas por humor aparecem em um gráfico de pizza 3D em vidro, com a quantidade e o percentual de cada humor ao lado.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v401",
       "data": "18/12/2026",
       "hora": "01:40",

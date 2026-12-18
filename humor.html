@@ -48,6 +48,9 @@ h2{font-family:var(--f-display);font-size:19px;margin:0}
 table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-size:12px;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
 td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}td small{color:var(--muted);display:block}
 .tw{overflow-x:auto}
+.pz{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:8px}.pz svg{flex:1 1 240px;max-width:360px;height:auto}
+.pz ul{flex:1 1 180px;list-style:none;margin:0;padding:0;font-size:14px}.pz li{display:flex;align-items:center;gap:8px;padding:5px 0}
+.pz li i{width:12px;height:12px;border-radius:4px;flex:none}.pz li b{margin-left:auto}.pz li small{color:var(--muted);min-width:38px;text-align:right}
 </style><script>(function(c){c.add("stv","stv-fam");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
 </head><body>
 <div class="wrap"><div class="topbar"></div>
@@ -66,7 +69,6 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
   var raiz=document.getElementById('raiz'), GATE=/[?&]gate=1/.test(location.search);
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
   var CARA=['😢','😕','😐','🙂','😄'], COR=['#d64545','#e8873a','#8a94a8','#6bbf73','#1f9d55'];
-  var GRUPOS=[['No trabalho',0,6],['Na vida pessoal',6,10],['Sem detalhar',10,12]];
   var SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   var norm=function(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();};
   var dBr=function(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);};
@@ -82,9 +84,9 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
     var nome=''; try{ nome=String(JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'{}').nome||'').trim().split(' ')[0]; }catch(e){}
     var h='<div class="card"><h2>Como você está hoje'+(nome?', '+esc(nome):'')+'?</h2><p class="sub">Responda uma vez por dia. Só você e seus gestores veem a sua resposta.</p><div class="notas" role="group" aria-label="Como você está hoje">';
     H.notas.forEach(function(n,i){ h+='<button type="button" class="nota" data-n="'+(i+1)+'" aria-pressed="false"><span aria-hidden="true">'+CARA[i]+'</span>'+esc(n)+'</button>'; });
-    h+='</div><div id="blT" hidden><h2 style="margin-top:18px;font-size:16px">O que mais pesa nisso hoje?</h2>';
-    GRUPOS.forEach(function(gp){ h+='<div class="grp">'+gp[0]+'</div><div class="temas">'; for(var i=gp[1];i<gp[2]&&i<H.temas.length;i++) h+='<button type="button" class="tema" data-t="'+i+'" aria-pressed="false">'+esc(H.temas[i])+'</button>'; h+='</div>'; });
-    h+='</div><p class="erro-m" id="fe" role="alert"></p><button class="btn" id="env" disabled>Enviar</button><span id="pula"></span></div>';
+    h+='</div><div id="blT" hidden><h2 style="margin-top:18px;font-size:16px">O que influenciou a sua escolha?</h2><div class="temas" style="margin-top:10px">';
+    H.temas.forEach(function(t,i){ h+='<button type="button" class="tema" data-t="'+i+'" aria-pressed="false">'+esc(t)+'</button>'; });
+    h+='</div></div><p class="erro-m" id="fe" role="alert"></p><button class="btn" id="env" disabled>Enviar</button><span id="pula"></span></div>';
     return h;
   }
   function ligaForm(){
@@ -115,7 +117,7 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
   function meu(){
     var hoje=H.hist.filter(function(r){return r.d===H.dia;})[0], m=media(H.hist.map(function(r){return r.n;}));
     var h='<div class="card"><h2>Meu termômetro</h2>';
-    if(hoje) h+='<p style="margin:10px 0 0;font-size:17px"><span aria-hidden="true">'+CARA[hoje.n-1]+'</span> Hoje: <b>'+esc(H.notas[hoje.n-1])+'</b> · '+esc(H.temas[hoje.t]||'')+'</p>';
+    if(hoje) h+='<p style="margin:10px 0 0;font-size:17px"><span aria-hidden="true">'+CARA[hoje.n-1]+'</span> Hoje: <b>'+esc(H.notas[hoje.n-1])+'</b> · '+esc(hoje.t||'')+'</p>';
     h+='<p class="sub" style="margin:6px 0 0">'+(H.hist.length?'Últimos 60 dias: '+H.hist.length+' resposta'+(H.hist.length>1?'s':'')+', média '+m1(m)+' de 5.':'Você ainda não tem respostas.')+'</p>';
     if(H.hist.length) h+=tira(H.hist,H.dia,60);
     return h+'<p class="sub" style="margin:10px 0 0">Só você e seus gestores veem estas respostas.</p></div>';
@@ -123,6 +125,25 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
   function barras(tit,itens){ var mx=Math.max.apply(null,itens.map(function(x){return x.v;}).concat([1])), h='<div class="card"><h2>'+tit+'</h2>';
     itens.forEach(function(x){ h+='<div class="lin"><span>'+x.r+'</span><span><i style="width:'+Math.round(x.v/mx*100)+'%;background:'+(x.c||'var(--navy)')+'"></i></span><em>'+x.t+'</em></div>'; });
     return h+'</div>'; }
+  /* pizza 3D de vidro: tampa semitransparente com brilho, parede frontal mais escura e sombra no chão */
+  function pizza(tit,itens){
+    var tot=itens.reduce(function(s,x){return s+x.v;},0), cx=160, cy=88, rx=138, ry=72, dp=26, a=-Math.PI/2, tampa='', lado='', leg='';
+    var pt=function(t,dy){ return (cx+rx*Math.cos(t)).toFixed(1)+' '+(cy+ry*Math.sin(t)+(dy||0)).toFixed(1); };
+    itens.forEach(function(x){
+      var fr=tot?x.v/tot:0, b=a+fr*2*Math.PI, tt='<title>'+x.n+': '+x.v+' ('+Math.round(fr*100)+'%)</title>';
+      leg+='<li><i style="background:'+x.c+'"></i><span>'+x.r+'</span><b>'+x.v+'</b><small>'+Math.round(fr*100)+'%</small></li>';
+      if(!x.v) return;
+      tampa+=fr>0.9999?'<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="'+x.c+'" fill-opacity=".62" stroke="#fff" stroke-opacity=".7" stroke-width="1.5">'+tt+'</ellipse>'
+        :'<path d="M'+cx+' '+cy+' L'+pt(a)+' A'+rx+' '+ry+' 0 '+(fr>0.5?1:0)+' 1 '+pt(b)+' Z" fill="'+x.c+'" fill-opacity=".62" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linejoin="round">'+tt+'</path>';
+      var s0=Math.max(a,0), s1=Math.min(b,Math.PI);   /* só o arco da frente (0 a 180°) tem parede à vista */
+      if(s1>s0) lado+='<path d="M'+pt(s0)+' A'+rx+' '+ry+' 0 0 1 '+pt(s1)+' L'+pt(s1,dp)+' A'+rx+' '+ry+' 0 0 0 '+pt(s0,dp)+' Z" fill="'+x.c+'" fill-opacity=".85" stroke="#fff" stroke-opacity=".35"/>';
+      a=b;
+    });
+    return '<div class="card"><h2>'+tit+'</h2><div class="pz"><svg viewBox="0 0 320 200" role="img" aria-label="'+tit+'"><defs><linearGradient id="pzB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="pzS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient><filter id="pzF" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>'+
+      '<ellipse cx="'+cx+'" cy="'+(cy+dp+16)+'" rx="'+(rx-8)+'" ry="'+(ry-22)+'" fill="#000" opacity=".28" filter="url(#pzF)"/>'+lado+
+      '<path d="M'+pt(0)+' A'+rx+' '+ry+' 0 0 1 '+pt(Math.PI)+' L'+pt(Math.PI,dp)+' A'+rx+' '+ry+' 0 0 0 '+pt(0,dp)+' Z" fill="url(#pzS)" pointer-events="none"/>'+tampa+
+      '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="url(#pzB)" pointer-events="none"/></svg><ul>'+leg+'</ul></div></div>';
+  }
   function equipe(){
     var noLj=function(x){ return !loja||(x.l||[]).indexOf(loja)>=0; };
     var L=P.linhas.filter(noLj), E=P.esperados.filter(noLj), lojas={};
@@ -134,14 +155,15 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
     h+='</div></div><div class="kpis"><div class="card kpi"><small>Humor médio hoje</small><b>'+m1(mH)+'</b><small>de 5</small></div><div class="card kpi"><small>Humor médio em '+dias+' dias</small><b>'+m1(mG)+'</b><small>'+L.length+' respostas</small></div><div class="card kpi"><small>Responderam hoje</small><b>'+hj.length+(E.length?' de '+E.length:'')+'</b><small>'+(E.length?Math.round(Math.min(1,hj.length/E.length)*100)+'% da equipe':'')+'</small></div></div>';
     if(!L.length) return h+'<div class="card"><p class="sub" style="margin:0">Ainda não há respostas da equipe neste período.</p></div>';
     h+='<div class="card"><h2>Humor por dia</h2>'+tira(L,P.hoje,dias)+'</div>';
-    h+=barras('Respostas por humor',P.notas.map(function(n,i){ var q=L.filter(function(r){return r.nota===i+1;}).length; return {r:CARA[i]+' '+esc(n),v:q,t:q,c:COR[i]}; }));
-    h+=barras('Temas mais citados',P.temas.map(function(t,i){ var q=L.filter(function(r){return r.tema===i;}); return {r:esc(t),v:q.length,t:q.length+' · '+m1(media(q.map(function(r){return r.nota;})))}; }).filter(function(x){return x.v;}).sort(function(a,b){return b.v-a.v;}));
+    h+=pizza('Respostas por humor',P.notas.map(function(n,i){ return {n:esc(n),r:CARA[i]+' '+esc(n),v:L.filter(function(r){return r.nota===i+1;}).length,c:COR[i]}; }));
+    var tc={}; L.forEach(function(r){ (tc[r.tema]=tc[r.tema]||[]).push(r.nota); });
+    h+=barras('Temas mais citados',Object.keys(tc).map(function(t){ return {r:esc(t),v:tc[t].length,t:tc[t].length+' · '+m1(media(tc[t]))}; }).sort(function(a,b){return b.v-a.v;}));
     h+=barras('Humor médio por dia da semana',SEM.map(function(s,i){ var q=L.filter(function(r){return new Date(r.d+'T12:00:00Z').getUTCDay()===i;}).map(function(r){return r.nota;}), m=media(q); return {r:s,v:m||0,t:m1(m),q:q.length}; }).filter(function(x){return x.q;}));
     /* por pessoa: quem está pior hoje aparece primeiro */
     var pes={}; L.forEach(function(r){ var k=norm(r.n)+'|'+r.p, o=pes[k]=pes[k]||{n:r.n,p:r.p,l:r.l,ns:[],hj:null}; o.ns.push(r.nota); if(r.d===P.hoje) o.hj=r; });
     var lista=Object.keys(pes).map(function(k){return pes[k];}).sort(function(a,b){ return (a.hj?a.hj.nota:9)-(b.hj?b.hj.nota:9)||media(a.ns)-media(b.ns); });
     h+='<div class="card"><h2>Por pessoa</h2><div class="tw"><table><thead><tr><th>Colaborador</th><th>Hoje</th><th>Média</th><th>Dias</th></tr></thead><tbody>';
-    lista.forEach(function(o){ h+='<tr><td><b>'+esc(o.n)+'</b><small>'+esc((o.l||[]).join(', '))+'</small></td><td>'+(o.hj?CARA[o.hj.nota-1]+' '+esc(P.notas[o.hj.nota-1])+'<small>'+esc(P.temas[o.hj.tema]||'')+'</small>':'<small>sem resposta</small>')+'</td><td>'+m1(media(o.ns))+'</td><td>'+o.ns.length+'</td></tr>'; });
+    lista.forEach(function(o){ h+='<tr><td><b>'+esc(o.n)+'</b><small>'+esc((o.l||[]).join(', '))+'</small></td><td>'+(o.hj?CARA[o.hj.nota-1]+' '+esc(P.notas[o.hj.nota-1])+'<small>'+esc(o.hj.tema||'')+'</small>':'<small>sem resposta</small>')+'</td><td>'+m1(media(o.ns))+'</td><td>'+o.ns.length+'</td></tr>'; });
     h+='</tbody></table></div></div>';
     var resp={}; hj.forEach(function(r){ resp[norm(r.n)]=1; });
     var falta=E.filter(function(p){ return ![p.n].concat(p.a||[]).some(function(x){return resp[norm(x)];}); });

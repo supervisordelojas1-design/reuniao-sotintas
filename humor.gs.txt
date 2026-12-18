@@ -11,13 +11,16 @@
    ========================================================================== */
 var HUMOR_CAB = ['dia', 'em', 'nome', 'perfil', 'lojas', 'nota', 'tema'];
 var HUMOR_NOTAS = ['Triste', 'Desanimado', 'Normal', 'Animado', 'Feliz'];
-var HUMOR_TEMAS = ['Meta e resultado', 'Clientes e atendimento', 'Equipe e clima da loja', 'Liderança e reconhecimento', 'Rotina e carga de trabalho', 'Aprendizado e crescimento', 'Família', 'Finanças', 'Vida pessoal', 'Descanso e disposição', 'Outro', 'Prefiro não dizer'];
+var HUMOR_TEMAS = ['Família', 'Finanças', 'Liderança', 'Reconhecimento', 'Meta e Resultado', 'Cansaço', 'Equipe e Clima da loja', 'Rotina e carga de trabalho', 'Prefiro não falar', 'Outros'];
+/* o tema é gravado por extenso, para a lista poder mudar sem trocar o sentido das respostas antigas;
+   a primeira lista (18/12) gravou o número, e esta tabela traduz essas linhas */
+var HUMOR_TEMAS_V1 = ['Meta e resultado', 'Clientes e atendimento', 'Equipe e clima da loja', 'Liderança e reconhecimento', 'Rotina e carga de trabalho', 'Aprendizado e crescimento', 'Família', 'Finanças', 'Vida pessoal', 'Descanso e disposição', 'Outro', 'Prefiro não dizer'];
 function humorDia_(menos) { return Utilities.formatDate(new Date(Date.now() - (menos || 0) * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd'); }
 function humorLer_(desde) {
   var sh = aba_('HUMOR', HUMOR_CAB), n = sh.getLastRow(); if (n < 2) return [];
   var ini = Math.max(2, n - 30000);
   return sh.getRange(ini, 1, n - ini + 1, HUMOR_CAB.length).getValues().map(function (r) {
-    return { d: diaSP_(r[0]), nome: String(r[2] || ''), perfil: String(r[3] || ''), lojas: cods_(String(r[4] || '').replace(/^'/, '').split(',')), nota: Number(r[5]) || 0, tema: Number(r[6]) || 0 };
+    return { d: diaSP_(r[0]), nome: String(r[2] || ''), perfil: String(r[3] || ''), lojas: cods_(String(r[4] || '').replace(/^'/, '').split(',')), nota: Number(r[5]) || 0, tema: typeof r[6] === 'number' ? (HUMOR_TEMAS_V1[r[6]] || '') : String(r[6] || '') };
   }).filter(function (x) { return x.nome && x.nota >= 1 && x.nota <= 5 && x.d >= desde; });
 }
 function humorEu_(c, r) { return r.perfil === c.pf && chaveNome_(r.nome) === chaveNome_(c.n); }
@@ -38,8 +41,8 @@ function humorSalvar_(c, d) {
   try {
     var dia = humorDia_(), ja = humorLer_(dia).filter(function (r) { return r.d === dia && humorEu_(c, r); })[0];
     if (ja) return { ok: true, dia: dia, repetido: true, nota: ja.nota, tema: ja.tema };
-    aba_('HUMOR', HUMOR_CAB).appendRow(["'" + dia, new Date(), String(c.n).slice(0, 80), c.pf, "'" + (c.lj || []).join(','), nota, tema]);
-    return { ok: true, dia: dia, nota: nota, tema: tema };
+    aba_('HUMOR', HUMOR_CAB).appendRow(["'" + dia, new Date(), String(c.n).slice(0, 80), c.pf, "'" + (c.lj || []).join(','), nota, HUMOR_TEMAS[tema]]);
+    return { ok: true, dia: dia, nota: nota, tema: HUMOR_TEMAS[tema] };
   } finally { lock.releaseLock(); }
 }
 /* 1 = vendedor e equipe da loja · 2 = gerente · 3 = supervisor · 4 = coordenação e demais (só a coordenação vê) */
