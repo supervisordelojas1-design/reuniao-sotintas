@@ -1,0 +1,65 @@
+/* ==========================================================================
+   TERMÔMETRO — humor do dia (18/12/2026, Bruno)
+   Servidor PDI. Cole no fim do Código.gs. No doPost, junto das outras ações:
+     case 'humorHoje': return json_(humorHoje_(c));
+     case 'humorSalvar': return json_(humorSalvar_(c, d));
+     case 'humorPainel': return json_(humorPainel_(c, d));
+   No primeiro acesso do dia cada pessoa marca o humor (1 a 5) e um tema.
+   QUEM VÊ, pelo nome: a própria pessoa; o gerente vê os vendedores da loja;
+   o supervisor vê vendedores e gerentes da carteira; a coordenação vê todos.
+   Os dados ficam na aba HUMOR da planilha, nunca na página nem no repositório.
+   ========================================================================== */
+var HUMOR_CAB = ['dia', 'em', 'nome', 'perfil', 'lojas', 'nota', 'tema'];
+var HUMOR_NOTAS = ['Triste', 'Desanimado', 'Normal', 'Animado', 'Feliz'];
+var HUMOR_TEMAS = ['Meta e resultado', 'Clientes e atendimento', 'Equipe e clima da loja', 'Liderança e reconhecimento', 'Rotina e carga de trabalho', 'Aprendizado e crescimento', 'Família', 'Finanças', 'Vida pessoal', 'Descanso e disposição', 'Outro', 'Prefiro não dizer'];
+function humorDia_(menos) { return Utilities.formatDate(new Date(Date.now() - (menos || 0) * 864e5), 'America/Sao_Paulo', 'yyyy-MM-dd'); }
+function humorLer_(desde) {
+  var sh = aba_('HUMOR', HUMOR_CAB), n = sh.getLastRow(); if (n < 2) return [];
+  var ini = Math.max(2, n - 30000);
+  return sh.getRange(ini, 1, n - ini + 1, HUMOR_CAB.length).getValues().map(function (r) {
+    return { d: diaSP_(r[0]), nome: String(r[2] || ''), perfil: String(r[3] || ''), lojas: cods_(String(r[4] || '').replace(/^'/, '').split(',')), nota: Number(r[5]) || 0, tema: Number(r[6]) || 0 };
+  }).filter(function (x) { return x.nome && x.nota >= 1 && x.nota <= 5 && x.d >= desde; });
+}
+function humorEu_(c, r) { return r.perfil === c.pf && chaveNome_(r.nome) === chaveNome_(c.n); }
+function humorHoje_(c) {
+  var dia = humorDia_(), base = { ok: true, dia: dia, notas: HUMOR_NOTAS, temas: HUMOR_TEMAS };
+  if (c.vc) { base.respondeu = true; base.visao = true; base.hist = []; return base; }
+  var M = humorLer_(humorDia_(60)).filter(function (r) { return humorEu_(c, r); }), h = M.filter(function (r) { return r.d === dia; })[0];
+  base.respondeu = !!h; if (h) { base.nota = h.nota; base.tema = h.tema; }
+  base.hist = M.map(function (r) { return { d: r.d, n: r.nota, t: r.tema }; });
+  return base;
+}
+function humorSalvar_(c, d) {
+  if (c.vc) throw new Error('No "Ver como" o termômetro não é gravado.');
+  var nota = Math.round(Number(d.nota)), tema = Math.round(Number(d.tema));
+  if (!(nota >= 1 && nota <= 5)) throw new Error('Escolha como você está hoje.');
+  if (!(tema >= 0 && tema < HUMOR_TEMAS.length)) throw new Error('Escolha o tema.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var dia = humorDia_(), ja = humorLer_(dia).filter(function (r) { return r.d === dia && humorEu_(c, r); })[0];
+    if (ja) return { ok: true, dia: dia, repetido: true, nota: ja.nota, tema: ja.tema };
+    aba_('HUMOR', HUMOR_CAB).appendRow(["'" + dia, new Date(), String(c.n).slice(0, 80), c.pf, "'" + (c.lj || []).join(','), nota, tema]);
+    return { ok: true, dia: dia, nota: nota, tema: tema };
+  } finally { lock.releaseLock(); }
+}
+/* 1 = vendedor e equipe da loja · 2 = gerente · 3 = supervisor · 4 = coordenação e demais (só a coordenação vê) */
+function humorRank_(pf) { pf = String(pf || '').toLowerCase(); return /^sup/.test(pf) ? 3 : /^ger/.test(pf) ? 2 : /^(vend|as|aux|caix)/.test(pf) ? 1 : 4; }
+function humorVe_(c, perfil, lojas) {
+  if (c.pf === 'coord') return true;
+  var meu = c.pf === 'sup' ? 3 : c.pf === 'ger' ? 2 : 0;
+  return meu > humorRank_(perfil) && (lojas || []).some(function (l) { return c.lj.indexOf(l) >= 0; });
+}
+function humorPainel_(c, d) {
+  if (c.pf !== 'coord' && c.pf !== 'sup' && c.pf !== 'ger') return { ok: true, equipe: false };
+  var dias = Math.max(1, Math.min(90, Math.round(Number(d && d.dias) || 30)));
+  var PL = [], cargo = {};
+  try { PL = pessoasLer_().L.filter(function (p) { return p.ativo && p.nome; }); } catch (e) {}
+  /* assistente e auxiliar de loja entram no app com perfil "outro": o cargo do Cadastro é que diz se o gerente vê */
+  PL.forEach(function (p) { [p.nome].concat(p.apelidos || []).forEach(function (n) { var k = chaveNome_(n); if (k && !cargo[k]) cargo[k] = p.cargo; }); });
+  var L = humorLer_(humorDia_(dias - 1)).filter(function (r) { return humorVe_(c, r.perfil === 'outro' ? (cargo[chaveNome_(r.nome)] || r.perfil) : r.perfil, r.lojas); });
+  var E = [];
+  try { E = PL.filter(function (p) { return humorVe_(c, p.cargo, p.lojas); }).map(function (p) { return { n: p.nome, p: p.cargo, l: p.lojas, a: p.apelidos || [] }; }); } catch (e) {}
+  return { ok: true, equipe: true, dias: dias, hoje: humorDia_(), notas: HUMOR_NOTAS, temas: HUMOR_TEMAS,
+    linhas: L.map(function (r) { return { d: r.d, n: r.nome, p: r.perfil, l: r.lojas, nota: r.nota, tema: r.tema }; }), esperados: E };
+}
+function humorTeste() { Logger.log(JSON.stringify({ dia: humorDia_(), linhas: humorLer_(humorDia_(30)).length, coordVeSup: humorVe_({ pf: 'coord', lj: [] }, 'sup', []), gerVeVend: humorVe_({ pf: 'ger', lj: ['002'] }, 'vend', ['002']), gerVeGer: humorVe_({ pf: 'ger', lj: ['002'] }, 'ger', ['002']), supVeGer: humorVe_({ pf: 'sup', lj: ['002'] }, 'ger', ['002']), supVeFora: humorVe_({ pf: 'sup', lj: ['002'] }, 'vend', ['004']), anl: humorPainel_({ pf: 'anl', lj: [] }, {}).equipe })); }

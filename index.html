@@ -9516,6 +9516,11 @@ syncNav();
         <span class="ini-txt"><span class="ini-nm">Acesso de usuários</span><span class="ini-ds">Liberar, novo PIN de gerente e vendedor, desativar</span></span>
         <span class="ini-go" aria-hidden="true">&rarr;</span>
       </button>
+      <button type="button" class="ini-card feat" data-act="humor" data-vend="1">
+        <span class="ini-ic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>
+        <span class="ini-txt"><span class="ini-nm">Termômetro</span><span class="ini-ds">Como você está hoje e o seu histórico</span></span>
+        <span class="ini-go" aria-hidden="true">&rarr;</span>
+      </button>
       <button type="button" class="ini-card feat" data-act="avulsas" data-avulsas="1" style="display:none">
         <span class="ini-ic"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
         <span class="ini-txt"><span class="ini-nm">Minhas Provas</span><span class="ini-ds">Provas lançadas para você responder</span></span>
@@ -9966,6 +9971,12 @@ body.foco .wrap{padding-bottom:40px}
     ifrD.setAttribute('src','avulsas.html?tema='+tema+'&v='+Date.now());
     ovD.style.display='flex'; document.body.style.overflow='hidden';
   }
+  function abrirHumor(){
+    if(!ovD||!ifrD) return; titOv('Termômetro');
+    var tema=(window.STtema?window.STtema.get():'light');
+    ifrD.setAttribute('src','humor.html?tema='+tema+'&v='+Date.now());
+    ovD.style.display='flex'; document.body.style.overflow='hidden';
+  }
   function abrirUso(){
     if(!ovD||!ifrD) return; titOv('Acessos ao App');
     var tema=(window.STtema?window.STtema.get():'light');
@@ -10331,6 +10342,7 @@ body.foco .wrap{padding-bottom:40px}
     if(act==='crm'){ abrirCrm(); return; }
     if(act==='provas'){ abrirProvas(); return; }
     if(act==='avulsas'){ abrirAvulsas(); return; }
+    if(act==='humor'){ abrirHumor(); return; }
     if(act==='uso'){ abrirUso(); return; }
     if(act==='pontos'){ abrirPontos(); return; }
     if(act==='direitos'){ abrirDireitos(); return; }
@@ -10974,6 +10986,29 @@ button[id^="ov"][id$="Fechar"]:hover{transform:translateY(-1px);box-shadow:0 6px
   /* boas-vindas do primeiro acesso: o vídeo institucional, uma vez por pessoa neste aparelho (depois vem o tour).
      "Assistir depois" adia para o dia seguinte. O mesmo vídeo é o primeiro da Videoteca do Mentor. */
   var VIDEO_INST='0iFyoDGttqk';
+  /* Termômetro (18/12/2026): no primeiro acesso do dia a pessoa diz como está antes de usar o app.
+     Sem crachá guardado, no "Ver como" ou com o servidor fora do ar, a entrada segue normal. */
+  function humorDia(depois){
+    var s=null; try{ s=JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null'); }catch(e){}
+    if(!s||!s.nome||!window.STDados||(STDados.visao&&STDados.visao())||!STDados.crachaGuardado||!STDados.crachaGuardado()||document.querySelector('.st-hm')){ depois(); return; }
+    var ck='st_humor_v1:'+String(s.nome).toLowerCase().trim(), hoje='';
+    try{ hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}); if(localStorage.getItem(ck)===hoje){ depois(); return; } }catch(e){ depois(); return; }
+    STDados.chamar('humorHoje').then(function(r){
+      if(!r||!r.ok){ depois(); return; }
+      if(r.respondeu){ try{ localStorage.setItem(ck,r.dia||hoje); }catch(e){} depois(); return; }
+      if(document.querySelector('.st-hm')){ depois(); return; }
+      var ov=document.createElement('div'); ov.className='st-hm'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','Termômetro: como você está hoje');
+      ov.style.cssText='position:fixed;inset:0;z-index:2147483300;background:rgba(6,10,20,.78);display:flex;align-items:center;justify-content:center;padding:10px';
+      ov.innerHTML='<iframe title="Termômetro" src="humor.html?gate=1&tema='+(window.STtema?window.STtema.get():'light')+'&v='+Date.now()+'" style="width:100%;max-width:640px;height:100%;max-height:720px;border:0;border-radius:16px;background:#fff"></iframe>';
+      var fr=ov.firstChild;
+      function ouve(ev){ var d=ev&&ev.data; if(!d||!d.st_humor||ev.source!==fr.contentWindow) return;
+        if(d.st_humor==='ok'){ try{ localStorage.setItem(ck,d.dia||hoje); }catch(e){} }
+        window.removeEventListener('message',ouve); ov.remove(); depois(); }
+      window.addEventListener('message',ouve); document.body.appendChild(ov);
+    }).catch(function(){ depois(); });
+  }
+  /* app que ficou aberto de um dia para o outro: pergunta ao voltar para a tela */
+  document.addEventListener('visibilitychange',function(){ var o=document.getElementById('ovInicio'); if(!document.hidden&&o&&o.classList.contains('aberto')) humorDia(function(){}); });
   function boasVindas(depois){
     var s=null; try{ s=JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null'); }catch(e){}
     if(!s||!s.nome||(window.STDados&&STDados.visao&&STDados.visao())||document.querySelector('.st-bv')){ depois(); return; }
@@ -11052,7 +11087,7 @@ button[id^="ov"][id$="Fechar"]:hover{transform:translateY(-1px);box-shadow:0 6px
     if(t) t.onclick=function(){ try{ scrollTo({top:0,behavior:'smooth'}); }catch(e){} setTimeout(function(){ window.STTour.refazer(); },350); }; })();
   (function esperaInicio(){ var o=document.getElementById('ovInicio'); if(!o) return;
     var ja=false;
-    function tenta(){ if(o.classList.contains('aberto')&&!ja){ ja=true; var seg=function(){ setTimeout(function(){ boasVindas(function(){ videoNovo(tour); }); }, 400); }; setTimeout(function(){ if(window.STMascote) STMascote.mostrar(seg); else seg(); }, 350); } }
+    function tenta(){ if(o.classList.contains('aberto')&&!ja){ ja=true; var seg=function(){ setTimeout(function(){ humorDia(function(){ boasVindas(function(){ videoNovo(tour); }); }); }, 400); }; setTimeout(function(){ if(window.STMascote) STMascote.mostrar(seg); else seg(); }, 350); } }
     tenta(); new MutationObserver(function(){ tenta(); }).observe(o,{attributes:true,attributeFilter:['class']}); })();
   function marcar(n){
     var card=document.querySelector('#ovInicio .ini-card[data-act="pdi"] .ini-txt'); if(!card) return;
@@ -11064,7 +11099,7 @@ button[id^="ov"][id$="Fechar"]:hover{transform:translateY(-1px);box-shadow:0 6px
   function alertaPdi(n,sem,tent){
     if(!n&&!sem) return;
     /* espera o tour do primeiro acesso terminar (e dá tempo dele começar) para não brigarem na tela */
-    tent=tent||0; if(tent<120 && (tent<4 || document.querySelector('.st-tour,.st-bv,.st-vn,.st-mv'))){ setTimeout(function(){ alertaPdi(n,sem,tent+1); },1000); return; }
+    tent=tent||0; if(tent<120 && (tent<4 || document.querySelector('.st-tour,.st-bv,.st-vn,.st-mv,.st-hm'))){ setTimeout(function(){ alertaPdi(n,sem,tent+1); },1000); return; }
     var hoje=new Date().toDateString(), ck='st_alerta_pdi_dia';
     try{ if(localStorage.getItem(ck)===hoje) return; localStorage.setItem(ck,hoje); }catch(e){}
     var d=document.createElement('div'); d.className='st-alerta-pdi'; d.setAttribute('role','alert');

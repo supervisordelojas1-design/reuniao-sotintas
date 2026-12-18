@@ -1,0 +1,170 @@
+<!doctype html><html lang="pt-BR" data-theme="dark" style="color-scheme:dark"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Termômetro · Só Tintas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0f1522;--surface:#1a2336;--surface2:#222d44;--ink:#eef2fb;--muted:#9aa5bb;--line:#2c3850;--accent:#ff3b47;--navy:#6f95f5;--ok:#3fbf7f;--bad:#ff6b6b;--warn:#ffab5e;--okbg:#12301f;--badbg:#3a1a20;--warnbg:#3a2717;--navybg:#1e2b4d;--f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--f-body:"Public Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html[data-theme="light"]{--bg:#f5f7fb;--surface:#fff;--surface2:#eef2f8;--ink:#16233d;--muted:#5a677f;--line:#e4e9f3;--navy:#1C3F8F;--ok:#178048;--bad:#c42a22;--warn:#b35600;--okbg:#e1f3e8;--badbg:#fdeceb;--warnbg:#ffefdd;--navybg:#e7edf9;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.topbar{height:8px;background:var(--accent);border-radius:0 0 6px 6px;margin:-20px 0 4px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,5vw,32px);line-height:1.05;margin:4px 0 0;color:var(--accent)}
+h2{font-family:var(--f-display);font-size:19px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.c-ab{background:var(--warnbg);color:var(--warn)}.c-ok{background:var(--okbg);color:var(--ok)}.c-no{background:var(--badbg);color:var(--bad)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:46px;margin-top:12px}
+.btn[disabled]{opacity:.55}.btn2{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;min-height:44px}
+.prog{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.barra{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden}.barra i{display:block;height:100%;background:var(--ok);transition:width .25s}
+.q{margin-bottom:0}.q p{font-weight:700;margin:0 0 10px}.q.erro{border-color:var(--bad)}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;min-height:46px}
+.q label:has(input:checked){border-color:var(--navy);background:var(--navybg)}
+.q input{margin-top:3px;flex:none}
+.res{text-align:center}.res b{display:block;font-family:var(--f-display);font-size:56px;line-height:1}
+.erro-m{color:var(--bad);font-weight:600;font-size:14px}
+
+.notas{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.nota{background:var(--surface2);border:2px solid transparent;border-radius:12px;padding:10px 2px;cursor:pointer;min-height:78px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700}
+.nota span{font-size:30px;line-height:1}.nota[aria-pressed=true]{border-color:var(--navy);background:var(--navybg)}
+.grp{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+.temas{display:flex;flex-wrap:wrap;gap:6px}
+.tema{background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 13px;cursor:pointer;min-height:40px;font-size:14px}
+.tema[aria-pressed=true]{border-color:var(--navy);background:var(--navybg);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi b{display:block;font-family:var(--f-display);font-size:28px;line-height:1.1}.kpi small{color:var(--muted)}
+.lin{display:grid;grid-template-columns:minmax(96px,34%) 1fr 44px;gap:8px;align-items:center;font-size:13px;margin-top:7px}
+.lin i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:2px}.lin em{font-style:normal;text-align:right;font-weight:700}
+.dias{display:flex;gap:2px;align-items:flex-end;height:74px;margin-top:10px}
+.dias i{flex:1;border-radius:4px 4px 0 0;min-width:3px}.dias i.v{background:var(--surface2);height:3px!important}
+.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.filt select{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;min-height:44px}
+.btn2[aria-pressed=true]{border-color:var(--navy);background:var(--navybg)}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-size:12px;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}td small{color:var(--muted);display:block}
+.tw{overflow-x:auto}
+</style><script>(function(c){c.add("stv","stv-fam");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
+</head><body>
+<div class="wrap"><div class="topbar"></div>
+<header><div class="eyebrow">Como estamos</div><h1>Termômetro</h1></header>
+<main id="raiz" style="display:flex;flex-direction:column;gap:12px"><p class="sub">Carregando…</p></main></div>
+<script>
+(function(){ function g(k){try{return localStorage.getItem(k);}catch(e){return null;}} var p='';try{p=(new URLSearchParams(location.search).get('tema')||'').toLowerCase();}catch(e){} var t=(p==='claro'||p==='light')?'light':(p==='escuro'||p==='dark')?'dark':(g('st_tema')==='light'?'light':'dark'); document.documentElement.setAttribute('data-theme',t); document.documentElement.style.colorScheme=t;
+window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tema==='light'||d.st_tema==='dark')){document.documentElement.setAttribute('data-theme',d.st_tema);document.documentElement.style.colorScheme=d.st_tema;}});})();
+</script>
+<script src="st-dados.js?v=93"></script>
+<script>
+/* TERMÔMETRO — humor do dia. As respostas ficam só no Servidor de Dados ST (aba HUMOR); aqui só a tela.
+   ?gate=1 = aviso do primeiro acesso do dia, aberto pelo index.html: só a pergunta, e avisa a tela de fora ao gravar. */
+(function(){
+  'use strict';
+  var raiz=document.getElementById('raiz'), GATE=/[?&]gate=1/.test(location.search);
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  var CARA=['😢','😕','😐','🙂','😄'], COR=['#d64545','#e8873a','#8a94a8','#6bbf73','#1f9d55'];
+  var GRUPOS=[['No trabalho',0,6],['Na vida pessoal',6,10],['Sem detalhar',10,12]];
+  var SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  var norm=function(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();};
+  var dBr=function(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);};
+  var media=function(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;};
+  var m1=function(x){return x==null?'—':x.toFixed(1).replace('.',',');};
+  var H=null, P=null, dias=30, loja='', falhas=0, sel={nota:0,tema:-1};
+
+  function avisaFora(o){ try{ if(window.parent&&window.parent!==window) window.parent.postMessage(o,'*'); }catch(e){} }
+  function erro(e){ raiz.innerHTML='<div class="card"><p class="erro-m">'+esc(e&&e.message||'Não consegui carregar agora.')+'</p><button class="btn2" id="de">Tentar de novo</button>'+(GATE?' <button class="btn2" id="pl">Entrar mesmo assim</button>':'')+'</div>';
+    document.getElementById('de').onclick=inicio; var p=document.getElementById('pl'); if(p) p.onclick=function(){ avisaFora({st_humor:'pula'}); }; }
+
+  function form(){
+    var nome=''; try{ nome=String(JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'{}').nome||'').trim().split(' ')[0]; }catch(e){}
+    var h='<div class="card"><h2>Como você está hoje'+(nome?', '+esc(nome):'')+'?</h2><p class="sub">Responda uma vez por dia. Só você e seus gestores veem a sua resposta.</p><div class="notas" role="group" aria-label="Como você está hoje">';
+    H.notas.forEach(function(n,i){ h+='<button type="button" class="nota" data-n="'+(i+1)+'" aria-pressed="false"><span aria-hidden="true">'+CARA[i]+'</span>'+esc(n)+'</button>'; });
+    h+='</div><div id="blT" hidden><h2 style="margin-top:18px;font-size:16px">O que mais pesa nisso hoje?</h2>';
+    GRUPOS.forEach(function(gp){ h+='<div class="grp">'+gp[0]+'</div><div class="temas">'; for(var i=gp[1];i<gp[2]&&i<H.temas.length;i++) h+='<button type="button" class="tema" data-t="'+i+'" aria-pressed="false">'+esc(H.temas[i])+'</button>'; h+='</div>'; });
+    h+='</div><p class="erro-m" id="fe" role="alert"></p><button class="btn" id="env" disabled>Enviar</button><span id="pula"></span></div>';
+    return h;
+  }
+  function ligaForm(){
+    var env=document.getElementById('env'); if(!env) return;
+    raiz.addEventListener('click',function(ev){
+      var b=ev.target.closest&&ev.target.closest('.nota,.tema'); if(!b) return;
+      var cl=b.classList.contains('nota')?'.nota':'.tema';
+      Array.prototype.forEach.call(raiz.querySelectorAll(cl),function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
+      if(cl==='.nota'){ sel.nota=Number(b.getAttribute('data-n')); document.getElementById('blT').hidden=false; } else sel.tema=Number(b.getAttribute('data-t'));
+      env.disabled=!(sel.nota&&sel.tema>=0);
+    });
+    env.onclick=function(){
+      env.disabled=true; env.textContent='Enviando…'; document.getElementById('fe').textContent='';
+      STDados.chamar('humorSalvar',{nota:sel.nota,tema:sel.tema}).then(function(r){
+        if(!r||!r.ok) throw new Error(r&&r.erro||'Não consegui gravar.');
+        avisaFora({st_humor:'ok',dia:r.dia}); if(!GATE) inicio();
+      }).catch(function(e){ falhas++; env.disabled=false; env.textContent='Enviar'; document.getElementById('fe').textContent=(e&&e.message)||'Não consegui gravar. Tente de novo.';
+        /* a pergunta é obrigatória, mas servidor fora do ar não pode trancar ninguém do lado de fora do app */
+        if(GATE&&falhas>=2){ document.getElementById('pula').innerHTML=' <button class="btn2" id="pl">Entrar mesmo assim</button>'; document.getElementById('pl').onclick=function(){ avisaFora({st_humor:'pula'}); }; } });
+    };
+  }
+  function tira(L,de,n){   /* uma barra por dia, do mais antigo ao mais novo; dia sem resposta fica como traço */
+    var por={}, h='<div class="dias" role="img" aria-label="Humor por dia">'; L.forEach(function(r){ (por[r.d]=por[r.d]||[]).push(r.nota||r.n); });
+    for(var i=n-1;i>=0;i--){ var d=new Date(de+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-i); var k=d.toISOString().slice(0,10), m=media(por[k]||[]);
+      h+=m==null?'<i class="v" title="'+dBr(k)+': sem resposta"></i>':'<i style="height:'+Math.round(m/5*100)+'%;background:'+COR[Math.round(m)-1]+'" title="'+dBr(k)+': '+m1(m)+'"></i>'; }
+    return h+'</div>';
+  }
+  function meu(){
+    var hoje=H.hist.filter(function(r){return r.d===H.dia;})[0], m=media(H.hist.map(function(r){return r.n;}));
+    var h='<div class="card"><h2>Meu termômetro</h2>';
+    if(hoje) h+='<p style="margin:10px 0 0;font-size:17px"><span aria-hidden="true">'+CARA[hoje.n-1]+'</span> Hoje: <b>'+esc(H.notas[hoje.n-1])+'</b> · '+esc(H.temas[hoje.t]||'')+'</p>';
+    h+='<p class="sub" style="margin:6px 0 0">'+(H.hist.length?'Últimos 60 dias: '+H.hist.length+' resposta'+(H.hist.length>1?'s':'')+', média '+m1(m)+' de 5.':'Você ainda não tem respostas.')+'</p>';
+    if(H.hist.length) h+=tira(H.hist,H.dia,60);
+    return h+'<p class="sub" style="margin:10px 0 0">Só você e seus gestores veem estas respostas.</p></div>';
+  }
+  function barras(tit,itens){ var mx=Math.max.apply(null,itens.map(function(x){return x.v;}).concat([1])), h='<div class="card"><h2>'+tit+'</h2>';
+    itens.forEach(function(x){ h+='<div class="lin"><span>'+x.r+'</span><span><i style="width:'+Math.round(x.v/mx*100)+'%;background:'+(x.c||'var(--navy)')+'"></i></span><em>'+x.t+'</em></div>'; });
+    return h+'</div>'; }
+  function equipe(){
+    var noLj=function(x){ return !loja||(x.l||[]).indexOf(loja)>=0; };
+    var L=P.linhas.filter(noLj), E=P.esperados.filter(noLj), lojas={};
+    P.linhas.concat(P.esperados).forEach(function(x){ (x.l||[]).forEach(function(c){ lojas[c]=1; }); });
+    var hj=L.filter(function(r){return r.d===P.hoje;}), mG=media(L.map(function(r){return r.nota;})), mH=media(hj.map(function(r){return r.nota;}));
+    var h='<div class="card"><h2>Minha equipe</h2><div class="filt" style="margin-top:10px">';
+    [7,30,90].forEach(function(n){ h+='<button class="btn2" data-dias="'+n+'" aria-pressed="'+(n===dias)+'">'+n+' dias</button>'; });
+    var ks=Object.keys(lojas).sort(); if(ks.length>1){ h+='<select id="selLj" aria-label="Loja"><option value="">Todas as lojas</option>'; ks.forEach(function(c){ h+='<option'+(c===loja?' selected':'')+'>'+c+'</option>'; }); h+='</select>'; }
+    h+='</div></div><div class="kpis"><div class="card kpi"><small>Humor médio hoje</small><b>'+m1(mH)+'</b><small>de 5</small></div><div class="card kpi"><small>Humor médio em '+dias+' dias</small><b>'+m1(mG)+'</b><small>'+L.length+' respostas</small></div><div class="card kpi"><small>Responderam hoje</small><b>'+hj.length+(E.length?' de '+E.length:'')+'</b><small>'+(E.length?Math.round(Math.min(1,hj.length/E.length)*100)+'% da equipe':'')+'</small></div></div>';
+    if(!L.length) return h+'<div class="card"><p class="sub" style="margin:0">Ainda não há respostas da equipe neste período.</p></div>';
+    h+='<div class="card"><h2>Humor por dia</h2>'+tira(L,P.hoje,dias)+'</div>';
+    h+=barras('Respostas por humor',P.notas.map(function(n,i){ var q=L.filter(function(r){return r.nota===i+1;}).length; return {r:CARA[i]+' '+esc(n),v:q,t:q,c:COR[i]}; }));
+    h+=barras('Temas mais citados',P.temas.map(function(t,i){ var q=L.filter(function(r){return r.tema===i;}); return {r:esc(t),v:q.length,t:q.length+' · '+m1(media(q.map(function(r){return r.nota;})))}; }).filter(function(x){return x.v;}).sort(function(a,b){return b.v-a.v;}));
+    h+=barras('Humor médio por dia da semana',SEM.map(function(s,i){ var q=L.filter(function(r){return new Date(r.d+'T12:00:00Z').getUTCDay()===i;}).map(function(r){return r.nota;}), m=media(q); return {r:s,v:m||0,t:m1(m),q:q.length}; }).filter(function(x){return x.q;}));
+    /* por pessoa: quem está pior hoje aparece primeiro */
+    var pes={}; L.forEach(function(r){ var k=norm(r.n)+'|'+r.p, o=pes[k]=pes[k]||{n:r.n,p:r.p,l:r.l,ns:[],hj:null}; o.ns.push(r.nota); if(r.d===P.hoje) o.hj=r; });
+    var lista=Object.keys(pes).map(function(k){return pes[k];}).sort(function(a,b){ return (a.hj?a.hj.nota:9)-(b.hj?b.hj.nota:9)||media(a.ns)-media(b.ns); });
+    h+='<div class="card"><h2>Por pessoa</h2><div class="tw"><table><thead><tr><th>Colaborador</th><th>Hoje</th><th>Média</th><th>Dias</th></tr></thead><tbody>';
+    lista.forEach(function(o){ h+='<tr><td><b>'+esc(o.n)+'</b><small>'+esc((o.l||[]).join(', '))+'</small></td><td>'+(o.hj?CARA[o.hj.nota-1]+' '+esc(P.notas[o.hj.nota-1])+'<small>'+esc(P.temas[o.hj.tema]||'')+'</small>':'<small>sem resposta</small>')+'</td><td>'+m1(media(o.ns))+'</td><td>'+o.ns.length+'</td></tr>'; });
+    h+='</tbody></table></div></div>';
+    var resp={}; hj.forEach(function(r){ resp[norm(r.n)]=1; });
+    var falta=E.filter(function(p){ return ![p.n].concat(p.a||[]).some(function(x){return resp[norm(x)];}); });
+    if(falta.length) h+='<div class="card"><h2>Ainda não responderam hoje ('+falta.length+')</h2><p class="sub" style="margin:8px 0 0">'+falta.map(function(p){return esc(p.n);}).join(' · ')+'</p><p class="sub" style="margin:8px 0 0">Quem está de folga ou não abriu o app hoje também aparece aqui.</p></div>';
+    return h;
+  }
+  function pinta(){
+    raiz.innerHTML=(H.visao?'<div class="card"><p class="sub" style="margin:0">No "Ver como" o termômetro não é respondido.</p></div>':H.respondeu?'':form())+(GATE?'':meu()+(P&&P.equipe?equipe():''));
+    ligaForm();
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-dias]'),function(b){ b.onclick=function(){ dias=Number(b.getAttribute('data-dias')); painel(); }; });
+    var s=document.getElementById('selLj'); if(s) s.onchange=function(){ loja=s.value; pinta(); };
+  }
+  function painel(){ return STDados.chamar('humorPainel',{dias:dias}).then(function(r){ P=r&&r.ok?r:null; pinta(); }); }
+  function inicio(){
+    raiz.innerHTML='<p class="sub">Carregando…</p>';
+    STDados.chamar('humorHoje').then(function(r){
+      if(!r||!r.ok) throw new Error(r&&r.erro||'Não consegui carregar agora.');
+      H=r; if(GATE&&r.respondeu){ avisaFora({st_humor:'ok',dia:r.dia}); return; }
+      pinta(); if(!GATE) return painel();
+    }).catch(erro);
+  }
+  if(GATE){ var hd=document.querySelector('header'); if(hd) hd.querySelector('.eyebrow').textContent='Antes de começar'; }
+  inicio();
+})();
+</script>
+</body></html>
