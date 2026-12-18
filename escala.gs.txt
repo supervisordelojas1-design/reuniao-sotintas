@@ -161,13 +161,14 @@ function escAusDados_() {
     if (String(l[0]) === '_perfis') return;
     try { C[escLoja_(l[0])] = JSON.parse(l[1]); } catch (e) {}
   });
-  return (ESC_AUS_ = { S: S, C: C });
+  var B = {}; try { ((escLerBase_() || {}).lojas || []).forEach(function (l) { B[escLoja_(l.c)] = l.sab; }); } catch (e) {}
+  return (ESC_AUS_ = { S: S, C: C, B: B });
 }
 function escDia_(iso, n) { var p = String(iso).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
 function escSeg_(iso) { var p = String(iso).split('-'), w = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); return escDia_(iso, -((w + 6) % 7)); }
 function escFimMes_(iso) { var p = String(iso).split('-'); return new Date(Date.UTC(+p[0], +p[1], 0)).toISOString().slice(0, 10); }
 function escAus_(loja, nome, de, ate) {
-  var D = escAusDados_(), lj = escLoja_(loja), cfg = D.C[lj] || {}, off = [], sem = [], eu = function (e) { return mesmo_(e.n, nome); };
+  var D = escAusDados_(), lj = escLoja_(loja), cfg = D.C[lj] || {}, off = [], sem = [], sabs = [], eu = function (e) { return mesmo_(e.n, nome); };
   var fer = (cfg.ferias || []).filter(eu), ban = (cfg.banco || []).filter(eu), rem = (cfg.rem || []).filter(eu);
   for (var s = escSeg_(de); s <= ate; s = escDia_(s, 7)) {
     var f = D.S[lj + '|' + s], fg = '', dias = ESC_D6_.map(function (x, i) { return escDia_(s, i); });
@@ -177,12 +178,15 @@ function escAus_(loja, nome, de, ate) {
     if (rem.some(function (e) { return dias.indexOf(e.d) >= 0; })) fg = '';
     dias.forEach(function (d, i) {
       if (d < de || d > ate) return;
+      if (i === 5) sabs.push(d);
       var t = fer.some(function (e) { return e.i <= d && d <= e.f; }) ? 'fer' : ban.some(function (e) { return e.d === d; }) ? 'bh' : rem.some(function (e) { return e.c === d; }) ? 'fc' : ESC_D6_[i] === fg ? 'f' : '';
       if (t) off.push({ d: d, t: t });
     });
   }
-  return { off: off, sem: sem };
+  return { off: off, sem: sem, sabs: sabs, meio: escSabMeio_(lj) };
 }
+/* 18/12/2026 (Bruno): sábado até 18h conta um dia inteiro; sábado curto (até 14h15) conta meio dia. Vale a seleção gravada da loja; sem ela, o padrão da base. */
+function escSabMeio_(lj) { var D = escAusDados_(), s = (D.C[lj] || {}).sab; if (s) return /^curto/.test(String(s)); return D.B[lj] == null ? false : D.B[lj] !== 'i'; }
 /* PDI semanal: da segunda da semana até o fim do mês (ou até o sábado, se a semana vira o mês) */
 function escAusPdi_(loja, nome, seg) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(seg)) || !nome) return null;

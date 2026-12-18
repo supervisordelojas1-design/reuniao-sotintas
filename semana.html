@@ -190,15 +190,17 @@ h3{font-size:14px;margin:0 0 6px}
   function escCalc(c){
     var e=c&&c.esc; if(!e||!e.seg) return null;
     var sab=escSab(e), sm=(e.off||[]).filter(function(o){return o.d<=sab;}), mes=(e.off||[]).filter(function(o){return o.d<=e.fim;});
-    var gravada=(e.sem||[]).indexOf(e.seg)<0, falta=Math.max(0,(c.meta||0)-(c.fat||0)), R=c.dia>0&&falta>0?Math.round(falta/c.dia):0, W=Math.max(1,R-mes.length);
-    return {e:e, sm:sm, mes:mes, gravada:gravada, falta:falta, R:R, W:W, diaT:R&&mes.length&&gravada?falta/W:0, semSem:(e.sem||[]).filter(function(s){return s!==e.seg&&s<=e.fim;}).length, trab:6-sm.length};
+    /* 18/12/2026 (Bruno): sábado até 18h vale um dia; sábado curto (até 14h15) vale meio dia */
+    var eSab=function(d){return new Date(d+'T12:00').getDay()===6;}, nS=e.meio?(e.sabs||[]).filter(function(d){return d<=e.fim;}).length:0, peso=mes.reduce(function(t,o){return t+(e.meio&&eSab(o.d)?.5:1);},0);
+    var gravada=(e.sem||[]).indexOf(e.seg)<0, falta=Math.max(0,(c.meta||0)-(c.fat||0)), R=c.dia>0&&falta>0?Math.round(falta/c.dia):0, W=Math.max(.5,R-nS*.5-peso);
+    return {e:e, sm:sm, mes:mes, gravada:gravada, falta:falta, R:R, W:W, nS:nS, diaT:R&&(mes.length||nS)&&gravada?falta/W:0, semSem:(e.sem||[]).filter(function(s){return s!==e.seg&&s<=e.fim;}).length, trab:6-sm.length};
   }
   function escKpi(c){ var x=escCalc(c); return x&&x.diaT?'<div class="kpi"><span>Por dia trabalhado (sem a folga)</span><b>'+brl(x.diaT)+'</b></div>':''; }
   function escBox(c,minha){
     var x=escCalc(c); if(!x) return '';
     if(!x.gravada) return '<p class="sub" style="margin:6px 0">📅 A escala desta semana ainda não foi gravada: o valor por dia segue sem descontar a folga.</p>';
     var h='<div class="comp" style="border-left-color:var(--navy)"><b>📅 '+(minha?'Sua folga':'Folga')+' nesta semana: '+(x.sm.length?x.sm.map(escDiaTxt).join(' · '):'sem folga (trabalha os seis dias)')+'</b>';
-    if(x.diaT) h+='<div style="margin-top:4px">Faltam '+brl(x.falta)+' e restam '+x.R+' dias úteis no mês. Sem '+(x.mes.length===1?'o dia':'os '+x.mes.length+' dias')+' fora da loja ('+x.mes.map(function(o){return escDm(o.d);}).join(', ')+'), são <b>'+x.W+' dias trabalhados</b>: <b>'+brl(x.diaT)+' por dia trabalhado</b>. O resultado precisa sair nesses dias, sem contar com a folga.</div>';
+    if(x.diaT) h+='<div style="margin-top:4px">Faltam '+brl(x.falta)+' e restam '+x.R+' dias úteis no mês.'+(x.nS?' Nesta loja o sábado vai até 14h15 e vale meio dia ('+x.nS+(x.nS===1?' sábado':' sábados')+').':'')+(x.mes.length?' Sem '+(x.mes.length===1?'o dia':'os '+x.mes.length+' dias')+' fora da loja ('+x.mes.map(function(o){return escDm(o.d);}).join(', ')+'), são':' São')+' <b>'+String(x.W).replace('.',',')+' dias trabalhados</b>: <b>'+brl(x.diaT)+' por dia trabalhado</b>'+(x.nS?' ('+brl(x.diaT/2)+' no sábado)':'')+'. O resultado precisa sair nesses dias, sem contar com a folga.</div>';
     if(x.semSem) h+='<div class="sub" style="margin-top:4px">'+x.semSem+(x.semSem===1?' semana do mês ainda está':' semanas do mês ainda estão')+' sem escala gravada; as folgas delas não entraram na conta.</div>';
     return h+'</div>';
   }
