@@ -6030,9 +6030,9 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-agtipo]'),function
     abrirNovaVisita(t==='tarefa'?'Tarefa':'Visita');
   };
 });
-$('btnVoltarEscolha').onclick=function(){ agendarTipo=''; setModo('agendar'); };
-$('btnVoltarChecklist').onclick=function(){ agendarTipo=''; setModo('agendar'); };
-$('btnVoltarContatos').onclick=function(){ agendarTipo=''; setModo('agendar'); };
+$('btnVoltarEscolha').onclick=function(){ agendarTipo=''; setModo('agendar'); abrirInicio(); };
+$('btnVoltarChecklist').onclick=function(){ agendarTipo=''; setModo('agendar'); abrirInicio(); };
+$('btnVoltarContatos').onclick=function(){ agendarTipo=''; setModo('agendar'); abrirInicio(); };
 $('clSelect').onchange=function(){ clCarregar(parseInt($('clSelect').value,10)); };
 $('clNome').oninput=function(){ CL_EDIT.nome=$('clNome').value; };
 $('clAddItem').onclick=function(){ CL_EDIT.itens.push({t:'',ok:false}); clRenderItens(); };
@@ -10292,7 +10292,7 @@ body.foco .wrap{padding-bottom:40px}
     acStatus(''); m.classList.add('show'); acCarregar(false); acCargosAdmin();
   }
   (function(){
-    var f=acEl('acFechar'); if(f) f.onclick=function(){ acEl('modalAcessos').classList.remove('show'); acEl('acMeuPin').value=''; };
+    var f=acEl('acFechar'); if(f) f.onclick=function(){ acEl('modalAcessos').classList.remove('show'); acEl('acMeuPin').value=''; abrirInicio(); };
     var l=acEl('acLoja'); if(l) l.onchange=acRender;
     var nb=acEl('acNovoBtn'); if(nb) nb.onclick=function(){
       var nome=(acEl('acNovoNome').value||'').trim();
@@ -10363,8 +10363,7 @@ body.foco .wrap{padding-bottom:40px}
     if(typeof setModo==='function'){ setModo(act); window.scrollTo(0,0); }
   });
 
-  var _iniFechar=document.getElementById('iniFechar'); if(_iniFechar) _iniFechar.addEventListener('click', fecharInicio);
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ov.classList.contains('aberto')) fecharInicio(); });
+  /* a tela inicial não fecha no Esc: por baixo dela fica a última operação aberta (ex.: Agendar) */
 
   // toggle de tema (claro/escuro) — muda App + repassa para Painel e Níveis
   (function(){ var bt=document.getElementById('btnTemaApp');
@@ -10537,7 +10536,7 @@ body.foco .wrap{padding-bottom:40px}
       if(t) { faixa(t, cor); try{ msg.scrollIntoView({block:'nearest'}); }catch(e){} }
     }
     function fechar(){ ov.remove(); document.removeEventListener('keydown',tecla);
-      var f=document.getElementById('dxFaixa'); if(f) f.remove(); }
+      var f=document.getElementById('dxFaixa'); if(f) f.remove(); window.abrirInicio(); }
     function tecla(e){ if(e.key==='Escape') fechar(); }
     document.addEventListener('keydown',tecla);
 
