@@ -1,0 +1,96 @@
+
+/* ==========================================================================
+   18/12/2026 (Bruno): a prova do PDI semanal dos VENDEDORES ganha 5 questões
+   por semana: 2 de valores, 1 do que não permitimos, 1 de mantra e 1 de uso do
+   app. Entram junto das questões do PDI (mesma nota), a partir de VALQ_INICIO.
+   Rodízio por pessoa e semana, sem repetir até o tema dar a volta.
+   O gabarito (VALQ_GAB) fica só no servidor; a cópia do repositório vai vazia.
+   ========================================================================== */
+var VALQ_INICIO = '2026-12-21';
+var VALQ_GAB = { V: '', N: '', M: '', A: '' };
+var VALQ_VAL = ['Confiança', 'Acolhimento', 'Desenvolvimento', 'Responsabilização'];
+var VALQ_NP = ["Assédio", "Preconceito", "Discriminação", "Mentira", "Roubo e furto"];
+var VALQ_MAN = ["Confia e confere.", "Se não há dúvida, há dívida.", "Você é tão grande quanto sua capacidade de resolver problema.", "Justificativa depois do prazo é desculpa por não ter feito.", "Quanto custa e pra que serve.", "Ninguém cresce sozinho.", "É proibido resmungar.", "Se o assunto não é venda, o assunto está errado.", "Se não se pode medir, não se pode pagar.", "Ser antes de Ser."];
+var VALQ_V = [
+  "Um vendedor atende o cliente, fecha a venda e, na hora de receber, envia a própria chave Pix em vez da chave da empresa. Essa atitude quebra qual valor da Só Tintas?",
+  "Para fechar a venda mais rápido, o vendedor diz ao cliente que uma lata \"dá para a casa inteira\", sabendo que o rendimento não chega a isso. Essa atitude quebra qual valor?",
+  "O vendedor lança no CRM uma ligação que não fez, só para o número da semana ficar bonito. Essa atitude quebra qual valor?",
+  "O cliente pede a tinta mais cara, mas pelo que contou da obra a linha intermediária resolve. O vendedor explica isso com transparência e deixa o cliente escolher. Qual valor ele está praticando?",
+  "O vendedor percebe que passou ao cliente um prazo de entrega errado. Liga na mesma hora, corrige a informação e combina o novo prazo. Qual valor ele está praticando?",
+  "O vendedor promete ao cliente um desconto que sabe que não pode dar e, no caixa, diz que \"o sistema não deixou\". Essa atitude quebra qual valor?",
+  "Um colega está atendendo no balcão e o cliente dele liga para a loja. Quem atende anota o recado certinho e entrega ao colega, sem tentar ficar com a venda. Qual valor está sendo praticado?",
+  "O vendedor registra uma venda no nome de outro cliente para aproveitar uma condição que não valia para aquele pedido. Essa atitude quebra qual valor?",
+  "Um vendedor novo erra o lançamento de um pedido. O colega mais antigo, em vez de expor o erro na frente da equipe, chama de lado, mostra como fazer e reconhece o que ele acertou no atendimento. Qual valor está sendo praticado?",
+  "Um cliente simples entra na loja com dúvidas básicas. O vendedor responde com pressa, sem olhar para ele, e volta para o celular. Essa atitude quebra qual valor?",
+  "Na reunião da loja, o gerente fala de um vendedor só pelos erros da semana, sem citar nada do que ele fez bem. Essa atitude quebra qual valor?",
+  "É o primeiro dia de um colaborador. Um vendedor apresenta a loja, almoça com ele e avisa que pode chamar sempre que tiver dúvida. Qual valor ele está praticando?",
+  "Uma cliente chega nervosa porque a parede descascou depois da pintura. O vendedor ouve até o fim, sem interromper, antes de falar de produto. Qual valor ele está praticando?",
+  "Um colega pede ajuda para entender um produto e ouve: \"se vira, cada um cuida da sua venda\". Essa resposta quebra qual valor?",
+  "O gerente percebe um vendedor desanimado depois de uma semana ruim. Chama para conversar, pergunta como ele está e combina um passo pequeno para a semana seguinte. Qual valor ele está praticando?",
+  "Um pintor antigo da loja volta depois de meses sem comprar. O vendedor comenta em voz alta, na frente de outros clientes: \"sumiu, hein? Foi comprar no concorrente?\". Essa atitude quebra qual valor?",
+  "O gerente indica um módulo do Mentor ST PRO sobre preparação de parede. O vendedor responde: \"já vendo tinta há anos, não preciso disso\" e não abre o conteúdo. Essa atitude quebra qual valor?",
+  "O vendedor errou três questões da prova do PDI. Em vez de reclamar, abre a correção, vê onde errou e pede ao gerente para treinar esse ponto. Qual valor ele está praticando?",
+  "Um vendedor experiente separa dez minutos por dia para ensinar ao colega novo como oferecer o kit de aplicação. Qual valor ele está praticando?",
+  "O gerente nunca faz o PDI semanal com a equipe e diz: \"aqui cada um já sabe o que tem que fazer\". Essa atitude quebra qual valor?",
+  "Depois de perder uma venda por não saber explicar um produto, o vendedor estuda a ficha técnica e ensaia a explicação antes do próximo atendimento. Qual valor ele está praticando?",
+  "A loja recebe um produto novo. O vendedor nem lê a embalagem e continua oferecendo só o que já conhece, porque \"sempre vendeu assim\". Essa atitude quebra qual valor?",
+  "O vendedor acompanha no app o próprio nível e combina com o gerente o que precisa melhorar para subir para o próximo. Qual valor ele está praticando?",
+  "O gerente recebe do supervisor uma orientação sobre o indicador foco e responde: \"sempre fiz do meu jeito e deu certo\", sem testar a orientação. Essa atitude quebra qual valor?",
+  "Você percebe que um colega está dando desconto fora da regra e pensa: \"não é problema meu\". Essa atitude quebra qual valor?",
+  "O vendedor vê uma lata vazando no corredor. Não foi ele que derrubou, mas isola o lugar, limpa e avisa o gerente. Qual valor ele está praticando?",
+  "A entrega do cliente atrasou. Quando ele liga, o vendedor diz: \"isso é com a logística, não é comigo\" e encerra a ligação. Essa atitude quebra qual valor?",
+  "A loja não bateu a meta da semana. Em vez de culpar o movimento fraco, o vendedor leva ao gerente a lista de orçamentos que ele mesmo deixou sem retorno e um plano para ligar. Qual valor ele está praticando?",
+  "A cor saiu errada na máquina. O vendedor percebe antes de entregar, mas entrega assim mesmo e pensa: \"se o cliente reclamar, a gente vê\". Essa atitude quebra qual valor?",
+  "O vendedor fica sabendo que um cliente do colega recebeu o produto trocado. O colega está de folga. Ele abre o chamado, avisa o gerente e liga para o cliente. Qual valor ele está praticando?",
+  "O prazo da prova do PDI passou. O vendedor só então procura o gerente para explicar por que não respondeu. Essa atitude quebra qual valor?",
+  "O gerente descobre um erro no fechamento do caixa do dia anterior. Antes de procurar culpado, corrige o que é possível, registra o ocorrido e avisa o supervisor. Qual valor ele está praticando?"];
+var VALQ_N = [
+  ["Um colaborador faz comentários insistentes sobre o corpo de uma colega, mesmo depois de ela pedir para parar. Isso é um exemplo de qual item que a Só Tintas não permite?", "3041"],
+  ["Um líder grita com o mesmo colaborador toda semana na frente da equipe, com apelidos e ameaças de demissão. Isso é um exemplo de qual item que a Só Tintas não permite?", "0432"],
+  ["Antes mesmo de atender, o vendedor olha a roupa suja de obra do cliente e comenta com o colega: \"esse aí não deve ter dinheiro para nada\". Esse julgamento antecipado é um exemplo de qual item que a Só Tintas não permite?", "4310"],
+  ["A loja vai receber um colaborador de 58 anos. Antes de conhecê-lo, a equipe comenta: \"nessa idade não vai aprender a usar o app\". Esse comentário é um exemplo de qual item que a Só Tintas não permite?", "0431"],
+  ["O gerente nunca escala uma vendedora para atender clientes de obra e explica: \"obra é coisa de homem\". Tratar alguém de forma diferente por esse motivo é um exemplo de qual item que a Só Tintas não permite?", "2340"],
+  ["Dois clientes chegam ao balcão ao mesmo tempo. O vendedor deixa um deles esperando de propósito, por causa do sotaque e da aparência, e atende o outro com toda atenção. Isso é um exemplo de qual item que a Só Tintas não permite?", "4230"],
+  ["O vendedor diz ao gerente que já retornou todos os orçamentos em aberto, mas não fez nenhuma ligação. Isso é um exemplo de qual item que a Só Tintas não permite?", "0132"],
+  ["Para não perder a venda, o vendedor garante ao cliente que o produto está em estoque, sabendo que não está. Isso é um exemplo de qual item que a Só Tintas não permite?", "2013"],
+  ["No fim do expediente, um colaborador coloca na mochila rolos e pincéis da loja, sem pagar e sem avisar ninguém. Isso é um exemplo de qual item que a Só Tintas não permite?", "4102"],
+  ["O cliente paga em dinheiro. O colaborador não registra a venda no sistema e fica com o valor. Isso é um exemplo de qual item que a Só Tintas não permite?", "1420"]];
+var VALQ_M = [
+  ["O vendedor diz ao gerente: \"liguei para os 10 clientes da carteira\". O gerente agradece e abre o CRM do app para ver as ligações lançadas. Qual mantra da Só Tintas o gerente está praticando?", "6059"],
+  ["O gerente explica um processo novo. Um vendedor não entende, mas fica com vergonha de perguntar e, no dia seguinte, faz errado. Qual mantra ele deixou de praticar?", "1467"],
+  ["A entrega de um cliente chegou errada. Em vez de procurar culpado, o vendedor liga para o cliente, combina a troca e acompanha até resolver. Qual mantra ele está praticando?", "8024"],
+  ["O prazo de uma tarefa era sexta-feira. Na segunda, cobrado pelo gerente, o colaborador explica tudo o que o impediu de fazer. Qual mantra descreve essa situação?", "5903"],
+  ["O gerente quer comprar um expositor novo para a loja. Antes de pedir, levanta o preço e escreve qual resultado espera com ele. Qual mantra ele está praticando?", "4619"],
+  ["O vendedor que mais vende na loja mostra aos colegas como faz a oferta do kit de aplicação e pede dicas de quem vende mais para CNPJ. Qual mantra ele está praticando?", "8503"],
+  ["Todo dia, no corredor, um colaborador reclama da meta, do sistema e da escala, mas nunca leva uma sugestão ao gerente. Qual mantra ele está quebrando?", "4160"],
+  ["A reunião da manhã começa a virar conversa sobre futebol e fofoca. O gerente interrompe e volta para os clientes e os orçamentos do dia. Qual mantra ele está praticando?", "9517"],
+  ["O vendedor pede para receber o bônus pelas ligações da semana, mas não lançou nenhuma no CRM do app. Qual mantra explica por que essas ligações não contam?", "8652"],
+  ["Um vendedor quer ser gerente. Antes de ter o cargo, ele já ajuda os colegas, cuida da loja e dá o exemplo no atendimento. Qual mantra ele está praticando?", "4970"]];
+var VALQ_A = [
+  ["Você ligou para 4 clientes da sua lista de positivação e anotou tudo no caderno. O que falta para essas ligações valerem no seu PDI?", ["Avisar o gerente pelo WhatsApp", "Nada: a anotação no caderno já vale", "Lançar cada ligação no CRM do app, na aba Carteira", "Esperar o cliente comprar para depois registrar"]],
+  ["Você retornou um orçamento em aberto e o cliente pediu para ligar na semana que vem. Onde isso deve ficar registrado para valer no PDI?", ["No CRM do app, na aba Orçamentos", "Só na sua agenda pessoal", "No grupo de WhatsApp da loja", "Não precisa registrar, porque não houve venda"]],
+  ["Você quer saber qual é o seu dia de folga nesta semana e quanto precisa vender por dia trabalhado. Onde isso aparece no app?", ["No Rally", "No PDI Semanal, junto dos compromissos da semana", "Na Central de Provas", "Em Contatos das Lojas"]],
+  ["Você abriu a prova do PDI semanal e respondeu metade das questões. Quantas vezes dá para enviar as respostas?", ["Quantas vezes quiser, até o prazo", "Duas vezes: a segunda corrige a primeira", "Só uma vez", "Uma vez por dia"]],
+  ["Depois de responder a prova do PDI, você quer ver quais questões errou e qual era a resposta certa. O que fazer?", ["Pedir o gabarito ao gerente", "Abrir o PDI Semanal: a correção aparece com o enunciado, a sua resposta e a resposta certa", "Não é possível ver a correção", "Esperar o e-mail do fim do mês"]],
+  ["Na trilha do Mentor ST PRO, qual é a nota mínima para ser aprovado no quiz de um módulo?", ["5,0", "6,0", "7,0", "10,0"]],
+  ["Você fez uma ligação de pós-venda para saber como ficou a pintura do cliente. Para essa ação ser validada, onde ela precisa estar?", ["No CRM do app, na aba Pós-venda", "Em um áudio enviado ao gerente", "Na nota fiscal", "Em lugar nenhum: pós-venda não é registrado"]]];
+function valqHash_(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; } return h >>> 0; }
+function valqDe_(o) {
+  var G = VALQ_GAB, p = String(o.semana).split('-'), w = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(2026, 11, 21)) / 6048e5);
+  if (!(w >= 0) || !G || !G.V || G.V.length !== VALQ_V.length || G.N.length !== VALQ_N.length || G.M.length !== VALQ_M.length || G.A.length !== VALQ_A.length) return [];
+  var h = valqHash_(chaveNome_(o.vendedor) + '|' + o.loja), ORD = [[1, 0, 2, 3], [3, 2, 1, 0], [0, 1, 3, 2], [2, 3, 0, 1]];
+  var v = function (j) { j = j % 32; var i = (j % 4) * 8 + Math.floor(j / 4), ops = ORD[i % 4].map(function (k) { return VALQ_VAL[k]; }); return { t: VALQ_V[i], ops: ops, c: ops.indexOf(VALQ_VAL[+G.V.charAt(i)]), x: 1, tm: 9 }; };
+  var lista = function (B, nomes, gab, j, tm) { var i = j % B.length; i = B.length === 10 && tm === 10 ? (i % 5) * 2 + Math.floor(i / 5) : i; return { t: B[i][0], ops: String(B[i][1]).split('').map(function (k) { return nomes[+k]; }), c: +gab.charAt(i), x: 1, tm: tm }; };
+  var ia = ((h >>> 5) + w) % VALQ_A.length;
+  return [v(h + 2 * w), v(h + 2 * w + 1), lista(VALQ_N, VALQ_NP, G.N, h + w, 10), lista(VALQ_M, VALQ_MAN, G.M, (h >>> 3) + w, 11), { t: VALQ_A[ia][0], ops: VALQ_A[ia][1], c: +G.A.charAt(ia), x: 1, tm: 12 }];
+}
+/* chamada em semanaObj_: acrescenta as 5 questões às do PDI (uma vez só: as extras levam x:1) */
+function valqJunta_(o) {
+  try {
+    var q = o.dados && o.dados.q;
+    if (!q || !q.length || String(o.semana) < VALQ_INICIO || q.some(function (x) { return x && x.x; })) return o;
+    o.dados.q = q.concat(valqDe_(o));
+  } catch (e) {}
+  return o;
+}
+function valqTeste() { var o = valqJunta_({ semana: '2026-12-21', loja: '002', vendedor: 'Teste da Silva', dados: { q: [{ t: 'a', ops: ['1', '2'], c: 0 }] } }); Logger.log(JSON.stringify({ n: o.dados.q.length, temas: o.dados.q.map(function (q) { return q.tm; }), ok: o.dados.q.slice(1).every(function (q) { return q.ops.length === 4 && q.c >= 0 && q.c < 4; }), antes: valqJunta_({ semana: '2026-12-14', loja: '002', vendedor: 'X', dados: { q: [{ t: 'a' }] } }).dados.q.length })); }

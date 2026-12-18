@@ -2,6 +2,24 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v400",
+      "data": "18/12/2026",
+      "hora": "01:05",
+      "itens": [
+        {
+          "painel": "PDI Semanal",
+          "o_que": "A partir da prova de segunda, 21/12, a avaliação do vendedor ganha 5 questões por semana sobre os valores da empresa, o que não permitimos, os mantras e o uso do app. Elas entram na mesma nota das questões do PDI.",
+          "para": [
+            "coord",
+            "anl",
+            "sup",
+            "ger",
+            "vend"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v399",
       "data": "18/12/2026",
       "hora": "00:30",

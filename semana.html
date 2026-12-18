@@ -262,7 +262,7 @@ h3{font-size:14px;margin:0 0 6px}
     var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chip(atual.situacao)+'</div>'+blocoComp((MEU=atual.comp),atual.chave)+'</section>';
     h+='<section class="card" id="aval"><h2>Avaliação da semana</h2>';
     if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu gerente marcar que fez o PDI semanal com você.</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu gerente antes disso.</p>';
-    else if(atual.situacao==='liberado') h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(atual.prazo))+'</b>. São '+(atual.questoes||[]).length+' questões sobre o seu PDI e mais a avaliação do Mentor. Só dá para enviar uma vez.</p><div id="questoes"><p class="sub">Preparando as questões…</p></div>';
+    else if(atual.situacao==='liberado') h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(atual.prazo))+'</b>. São '+(atual.questoes||[]).length+' questões sobre o seu PDI'+((atual.questoes||[]).length>10?', os valores da empresa e o uso do app,':'')+' e mais a avaliação do Mentor. Só dá para enviar uma vez.</p><div id="questoes"><p class="sub">Preparando as questões…</p></div>';
     else if(atual.situacao==='respondido') h+=resultado(atual.aval);
     else h+='<p class="aviso">'+esc(SIT[atual.situacao])+'. Fale com o seu gerente.</p>';
     h+='</section>';
@@ -287,7 +287,7 @@ h3{font-size:14px;margin:0 0 6px}
   }
   function resultado(a){
     if(!a) return '';
-    var h='<div class="bom" style="font-size:15px">Você acertou <b>'+a.nota+' de '+a.total+'</b> sobre o seu PDI'+(a.mentor?' e <b>'+a.mentor.acertos+' de '+a.mentor.total+'</b> no Mentor ('+esc(a.mentor.titulo||a.mentor.modulo)+')':'')+'.</div>';
+    var h='<div class="bom" style="font-size:15px">Você acertou <b>'+a.nota+' de '+a.total+'</b> sobre o seu PDI'+(a.total>10?', os valores da empresa e o uso do app':'')+(a.mentor?' e <b>'+a.mentor.acertos+' de '+a.mentor.total+'</b> no Mentor ('+esc(a.mentor.titulo||a.mentor.modulo)+')':'')+'.</div>';
     if(a.revisao) h+='<div style="margin-top:8px">'+a.revisao.map(function(r,i){
       /* 17/11/2026 (Bruno): prova completa na correção — enunciado, o que marcou (se errou) e a resposta certa. Sem enunciado (servidor antigo), fica a linha resumida */
       if(!r.t) return '<div class="rev"><span class="'+(r.ok?'ok':'x')+'">'+(r.ok?'✓':'✗')+'</span><span>'+(i+1)+'. '+(r.ok?'':'Resposta certa: ')+'<b>'+esc(r.certa)+'</b></span></div>';
@@ -489,7 +489,7 @@ h3{font-size:14px;margin:0 0 6px}
     Object.keys(lojas).sort().forEach(function(cod){
       var a=A.filter(function(l){return l.loja===cod;}), p=P.filter(function(l){return l.loja===cod;});
       var feitos=a.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, resp=a.filter(function(l){return l.aval;});
-      var media=resp.length?(resp.reduce(function(s,l){return s+l.aval.nota;},0)/resp.length):null;
+      var media=resp.length?(resp.reduce(function(s,l){return s+l.aval.nota/(l.aval.total||10)*10;},0)/resp.length):null;
       var kL='loja:'+cod, padL=!!SECPAD||LOJASEL===cod, abL=D.perfil==='ger'||secAb(kL,padL);
       h+='<section class="card"><div class="vend-top"><h2 style="margin:0">Loja '+esc(cod)+(D.perfil==='ger'?'':esc(nomeLoja(cod)))+'</h2><span class="sub">PDI feito <b>'+feitos+'/'+a.length+'</b> · respondido <b>'+resp.length+'/'+a.length+'</b>'+(media!=null?' · média <b>'+media.toFixed(1).replace('.',',')+'</b>':'')+'</span></div>';
       if(D.perfil!=='ger') h+='<div class="linha">'+secBtn(kL,padL)+'</div>';
