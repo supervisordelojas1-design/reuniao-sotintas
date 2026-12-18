@@ -2,6 +2,28 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v409",
+      "data": "18/12/2026",
+      "hora": "17:10",
+      "itens": [
+        {
+          "painel": "Cadastro da Equipe",
+          "o_que": "Nova empresa: ABC da Construção. A filial F-MAGE usa o código 500 e fica em um bloco próprio, separado das lojas da Só Tintas. O acesso de quem é de lá sai pelo botão \"Acesso / novo PIN\".",
+          "para": [
+            "coord"
+          ]
+        },
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "A filial 500 · ABC da Construção · F-MAGE entra na lista de lojas da Escala, com a equipe do Cadastro: 8h às 18h com 1h36 de almoço e sábado até 14h15. Só coordenação e análise veem.",
+          "para": [
+            "coord",
+            "anl"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v408",
       "data": "18/12/2026",
       "hora": "07:48",

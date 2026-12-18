@@ -176,7 +176,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       }).catch(function(){});
     }catch(e){}
   }
-  var D=null, BUSCA='', FC='', LOJAS={}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={}, TIRA=null, ERRO_TIRA='';
+  /* 18/12/2026 (Bruno): ABC da Construção é outra empresa. A filial F-MAGE usa o código 500, fica em bloco próprio
+     e o acesso dela sai pelo crachá de quem libera (como o do administrador de conteúdo), porque a 500 não é loja da rede Só Tintas. */
+  var EMPRESA={'500':'ABC da Construção · F-MAGE'};
+  function deFora(p){ return !!(p&&p.lojas&&p.lojas.length&&EMPRESA[p.lojas[0]]); }
+  function porCracha(p){ return mkt()||(coord()&&deFora(p)); }
+  var D=null, BUSCA='', FC='', LOJAS={'500':'500 - ABC da Construção'}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={}, TIRA=null, ERRO_TIRA='';
   function sessao(){ try{ return JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null'); }catch(e){ return null; } }
   function toast(m){ var t=document.createElement('div'); t.className='tip'; t.style.cssText='left:0;right:0;margin:auto;bottom:18px;top:auto;width:max-content;max-width:calc(100% - 24px)'; t.setAttribute('role','status'); t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},3200); }
   var coord=function(){ return D&&D.perfil==='coord'&&!(window.STDados&&STDados.visao&&STDados.visao()); };
@@ -248,7 +253,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     if(!ks.length) return '<p class="sub">Ninguém encontrado.</p>';
     var ord={ger:0,vend:1,asc:2,aux:3,anl:4,mkt:5};
     return ks.map(function(k){ var L=g[k].sort(function(a,b){return (ord[a.cargo]-ord[b.cargo])||(a.nome<b.nome?-1:1);});
-      var tit=k==='~sup'?'Supervisão, coordenação e administrativo':'Loja '+k+' '+esc((LOJAS[k]||'').replace(/^\s*\d+\s*-\s*/,''))+(D.pL&&D.pL[k]!=null?' <span class="sub" style="font-weight:600">· projeção <b style="color:'+corPct(D.pL[k])+'">'+Math.round(D.pL[k]*100)+'%</b></span>':'');
+      var tit=k==='~sup'?'Supervisão, coordenação e administrativo':EMPRESA[k]?'Empresa '+esc(EMPRESA[k])+' <span class="sub" style="font-weight:600">· código '+k+'</span>':'Loja '+k+' '+esc((LOJAS[k]||'').replace(/^\s*\d+\s*-\s*/,''))+(D.pL&&D.pL[k]!=null?' <span class="sub" style="font-weight:600">· projeção <b style="color:'+corPct(D.pL[k])+'">'+Math.round(D.pL[k]*100)+'%</b></span>':'');
       return '<section class="card"><h2>'+tit+' <span class="sub" style="font-weight:600">· '+L.length+'</span></h2><ul class="lista">'+L.map(function(p){ return item(p,k); }).join('')+'</ul></section>'; }).join('');
   }
   var chave=function(n){return sem(n).replace(/\s*-?\s*n\s*\d+\s*$/,'').replace(/\s+\d+\s*$/,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();};
@@ -259,16 +264,16 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     var varias=k&&k!=='~sup'&&p.ativo&&p.lojas.length>1&&p.lojas.indexOf(k)>=0&&podeEditar(p), bTira=varias?'<button class="btnp" type="button" data-tl="'+esc(p.codigo+'|'+k)+'" title="Tira só desta loja; continua ativo nas outras">Tirar desta loja</button>':'',
         cTira=TIRA===p.codigo+'|'+k?'<div class="lib" role="group" aria-label="Tirar '+esc(p.nome)+' da loja '+esc(k)+'"><span class="sub" style="flex-basis:100%"><b>Tirar '+esc(p.nome)+' só da loja '+esc(k)+'?</b> Continua ativo, com o mesmo acesso, na(s) loja(s) '+esc(p.lojas.filter(function(l){return l!==k;}).join(', '))+'.</span><button class="btnp azul" type="button" data-tlok="'+esc(p.codigo+'|'+k)+'">Sim, tirar desta loja</button><button class="btnp" type="button" data-tlx="1">Cancelar</button>'+(ERRO_TIRA?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_TIRA)+'</span>':'')+'</div>':'';
     if(varias&&k!==p.lojas[0]) return '<li style="display:block"><div class="linha" style="justify-content:space-between"><span><b>'+esc(p.nome)+'</b> <span class="cod">'+esc(p.codigo)+'</span> <span class="sub">'+esc(CARGO[p.cargo]||p.cargo)+' · também nas lojas '+esc(p.lojas.filter(function(l){return l!==k;}).join(', '))+'</span></span><span class="linha"><button class="btnp" type="button" data-ed="'+esc(p.codigo)+'">editar</button>'+bTira+'</span></div>'+cTira+'</li>';
-    var ac=ehVendas(p)&&D.liberadosConhecidos?(p.liberado?'<span class="chip s-ativo">✓ com acesso</span>':'<span class="chip s-semacesso">🔒 sem acesso</span>'):'';
+    var ac=ehVendas(p)&&D.liberadosConhecidos&&!deFora(p)?(p.liberado?'<span class="chip s-ativo">✓ com acesso</span>':'<span class="chip s-semacesso">🔒 sem acesso</span>'):'';
     var h='<li style="display:block"><div class="linha" style="justify-content:space-between"><span><b>'+esc(p.nome)+'</b> <span class="cod">'+esc(p.codigo)+'</span> <span class="sub">'+esc(CARGO[p.cargo]||p.cargo)+(p.cargo==='anl'?' · rede Só Tintas':'')+(!ehVendas(p)&&p.cargo!=='anl'&&p.lojas.length?' · lojas '+esc(p.lojas.join(', ')):'')+(p.cargo!=='sup'&&p.cargo!=='anl'&&p.supervisor?' · sup. '+esc(p.supervisor):'')+'</span>'+
       (p.travado?' <span class="sub" title="Corrigido pela coordenação">🔒</span>':'')+'</span><span class="linha">'+(function(){ var x=projVend(p); return x==null?'':'<span class="sub">projeção <b style="color:'+corPct(x)+'">'+Math.round(x*100)+'%</b></span>'; })()+ac+'<span class="sub">'+esc(quando(p.ultimo))+'</span>'+
       (podeEditar(p)?'<button class="btnp" type="button" data-ed="'+esc(p.codigo)+'">editar</button>':'')+bTira+
-      (mkt()&&p.ativo&&p.cargo!=='coord'?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'" title="Cria o login ou dá um PIN novo">'+(ehVendas(p)&&p.liberado===false?'Liberar acesso':'Acesso / novo PIN')+'</button>':'')+
-      (!mkt()&&p.ativo&&ehVendas(p)&&p.liberado===false&&!(STDados.visao&&STDados.visao())?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'">Liberar acesso</button>':'')+
+      (porCracha(p)&&p.ativo&&p.cargo!=='coord'&&!(STDados.visao&&STDados.visao())?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'" title="Cria o login ou dá um PIN novo">'+(ehVendas(p)&&p.liberado===false&&!deFora(p)?'Liberar acesso':'Acesso / novo PIN')+'</button>':'')+
+      (!porCracha(p)&&p.ativo&&ehVendas(p)&&p.liberado===false&&!(STDados.visao&&STDados.visao())?'<button class="btnp verde" type="button" data-lib="'+esc(p.codigo)+'">Liberar acesso</button>':'')+
       (podeArquivar(p)?(p.ativo?'<button class="btnp" type="button" data-arq="'+esc(p.codigo)+'" title="Tira o acesso e tira dos painéis; o histórico fica">Arquivar</button>':'<button class="btnp verde" type="button" data-arq="'+esc(p.codigo)+'">Restaurar</button>'):'')+'</span></div>';
     if(!p.ativo&&p.origem&&/arquivado por/.test(p.origem)) h+='<div class="apel">'+esc((p.origem.match(/arquivado por .*$/)||[''])[0])+'</div>';
     if(p.apelidos&&p.apelidos.length) h+='<div class="apel">também aparece como: '+esc(p.apelidos.join(' · '))+'</div>';
-    if(ABERTO===p.codigo&&mkt()) h+='<div class="lib"><input id="libPin" inputmode="numeric" maxlength="6" placeholder="PIN inicial" aria-label="PIN inicial"><button class="btnp azul" type="button" data-libok="'+esc(p.codigo)+'">Confirmar</button><button class="btnp" type="button" data-libx="1">Cancelar</button>'+
+    if(ABERTO===p.codigo&&porCracha(p)) h+='<div class="lib"><input id="libPin" inputmode="numeric" maxlength="6" placeholder="PIN inicial" aria-label="PIN inicial"><button class="btnp azul" type="button" data-libok="'+esc(p.codigo)+'">Confirmar</button><button class="btnp" type="button" data-libx="1">Cancelar</button>'+
       '<span class="sub" style="flex-basis:100%">'+esc(p.nome)+' entra no Só Tintas App com este nome e este PIN; no primeiro acesso o app pede para trocar. Quem já tem login recebe o PIN novo.</span>'+(ERRO_LIB[p.codigo]?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_LIB[p.codigo])+'</span>':'')+'</div>';
     else if(ABERTO===p.codigo) h+='<div class="lib"><input id="libPin" inputmode="numeric" maxlength="6" placeholder="PIN inicial" aria-label="PIN inicial do vendedor"><input id="libMeu" type="password" inputmode="numeric" maxlength="6" placeholder="Seu PIN" aria-label="Seu PIN para confirmar"><button class="btnp azul" type="button" data-libok="'+esc(p.codigo)+'">Confirmar</button><button class="btnp" type="button" data-libx="1">Cancelar</button>'+
       '<span class="sub" style="flex-basis:100%">O vendedor entra no Assistente ST com o nome <b>'+esc(p.nome)+'</b> e este PIN; no primeiro acesso o app pede para trocar.</span>'+(ERRO_LIB[p.codigo]?'<span class="ruim" style="flex-basis:100%">'+esc(ERRO_LIB[p.codigo])+'</span>':'')+'</div>';
@@ -338,8 +343,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   }
   /* ── liberar acesso de vendedor (mesmo serviço do card "Acesso dos vendedores") ── */
   function liberar(codigo){
-    if(mkt()) return liberarMkt(codigo);
-    var p=D.pessoas.filter(function(x){return x.codigo===codigo;})[0], s=sessao(), pin=$('libPin').value.trim(), meu=$('libMeu').value.trim();
+    var p=D.pessoas.filter(function(x){return x.codigo===codigo;})[0];
+    if(porCracha(p)) return liberarMkt(codigo);
+    var s=sessao(), pin=$('libPin').value.trim(), meu=$('libMeu').value.trim();
     ERRO_LIB[codigo]='';
     if(!/^\d{4,6}$/.test(pin)){ ERRO_LIB[codigo]='O PIN inicial tem de 4 a 6 dígitos.'; montar(); return; }
     if(!/^\d{4,6}$/.test(meu)){ ERRO_LIB[codigo]='Digite o seu PIN para confirmar.'; montar(); return; }

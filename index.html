@@ -7146,6 +7146,9 @@ function carregarNomes(){
 
 function abrirApp(sessao){
   SESSAO=sessao;
+  /* 18/12/2026 (Bruno): ABC da Construção é outra empresa (filial 500). Quem é de lá entra e vê só o Termômetro;
+     painéis de metas, ranking, PDI e bônus são da Só Tintas. */
+  document.body.classList.toggle('st-abc', /^\s*500\b/.test(String(sessao&&sessao.lotacao||'')));
   try{ localStorage.setItem(LS_SESSAO, JSON.stringify(sessao)); }catch(e){}
   $('telaLogin').classList.add('pronto');
   document.body.classList.remove('travado');
@@ -9649,6 +9652,7 @@ syncNav();
 /* operação */
 #ovInicio .ini-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:620px){#ovInicio .ini-grid{grid-template-columns:repeat(3,1fr)}}
+body.st-abc #ovInicio .ini-card:not([data-act="humor"]),body.st-abc #ovInicio .ini-sec,body.st-abc #iniHoje,body.st-abc #iniPontos{display:none!important}
 #ovInicio .ini-grid .ini-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:left;
   background:var(--surface);border:1px solid var(--line,#e4e9f3);border-radius:16px;padding:15px 14px;cursor:pointer;
   box-shadow:0 1px 2px rgba(20,35,70,.05);transition:transform .08s,box-shadow .14s,border-color .14s}
