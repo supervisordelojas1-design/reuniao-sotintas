@@ -72,8 +72,11 @@
         if (c) { usados.push(c); return true; }
         return false;
       });
-      /* trava: se metade da equipe "sumiu", é nome que não casou, não gente que saiu — mantém a base da loja */
-      if (lista.length && fica.length < lista.length / 2) { out[cod] = lista; return; }
+      /* trava: se mais da metade da equipe "sumiu", é nome que não casou, não gente que saiu — mantém a base da loja.
+         18/12/2026: quem está arquivado nesta loja no Cadastro saiu de verdade e não conta para a trava (loja 023: 2 de 3 saíram juntos). */
+      var arq = (pessoas || []).filter(function (q) { return q && !q.ativo && (q.lojas || []).map(loja3).indexOf(cod) >= 0; });
+      var semExplicar = lista.filter(function (p) { return fica.indexOf(p) < 0 && !arq.some(function (q) { return [q.nome].concat(q.apelidos || []).some(function (n) { return mesmo(n, p.nome); }); }); });
+      if (semExplicar.length > lista.length / 2) { out[cod] = lista; return; }
       lista.forEach(function (p) { if (fica.indexOf(p) < 0) mudou.push(cod + ': saiu ' + p.nome + ' (' + p.cargo + ')'); });
       var nova = fica.slice();
       cad.forEach(function (q) {

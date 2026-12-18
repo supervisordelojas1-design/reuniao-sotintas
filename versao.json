@@ -2,6 +2,22 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v405",
+      "data": "18/12/2026",
+      "hora": "06:55",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "Corrigido: quem foi arquivado no Cadastro da Equipe agora sai da escala da loja mesmo quando mais da metade da equipe muda de uma vez. Na loja 023 a escala passa a mostrar só quem está ativo no Cadastro.",
+          "para": [
+            "coord",
+            "sup",
+            "ger"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v404",
       "data": "18/12/2026",
       "hora": "06:35",

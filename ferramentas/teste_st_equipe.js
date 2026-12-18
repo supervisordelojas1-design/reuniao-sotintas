@@ -31,3 +31,12 @@ assert.deepStrictEqual(E.mesclar({ '006': [{ id: 'v1', nome: 'Beltrano Um', carg
 // 15/12/2026: grafia antiga × grafia do Autcom
 [['Marcus Paulo', 'Marcos Paulo'], ['Luiz Mateus', 'Luiz Matheus'], ['Franklin Wiliam', 'Franklin Willian'], ['Gabriel William', 'Gabriel Willian'], ['Lucas Brayan', 'Luccas Brayan'], ['Mateus De Souza', 'Matheus de Souza'], ['Vitor Lar', 'Vitor Lahr'], ['Joana', 'Joana Carla'], ['João', 'Joao Rodrigues']].forEach(p => assert.ok(E.mesmo(p[0], p[1]), p.join(' × ')));
 [['Pedro Ramos', 'Paulo Ramos'], ['Fernando Daniel', 'Fernanda Souza'], ['Thiago Leal', 'Thiago Gomes'], ['Ana Botelho', 'Ana Lemos'], ['Luciano Vale', 'Luciano Farias']].forEach(p => assert.ok(!E.mesmo(p[0], p[1]), p.join(' = ')));
+
+/* 18/12/2026: loja 023 — 2 de 3 da base foram arquivados no Cadastro e entrou um vendedor novo: a trava não pode segurar a base */
+{ const base = { '023': [{ id: 'g', nome: 'Carlos Alexandre', cargo: 'Gerente' }, { id: 'a', nome: 'Letícia Dias', cargo: 'Assistente' }, { id: 'v1', nome: 'Wellington Carvalho', cargo: 'Vendedor' }] };
+  const pes = [{ nome: 'Carlos Alexandre', cargo: 'ger', ativo: true, lojas: ['023'] }, { nome: 'Franklin Willian', cargo: 'vend', ativo: true, lojas: ['023'] },
+    { nome: 'Letícia Dias', cargo: 'asc', ativo: false, lojas: ['023'] }, { nome: 'Wellington Carvalho', cargo: 'vend', ativo: false, lojas: ['023'] }];
+  assert.deepStrictEqual(E.mesclar(base, pes).equipes['023'].map(p => p.id + ':' + p.nome), ['g:Carlos Alexandre', 'v1:Franklin Willian']);
+  /* sem os arquivados no Cadastro (nome que não casou), a trava continua valendo */
+  assert.strictEqual(E.mesclar(base, pes.slice(0, 2)).equipes['023'].length, 3); }
+console.log('trava x arquivados ok');
