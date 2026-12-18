@@ -1070,8 +1070,8 @@ let REAL=false,PES=null,METAS=null,MUDOU=[];
 /* 10/12/2026: vendedores com meta lançada no mês (Painel de Metas, mês em andamento). Sem o Painel ou fora do mês, fica o Cadastro. */
 const API_PAINEL='https://script.google.com/macros/s/AKfycbzVe8joykFt0rWX9CjFgpeOaABckMFttVwV8u4e-yJh8qXPr6JTmlAzfgNjiAPAHGEwLg/exec';
 function metasDoMes(tk){return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'dados',u:'cracha',p:tk})}).then(r=>r.json()).then(r=>{const d=r&&r.ok&&r.dados,h=new Date();if(!d||d.f||String(d.p&&d.p[2]||'').slice(0,7)!==h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0'))return null;const m={};(d.L||[]).forEach(l=>{const v=(l[9]||[]).filter(v=>+v[1]>=1000).map(v=>v[0]);if(v.length)m[('000'+l[0]).slice(-3)]=v});return m}).catch(()=>null)}
-function salvaMeses(cx){const B=[...$('mlib').querySelectorAll('input')],ms=B.filter(b=>b.checked).map(b=>+b.value);
-  STDados.chamar('escalaMeses',{ms},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');$('mlibN').textContent=ms.length+' de '+B.length;toast(cx.parentNode.textContent+(cx.checked?' liberado para gerentes e supervisores.':' fechado para gerentes e supervisores.'))})
+function salvaMeses(cx){const de=k=>[...$('mlib').querySelectorAll('input[data-pf='+k+']')],sel=k=>de(k).filter(b=>b.checked).map(b=>+b.value),pf=cx.dataset.pf,quem=pf==='ger'?'gerentes':'supervisores';
+  STDados.chamar('escalaMeses',{ger:sel('ger'),sup:sel('sup')},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');$('mlibN'+pf).textContent=sel(pf).length+' de '+de(pf).length;toast(cx.parentNode.textContent+(cx.checked?' liberado para ':' fechado para ')+quem+'.')})
    .catch(e=>{cx.checked=!cx.checked;toast('Não gravou: '+e.message)})}
 function boot(d){
   const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES,METAS):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
@@ -1088,9 +1088,9 @@ function boot(d){
       Sem lista gravada (d.meses nulo), todos liberados. O servidor aplica a mesma regra ao entregar e ao gravar. */
    const lib=Array.isArray(d.meses)?d.meses:null,nome=m=>MN[m%12]+' de '+Math.floor(m/12),preso=['sup','ger'].includes(d.pf),vis=preso&&lib?ms.filter(m=>m<=m0||lib.includes(m)):ms;
    $('mesSel').innerHTML=vis.map(m=>'<option value="'+m+'">'+nome(m)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0));
-   if((d.pf||'coord')==='coord'&&!d.leitura){const fut=ms.filter(m=>m>m0),n=fut.filter(m=>!lib||lib.includes(m)).length;
-    $('mlib').style.display='';$('mlib').innerHTML='<summary style="cursor:pointer"><b>Meses liberados para gerentes e supervisores</b> · <span id="mlibN">'+n+' de '+fut.length+'</span></summary><p class="note" style="margin:8px 0">Marque os meses que eles podem ver e montar. '+nome(m0)+' está sempre aberto. Vale na hora, sem precisar salvar.</p><div class="row" style="margin:0">'
-     +fut.map(m=>'<label style="display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" value="'+m+'"'+(!lib||lib.includes(m)?' checked':'')+' onchange="salvaMeses(this)">'+nome(m)+'</label>').join('')+'</div>'}}
+   if((d.pf||'coord')==='coord'&&!d.leitura){const fut=ms.filter(m=>m>m0),L=d.meses&&!Array.isArray(d.meses)?d.meses:{},tem=(k,m)=>!Array.isArray(L[k])||L[k].includes(m),
+     linha=(k,t)=>'<div style="font-weight:700;margin:10px 0 6px">'+t+' · <span id="mlibN'+k+'">'+fut.filter(m=>tem(k,m)).length+' de '+fut.length+'</span></div><div class="row" style="margin:0">'+fut.map(m=>'<label style="display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" data-pf="'+k+'" value="'+m+'"'+(tem(k,m)?' checked':'')+' onchange="salvaMeses(this)">'+nome(m)+'</label>').join('')+'</div>';
+    $('mlib').style.display='';$('mlib').innerHTML='<summary style="cursor:pointer"><b>Meses liberados para gerentes e supervisores</b></summary><p class="note" style="margin:8px 0 0">Marque os meses que cada perfil pode ver e montar. '+nome(m0)+' está sempre aberto. Vale na hora, sem precisar salvar.</p>'+linha('ger','Gerentes')+linha('sup','Supervisores')}}
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';

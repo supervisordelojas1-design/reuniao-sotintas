@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v404",
+      "data": "18/12/2026",
+      "hora": "06:35",
+      "itens": [
+        {
+          "painel": "Escala & Folgas",
+          "o_que": "A liberação de meses agora é separada: uma lista para gerentes e outra para supervisores. Dá para abrir um mês primeiro para os supervisores e só depois para os gerentes.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v403",
       "data": "18/12/2026",
       "hora": "06:30",

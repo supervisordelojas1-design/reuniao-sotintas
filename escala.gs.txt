@@ -34,9 +34,9 @@ function escalaAcao_(d, quem) {
     if (!coord && escPerfis_().indexOf(pf) < 0) return escResp_({ ok: false, erro: 'A Escala ainda não está liberada para o seu perfil.' });
     if (pf === 'anl') leitura = true;
     var minhas = (coord || pf === 'anl') ? null : (lj instanceof Array ? lj : [lj]).map(escLoja_);
-    var meses = escMeses_(), preso = !coord && pf !== 'anl';
+    var meses = escMeses_(pf), preso = !coord && pf !== 'anl';
     if (d.acao === 'escalaListar') {
-      var r = escListar_(minhas); r.pf = pf; r.leitura = leitura; r.meses = meses; if (coord) r.perfis = escPerfis_();
+      var r = escListar_(minhas); r.pf = pf; r.leitura = leitura; r.meses = coord ? { ger: escMeses_('ger'), sup: escMeses_('sup') } : meses; if (coord) r.perfis = escPerfis_();
       if (preso) Object.keys(r.salvos).forEach(function (k) { if (!escMesOk_(meses, escMesDe_(k.split('|')[1]))) delete r.salvos[k]; });
       return escResp_(r);
     }
@@ -78,19 +78,26 @@ function escPerfisGrava_(d, nome) {
   escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], ['_perfis'], ['_perfis', JSON.stringify({ pfs: pfs }), nome, escAgora_()]);
   return { ok: true, pfs: pfs };
 }
-/* 18/12/2026 (Bruno): a coordenação libera os meses aos poucos. Linha "_meses" da aba ESCALA_CFG = meses (ano*12+mês, janeiro=0)
-   que gerente e supervisor podem ver e gravar. Sem a linha, todos liberados. O mês corrente e os passados nunca ficam presos. */
-function escMeses_() {
+/* 18/12/2026 (Bruno): a coordenação libera os meses aos poucos, em listas separadas para gerentes e para supervisores.
+   Linha "_meses" da aba ESCALA_CFG = { ger: [...], sup: [...] }, meses como ano*12+mês (janeiro=0). Lista nula ou linha ausente = todos
+   liberados. O mês corrente e os passados nunca ficam presos. "ms" é a lista única da primeira versão e vale para os dois. */
+function escMesesLer_() {
   var g = SpreadsheetApp.getActive().getSheetByName(ESC_ABA_CFG), out = null;
   if (g && g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).getValues().forEach(function (l) {
-    if (String(l[0]) === '_meses') { try { out = (JSON.parse(l[1]).ms || []).map(Number); } catch (e) {} }
+    if (String(l[0]) === '_meses') { try { out = JSON.parse(l[1]); } catch (e) {} }
   });
   return out;
 }
+function escMeses_(pf) {
+  var o = escMesesLer_() || {}, a = o[pf] instanceof Array ? o[pf] : o.ms;
+  return a instanceof Array ? a.map(Number) : null;
+}
 function escMesesGrava_(d, nome) {
-  var ms = (d.ms instanceof Array ? d.ms : []).map(Number).filter(function (m, i, a) { return m > 24000 && m < 30000 && m % 1 === 0 && a.indexOf(m) === i; });
-  escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], ['_meses'], ['_meses', JSON.stringify({ ms: ms }), nome, escAgora_()]);
-  return { ok: true, ms: ms };
+  var limpa = function (x) { return x.map(Number).filter(function (m, i, a) { return m > 24000 && m < 30000 && m % 1 === 0 && a.indexOf(m) === i; }); };
+  var de = function (k) { return d[k] instanceof Array ? limpa(d[k]) : d.ms instanceof Array ? limpa(d.ms) : escMeses_(k); };
+  var o = { ger: de('ger'), sup: de('sup') };
+  escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], ['_meses'], ['_meses', JSON.stringify(o), nome, escAgora_()]);
+  return { ok: true, ger: o.ger, sup: o.sup };
 }
 function escMesDe_(sem) { var p = String(sem || '').split('-'); return (+p[0]) * 12 + (+p[1]) - 1; }
 function escMesOk_(ms, m) {
