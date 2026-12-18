@@ -216,6 +216,7 @@ td select{min-width:0;min-height:32px;padding:0 5px;font-size:12.5px;width:auto}
   <div id="ctlx" style="display:contents"></div>
 </div>
 
+<details class="box2" id="mlib" style="display:none;margin:0 0 12px"></details>
 <div id="trava" class="trava">🔒 Seleções travadas. Por enquanto só a coordenação altera horário e sábado. Gerente e supervisor acompanham e ajustam as folgas.</div>
 <nav id="tabs"></nav>
 <main><div class="panel" id="view"></div></main>
@@ -747,7 +748,7 @@ let CTLX='';const MESP={},ALMP={},mesKey=k=>loja().c+'|'+semKey(k);
 function mesKs(si=S.sem){const m=mesDe(si),ks=[];for(let k=si-6;k<=si+6;k++){const a=semIni(k),b=dataDe('sab',k);if(a.getFullYear()*12+a.getMonth()===m||b.getFullYear()*12+b.getMonth()===m)ks.push(k)}return ks}
 function folgaDe(k){const si=S.sem;S.sem=k;carregaSemana();const f=Object.assign({},S.folga);S.sem=si;carregaSemana();return f}
 function repeteSemana(ano){ // ano: até a última semana de dezembro do ano seguinte (15/12/2026, Bruno). Copia o dia de folga de cada pessoa desta semana para as semanas seguintes do mês. Só quando pedido: a troca automática (v361) alterava sozinha as outras semanas e desfazia semanas montadas à mão, como a do Natal
-  const fimAno=+[...$('mesSel').options].pop().value,ks=ano?[...Array(110).keys()].filter(k=>k>S.sem&&mesDe(k)<=fimAno):mesKs().filter(k=>k>S.sem);if(!ks.length)return toast(ano?'Esta é a última semana do período.':'Esta é a última semana do mês.');
+  const abertos=[...$('mesSel').options].map(o=>+o.value),ks=ano?[...Array(110).keys()].filter(k=>k>S.sem&&abertos.includes(mesDe(k))):mesKs().filter(k=>k>S.sem);if(!ks.length)return toast(ano?'Esta é a última semana do período.':'Esta é a última semana do mês.');
   if(S.crit==='rot'){ks.forEach(k=>MESP[mesKey(k)]=calc(k));render(); // 16/12/2026: no Sábado Rotatório cada semana tem o seu dia; repetir o mesmo dia quebrava a roda, então o botão aplica a roda nas semanas seguintes
     return toast('Sábado Rotatório aplicado a '+ks.length+' semana'+(ks.length>1?'s':'')+' seguinte'+(ks.length>1?'s':'')+(ano?', até '+dm(dataDe('sab',ks[ks.length-1]))+'/'+dataDe('sab',ks[ks.length-1]).getFullYear():' do mês')+'. Salve para gravar.')}
   const base=Object.assign({},S.folga);MESP[mesKey(S.sem)]=base;
@@ -1069,6 +1070,9 @@ let REAL=false,PES=null,METAS=null,MUDOU=[];
 /* 10/12/2026: vendedores com meta lançada no mês (Painel de Metas, mês em andamento). Sem o Painel ou fora do mês, fica o Cadastro. */
 const API_PAINEL='https://script.google.com/macros/s/AKfycbzVe8joykFt0rWX9CjFgpeOaABckMFttVwV8u4e-yJh8qXPr6JTmlAzfgNjiAPAHGEwLg/exec';
 function metasDoMes(tk){return fetch(API_PAINEL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'dados',u:'cracha',p:tk})}).then(r=>r.json()).then(r=>{const d=r&&r.ok&&r.dados,h=new Date();if(!d||d.f||String(d.p&&d.p[2]||'').slice(0,7)!==h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0'))return null;const m={};(d.L||[]).forEach(l=>{const v=(l[9]||[]).filter(v=>+v[1]>=1000).map(v=>v[0]);if(v.length)m[('000'+l[0]).slice(-3)]=v});return m}).catch(()=>null)}
+function salvaMeses(cx){const B=[...$('mlib').querySelectorAll('input')],ms=B.filter(b=>b.checked).map(b=>+b.value);
+  STDados.chamar('escalaMeses',{ms},true).then(r=>{if(!r||!r.ok)throw new Error((r&&r.erro)||'o servidor não confirmou');$('mlibN').textContent=ms.length+' de '+B.length;toast(cx.parentNode.textContent+(cx.checked?' liberado para gerentes e supervisores.':' fechado para gerentes e supervisores.'))})
+   .catch(e=>{cx.checked=!cx.checked;toast('Não gravou: '+e.message)})}
 function boot(d){
   const mx=window.STEquipe&&PES?STEquipe.mesclar(d.equipes,PES,METAS):{equipes:d.equipes,mudou:[]};MUDOU=mx.mudou;
   LOJAS=d.lojas;EQUIPES=mx.equipes;REG=d.reg;SALVOS=d.salvos||{};CFG=d.cfg||{};BASE=d.base||'';
@@ -1080,7 +1084,13 @@ function boot(d){
   LOJAS.forEach(l=>l.reg=Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
   {const h=new Date(),m0=h.getFullYear()*12+h.getMonth(),MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],ms=[];for(let m=Math.min(m0,mesDe(0));m<=(h.getFullYear()+1)*12+11;m++)ms.push(m);
-   $('mesSel').innerHTML=ms.map(m=>'<option value="'+m+'">'+MN[m%12]+' de '+Math.floor(m/12)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0))}
+   /* 18/12/2026 (Bruno): a coordenação libera os meses aos poucos. Gerente e supervisor só veem os liberados; o mês corrente está sempre aberto.
+      Sem lista gravada (d.meses nulo), todos liberados. O servidor aplica a mesma regra ao entregar e ao gravar. */
+   const lib=Array.isArray(d.meses)?d.meses:null,nome=m=>MN[m%12]+' de '+Math.floor(m/12),preso=['sup','ger'].includes(d.pf),vis=preso&&lib?ms.filter(m=>m<=m0||lib.includes(m)):ms;
+   $('mesSel').innerHTML=vis.map(m=>'<option value="'+m+'">'+nome(m)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0));
+   if((d.pf||'coord')==='coord'&&!d.leitura){const fut=ms.filter(m=>m>m0),n=fut.filter(m=>!lib||lib.includes(m)).length;
+    $('mlib').style.display='';$('mlib').innerHTML='<summary style="cursor:pointer"><b>Meses liberados para gerentes e supervisores</b> · <span id="mlibN">'+n+' de '+fut.length+'</span></summary><p class="note" style="margin:8px 0">Marque os meses que eles podem ver e montar. '+nome(m0)+' está sempre aberto. Vale na hora, sem precisar salvar.</p><div class="row" style="margin:0">'
+     +fut.map(m=>'<label style="display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" value="'+m+'"'+(!lib||lib.includes(m)?' checked':'')+' onchange="salvaMeses(this)">'+nome(m)+'</label>').join('')+'</div>'}}
   PFREAL=d.pf||'coord';RO=!!d.leitura;const eCo=PFREAL==='coord'&&!RO;
   const lib=(d.perfis||[]).map(p=>({sup:'supervisores',ger:'gerentes',anl:'análise'}[p])).filter(Boolean);
   $('info').innerHTML='';

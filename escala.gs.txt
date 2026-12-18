@@ -34,16 +34,23 @@ function escalaAcao_(d, quem) {
     if (!coord && escPerfis_().indexOf(pf) < 0) return escResp_({ ok: false, erro: 'A Escala ainda não está liberada para o seu perfil.' });
     if (pf === 'anl') leitura = true;
     var minhas = (coord || pf === 'anl') ? null : (lj instanceof Array ? lj : [lj]).map(escLoja_);
-    if (d.acao === 'escalaListar') { var r = escListar_(minhas); r.pf = pf; r.leitura = leitura; if (coord) r.perfis = escPerfis_(); return escResp_(r); }
+    var meses = escMeses_(), preso = !coord && pf !== 'anl';
+    if (d.acao === 'escalaListar') {
+      var r = escListar_(minhas); r.pf = pf; r.leitura = leitura; r.meses = meses; if (coord) r.perfis = escPerfis_();
+      if (preso) Object.keys(r.salvos).forEach(function (k) { if (!escMesOk_(meses, escMesDe_(k.split('|')[1]))) delete r.salvos[k]; });
+      return escResp_(r);
+    }
     if (leitura) return escResp_({ ok: false, erro: 'Este acesso é só de leitura.' });
     if (d.acao === 'escalaSalvar') {
       if (minhas && minhas.indexOf(escLoja_(d.loja)) < 0) return escResp_({ ok: false, erro: 'Esta loja não é sua.' });
+      if (preso && !escMesOk_(meses, escMesDe_(d.sem))) return escResp_({ ok: false, erro: 'A coordenação ainda não liberou a escala deste mês.' });
       return escResp_(escSalvar_(d, nome));
     }
     if (!coord) return escResp_({ ok: false, erro: 'Só a coordenação altera isto.' });
     if (d.acao === 'escalaCfg') return escResp_(escCfg_(d, nome));
     if (d.acao === 'escalaBase') return escResp_(escBase_(d, nome));
     if (d.acao === 'escalaPerfis') return escResp_(escPerfisGrava_(d, nome));
+    if (d.acao === 'escalaMeses') return escResp_(escMesesGrava_(d, nome));
     return escResp_({ ok: false, erro: 'Ação da Escala desconhecida.' });
   } catch (err) {
     return escResp_({ ok: false, erro: String(err) });
@@ -71,6 +78,26 @@ function escPerfisGrava_(d, nome) {
   escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], ['_perfis'], ['_perfis', JSON.stringify({ pfs: pfs }), nome, escAgora_()]);
   return { ok: true, pfs: pfs };
 }
+/* 18/12/2026 (Bruno): a coordenação libera os meses aos poucos. Linha "_meses" da aba ESCALA_CFG = meses (ano*12+mês, janeiro=0)
+   que gerente e supervisor podem ver e gravar. Sem a linha, todos liberados. O mês corrente e os passados nunca ficam presos. */
+function escMeses_() {
+  var g = SpreadsheetApp.getActive().getSheetByName(ESC_ABA_CFG), out = null;
+  if (g && g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).getValues().forEach(function (l) {
+    if (String(l[0]) === '_meses') { try { out = (JSON.parse(l[1]).ms || []).map(Number); } catch (e) {} }
+  });
+  return out;
+}
+function escMesesGrava_(d, nome) {
+  var ms = (d.ms instanceof Array ? d.ms : []).map(Number).filter(function (m, i, a) { return m > 24000 && m < 30000 && m % 1 === 0 && a.indexOf(m) === i; });
+  escGrava_(ESC_ABA_CFG, ['LOJA', 'CFG', 'POR', 'QUANDO'], ['_meses'], ['_meses', JSON.stringify({ ms: ms }), nome, escAgora_()]);
+  return { ok: true, ms: ms };
+}
+function escMesDe_(sem) { var p = String(sem || '').split('-'); return (+p[0]) * 12 + (+p[1]) - 1; }
+function escMesOk_(ms, m) {
+  if (!ms) return true;
+  var h = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM').split('-');
+  return !(m > (+h[0]) * 12 + (+h[1]) - 1) || ms.indexOf(m) >= 0;
+}
 function escAgora_() { return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm'); }
 function escLerBase_() {
   var ab = SpreadsheetApp.getActive().getSheetByName(ESC_ABA_BASE);
@@ -87,7 +114,7 @@ function escListar_(minhas) {
   });
   var g = ss.getSheetByName(ESC_ABA_CFG);
   if (g && g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).getValues().forEach(function (l) {
-    if (String(l[0]) === '_perfis') return;
+    if (/^_/.test(String(l[0]))) return;
     try { cfg[String(l[0])] = JSON.parse(l[1]); } catch (e) {}
   });
   var lojas = b.lojas || [], equipes = b.equipes || {}, reg = b.reg || {};
