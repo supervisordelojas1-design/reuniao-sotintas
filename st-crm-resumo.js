@@ -107,7 +107,7 @@
     R.lojas.forEach(function (l) { semV += l.v.filter(function (v) { return v.ap && !v.a.n; }).length; });
     var h = '<div class="filtros" role="group" aria-label="Período">' + PERIODOS.map(function (p) { return '<button type="button" data-per="' + p[0] + '" aria-pressed="' + (per === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>';
     if (!uma) h += '<section class="card"><h2 style="margin:0">Todas as lojas</h2>' + detalhe(R.rede, R.per) + '</section>';
-    if (R.per.b[0] < INICIO) h += '<p class="aviso" style="margin:0">O CRM entrou no ar em 11/11/2026: o período anterior está incompleto e a evolução parece maior do que foi.</p>';
+    if (R.per.b[0] < INICIO) h += '<p class="aviso" style="margin:0">O CRM entrou no ar em 11/11/2026: o período anterior só tem registros a partir desse dia. No mesmo número de dias, a alta seria menor e a queda seria maior do que aparece aqui.</p>';
     h += '<section class="card"><h2 style="margin:0">Por loja e vendedor</h2><div class="sub">Toque na loja para ver os vendedores e no vendedor para ver o que ele registrou.' +
       (semL && !uma ? ' <b class="alerta">' + semL + ' loja' + (semL === 1 ? '' : 's') + '</b> sem registro no período.' : '') + (semV ? ' <b class="alerta">' + semV + ' vendedor' + (semV === 1 ? '' : 'es') + '</b> sem registro no período.' : '') + '</div><div>' + cab('Loja');
     R.lojas.forEach(function (l) {
