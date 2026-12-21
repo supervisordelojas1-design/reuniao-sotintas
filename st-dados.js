@@ -3,7 +3,7 @@
 
    Os dados não ficam mais nas páginas: cada painel pede ao servidor,
    que confere o CRACHÁ e devolve só o recorte da pessoa.
-   O crachá nasce no login do app (nome + PIN) e vale 7 dias. Quem já
+   O crachá nasce no login do app (nome + PIN) e vale 90 dias, renovando sozinho com o uso. Quem já
    estava logado confirma o PIN uma vez, numa janelinha.
 
    Uso nos painéis:  STDados.chamar('niveis').then(function(r){ ... })
@@ -135,7 +135,7 @@
       ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(6,10,20,.66);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Public Sans",system-ui,sans-serif';
       ov.innerHTML = '<form style="width:100%;max-width:360px;background:' + cor.bg + ';color:' + cor.ink + ';border:1px solid ' + cor.lin + ';border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px">' +
         '<b id="stdTit" style="font-size:17px">Confirme seu PIN</b>' +
-        '<span style="font-size:13px;color:' + cor.mut + '">Por segurança, os dados agora só abrem com o seu crachá. Digite o PIN do app uma vez; ele vale por 7 dias neste aparelho.</span>' +
+        '<span style="font-size:13px;color:' + cor.mut + '">Por segurança, os dados agora só abrem com o seu crachá. Digite o PIN do app uma vez; depois disso o acesso fica liberado neste aparelho.</span>' +
         '<label style="font-size:12px;font-weight:700;color:' + cor.mut + '">' + String((s && s.nome) || '').replace(/</g, '&lt;') +
         '<input id="stdPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" style="display:block;width:100%;margin-top:6px;padding:11px 12px;font-size:18px;letter-spacing:4px;border-radius:9px;border:1px solid ' + cor.lin + ';background:' + cor.campo + ';color:' + cor.ink + '"></label>' +
         '<span id="stdMsg" role="status" style="font-size:12.5px;color:#d9363e;min-height:16px"></span>' +
