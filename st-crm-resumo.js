@@ -117,11 +117,11 @@
       R.op[k].map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === R.F[k] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; };
     var tit = nomeDe('vend') || nomeDe('ger') || nomeDe('sup') || (uma ? R.lojas[0].cod + ' · ' + R.lojas[0].nome : 'Todas as lojas');
     h += '<section class="card"><h2 style="margin:0">' + esc(tit) + (R.F.sup || R.F.ger || R.F.vend ? ' <small class="sub">' + (uma ? esc(R.lojas[0].cod + ' · ' + R.lojas[0].nome) : R.lojas.length + ' lojas') + '</small>' : '') + '</h2>' +
-      '<div class="rsf">' + sel('sup', 'Supervisor', 'Todos os supervisores') + sel('ger', 'Gerente', 'Todos os gerentes') + sel('vend', 'Vendedor', 'Todos os vendedores') +
-      (R.F.sup || R.F.ger || R.F.vend ? '<button type="button" class="btn" data-rflimpa="1">Limpar filtro</button>' : '') + '</div>' + detalhe(R.rede, R.per) + '</section>';
+      (R.so ? '' : '<div class="rsf">' + sel('sup', 'Supervisor', 'Todos os supervisores') + sel('ger', 'Gerente', 'Todos os gerentes') + sel('vend', 'Vendedor', 'Todos os vendedores') +
+      (R.F.sup || R.F.ger || R.F.vend ? '<button type="button" class="btn" data-rflimpa="1">Limpar filtro</button>' : '') + '</div>') + detalhe(R.rede, R.per) + '</section>';
     if (R.per.b[0] < INICIO) h += '<p class="aviso" style="margin:0">O CRM entrou no ar em 11/11/2026: o período anterior só tem registros a partir desse dia. No mesmo número de dias, a alta seria menor e a queda seria maior do que aparece aqui.</p>';
-    h += '<section class="card"><h2 style="margin:0">Por loja e vendedor</h2><div class="sub">Toque na loja para ver os vendedores e no vendedor para ver o que ele registrou.' +
-      (semL && !uma ? ' <b class="alerta">' + semL + ' loja' + (semL === 1 ? '' : 's') + '</b> sem registro no período.' : '') + (semV ? ' <b class="alerta">' + semV + ' vendedor' + (semV === 1 ? '' : 'es') + '</b> sem registro no período.' : '') + '</div><div>' + cab('Loja');
+    h += '<section class="card"><h2 style="margin:0">' + (R.so ? 'Meus registros' : 'Por loja e vendedor') + '</h2><div class="sub">' + (R.so ? 'Aqui aparece só o que foi registrado com o seu login.' : 'Toque na loja para ver os vendedores e no vendedor para ver o que ele registrou.') +
+      (semL && !uma && !R.so ? ' <b class="alerta">' + semL + ' loja' + (semL === 1 ? '' : 's') + '</b> sem registro no período.' : '') + (semV && !R.so ? ' <b class="alerta">' + semV + ' vendedor' + (semV === 1 ? '' : 'es') + '</b> sem registro no período.' : '') + '</div><div>' + cab('Loja');
     R.lojas.forEach(function (l) {
       var kl = 'L' + l.cod, ab = kl in AB ? AB[kl] : uma;
       h += linha(l, kl, ab, '<span>' + esc(l.cod + ' · ' + l.nome) + '</span>'); if (!ab) return;

@@ -131,7 +131,7 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
 <script src="st-dados.js?v=93"></script>
 <script src="st-equipe.js?v=5"></script>
 <script src="st-pizza.js?v=1"></script>
-<script src="st-crm-resumo.js?v=3"></script>
+<script src="st-crm-resumo.js?v=4"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    CRM DE VENDAS — orçamentos em aberto, carteira CNPJ, pós-venda CPF,
@@ -520,8 +520,8 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
       return M; }).catch(function(){ return null; });
   }
   var RSF={sup:'',ger:'',vend:''}, RS=null, RSERRO='', RSPER='mes', RSAB={}, RSPED=0;
-  /* quem vê a aba: chave verCRMResumo dos Direitos de Acesso; padrão = todos menos a família do vendedor */
-  function podeResumo(){ var pd=PERFIL!=='vend'; try{ if(window.parent!==window&&typeof window.parent.podePainel==='function') return !!window.parent.podePainel('verCRMResumo',pd); }catch(e){} return pd; }
+  /* quem vê a aba: chave verCRMResumo dos Direitos de Acesso; padrão = todos os perfis do CRM (assistente e auxiliar entram como "outro": não) */
+  function podeResumo(){ var pd=/^(vend|ger|sup|anl|coord)$/.test(PERFIL); try{ if(window.parent!==window&&typeof window.parent.podePainel==='function') return !!window.parent.podePainel('verCRMResumo',pd); }catch(e){} return pd; }
   function carregarResumo(){
     var n=++RSPED; RSERRO='';
     Promise.all([STDados.chamar('crmListar',{lojas:LOJAS}),PERFIL==='vend'?null:STDados.chamar('pessoas').catch(function(){return null;}),PERFIL==='vend'?null:mapaEquipe()]).then(function(r){
@@ -530,13 +530,15 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
     }).catch(function(e){ if(n!==RSPED) return; RS=null; RSERRO=(e&&e.message)||String(e); if(TAB==='res') montar(); });
   }
   function vRes(){
-    var sub=LOJAS.length>1?'Resumo das ações por loja e vendedor':'Resumo das ações por vendedor';
+    /* vendedor: só o que ele registrou. O servidor já manda só isso; aqui o filtro fica preso no nome dele */
+    var so=/^(ger|sup|anl|coord)$/.test(PERFIL)?'':(C.nome||S.nome);
+    var sub=so?'Minhas ações':LOJAS.length>1?'Resumo das ações por loja e vendedor':'Resumo das ações por vendedor';
     if(RSERRO) return {h:'<div class="card"><h2>Não consegui carregar o resumo</h2><p class="sub">'+esc(RSERRO)+'</p><button type="button" class="btn" id="rsDeNovo">Tentar de novo</button></div>',sub:sub};
     if(!RS) return {h:'<p class="sub" role="status">Carregando os registros das lojas…</p>',sub:sub};
     var dia=function(em){ return iso(window.STHora?STHora.data(new Date(em).getTime()):new Date(em)); };
-    var R=STCrmResumo.filtrar({regs:RS.regs,pintores:RS.pintores,pessoas:RS.pessoas,mapa:RS.mapa,lojas:LOJAS,per:RSPER,hoje:hojeISO(),dia:dia},RSF); R.dia=dia;
+    var R=STCrmResumo.filtrar({regs:RS.regs,pintores:RS.pintores,pessoas:so?[{nome:so,cargo:'vend',ativo:true,lojas:LOJAS}]:RS.pessoas,mapa:RS.mapa,lojas:LOJAS,per:RSPER,hoje:hojeISO(),dia:dia},so?{vend:STCrmResumo.limpo(so)}:RSF); R.dia=dia; R.so=so;
     return {h:(PERFIL!=='vend'&&!RS.pessoas?'<div class="aviso" role="status">O Cadastro da Equipe não respondeu: só aparecem os vendedores que registraram algo.</div>':'')+
-      (LOJAS.length>1&&!RS.mapa?'<div class="aviso" role="status">A lista de supervisores e gerentes não respondeu: o filtro por eles volta quando você tocar em Resumo de novo.</div>':'')+STCrmResumo.html(R,RSPER,RSAB),sub:sub};
+      (!so&&LOJAS.length>1&&!RS.mapa?'<div class="aviso" role="status">A lista de supervisores e gerentes não respondeu: o filtro por eles volta quando você tocar em Resumo de novo.</div>':'')+STCrmResumo.html(R,RSPER,RSAB),sub:sub};
   }
 
   function montar(){

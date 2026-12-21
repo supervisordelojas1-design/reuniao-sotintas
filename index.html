@@ -10482,7 +10482,7 @@ body.foco .wrap{padding-bottom:40px}
     });
     /* telas do Rally: valem dentro do painel, então dependem do card e do padrão de cada família */
     ['meudia','pista','mapa','vivo','duelos','pilotos','gerentes'].forEach(function(t){ out['rally:'+t]=!!out.rally && window.rallyPadrao(vend,t); });
-    out['crm:resumo']=!!out.crm && !vend;   /* aba Resumo do CRM: todos os que veem o CRM, menos a família do vendedor */
+    out['crm:resumo']=!!out.crm && !/assistente|operador|caixa/i.test(linha&&linha.cargo||'');   /* aba Resumo do CRM: vendedor vê só o dele; assistente comercial não vê */
     return out;
   }
   /* Encurta só o que não distingue cargo. NÃO tirar "de Loja": existem
