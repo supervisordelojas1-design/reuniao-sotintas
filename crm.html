@@ -86,6 +86,21 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
 .indic{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
 .indic .iMsg{min-height:16px;margin-top:5px;font-weight:600}
 .indic .tirar{color:var(--muted);font-size:12px}
+/* aba Resumo: cascata loja → vendedor e pizzas do período anterior × atual (cores validadas para daltonismo nos dois temas) */
+:root{--p0:#338ced;--p1:#e76624;--p2:#00a888;--p3:#d28e05;--p4:#e24d8b}html[data-theme="light"]{--p0:#257de0;--p1:#f47230;--p2:#00b894;--p3:#f2a600;--p4:#ee7fac}
+.pz0{fill:var(--p0)}.pz1{fill:var(--p1)}.pz2{fill:var(--p2)}.pz3{fill:var(--p3)}.pz4{fill:var(--p4)}.pzv{fill:var(--surface2)}
+.pzb0{background:var(--p0)}.pzb1{background:var(--p1)}.pzb2{background:var(--p2)}.pzb3{background:var(--p3)}.pzb4{background:var(--p4)}
+.pzl{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.pzs{display:grid;grid-template-columns:150px 20px 150px minmax(0,1fr);align-items:center;gap:14px}.pzs figure{margin:0;text-align:center}.pzs svg{width:100%;max-width:150px;display:block;margin:0 auto 6px}
+.pzs path{stroke:var(--surface);stroke-width:1.5}html[data-theme="dark"] .pzs path{stroke:#141c33}.pzs figcaption b{display:block;font-size:16px}.pzs figcaption span{font-size:11.5px;color:var(--muted)}.pzseta{text-align:center;color:var(--muted);font-size:20px}
+.ev{color:var(--muted);font-weight:700;font-size:12px;white-space:nowrap}.ev.up{color:var(--ok)}.ev.dn{color:var(--bad)}
+.kpis.rsk{grid-template-columns:repeat(6,minmax(0,1fr))}.rsk small{display:block;color:var(--muted);font-size:11px}
+.rsl{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 66px 84px;gap:6px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 13.5px var(--f-body);text-align:right;font-variant-numeric:tabular-nums}
+button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{background:var(--surface2)}button.rsl:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.rsl>:first-child{text-align:left}.rsn{display:flex;gap:7px;min-width:0;overflow-wrap:anywhere}.rsn i{font-style:normal;color:var(--muted)}.rsn small{color:var(--muted);font-weight:400}
+.rsc{min-height:30px;border-top:0;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.rsd{padding:10px 0 14px 12px;margin-left:8px;border-left:3px solid var(--navy);display:flex;flex-direction:column;gap:10px}.rsd .rsl{margin-top:-10px}.rsd .rsc{margin-top:0}
+@media(max-width:760px){.pzs{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);gap:8px}.pzs svg{max-width:120px}.pzs table{grid-column:1/-1}.kpis.rsk{grid-template-columns:repeat(3,minmax(0,1fr))}.rsl{grid-template-columns:minmax(0,1fr) 40px 40px 52px 62px;gap:3px;padding:6px 2px;font-size:12.5px}.rsc{font-size:9px}.rsd{padding-left:6px;margin-left:2px}.ev{font-size:11px}}
 @media(max-width:420px){.kpi b{font-size:15px}.btn{padding:9px 8px;font-size:13px}}
 </style><script>(function(c){c.add("stv","stv-fam");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
 </head><body>
@@ -114,6 +129,8 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
 </script>
 <script src="st-hora.js?v=1"></script>
 <script src="st-dados.js?v=93"></script>
+<script src="st-equipe.js?v=5"></script>
+<script src="st-crm-resumo.js?v=1"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    CRM DE VENDAS — orçamentos em aberto, carteira CNPJ, pós-venda CPF,
@@ -209,7 +226,7 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
       var m=/^(\d{2,10})\s*-\s*(.+)$/.exec(t.trim());
       return m?{cod:ckey(m[1]),nome:m[2].trim()}:{cod:'',nome:t.trim()}; });
   }
-  var ABAS=[['orc','Orçamentos'],['cart','Carteira'],['pos','Pós-venda'],['pin','Pintores'],['ger','Loja']];
+  var ABAS=[['res','Resumo'],['orc','Orçamentos'],['cart','Carteira'],['pos','Pós-venda'],['pin','Pintores'],['ger','Loja']];
 
   var C=null, S=null, PERFIL='', LIDER=false, LOJAS=[], LOJA='', OFICIAL='';
   var D={orc:[],cart:[],pos:[],pin:[]}, REG=[], PIN=[], POS=[], HIST={};
@@ -491,25 +508,49 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
     return {h:h,sub:'Visão do gerente · semana de '+dBr(segISO)};
   }
 
+  /* ───────── resumo em cascata (21/12/2026): rede → loja → vendedor ───────── */
+  var RS=null, RSERRO='', RSPER='mes', RSAB={}, RSPED=0;
+  /* quem vê a aba: chave verCRMResumo dos Direitos de Acesso; padrão = todos menos a família do vendedor */
+  function podeResumo(){ var pd=PERFIL!=='vend'; try{ if(window.parent!==window&&typeof window.parent.podePainel==='function') return !!window.parent.podePainel('verCRMResumo',pd); }catch(e){} return pd; }
+  function carregarResumo(){
+    var n=++RSPED; RSERRO='';
+    Promise.all([STDados.chamar('crmListar',{lojas:LOJAS}),PERFIL==='vend'?null:STDados.chamar('pessoas').catch(function(){return null;})]).then(function(r){
+      if(n!==RSPED) return; if(!r[0]||!r[0].ok) throw new Error((r[0]&&r[0].erro)||'O servidor do CRM não respondeu.');
+      RS={regs:r[0].regs||[],pintores:r[0].pintores||[],pessoas:(r[1]&&r[1].ok&&r[1].pessoas)||null}; if(TAB==='res') montar();
+    }).catch(function(e){ if(n!==RSPED) return; RS=null; RSERRO=(e&&e.message)||String(e); if(TAB==='res') montar(); });
+  }
+  function vRes(){
+    var sub=LOJAS.length>1?'Resumo das ações por loja e vendedor':'Resumo das ações por vendedor';
+    if(RSERRO) return {h:'<div class="card"><h2>Não consegui carregar o resumo</h2><p class="sub">'+esc(RSERRO)+'</p><button type="button" class="btn" id="rsDeNovo">Tentar de novo</button></div>',sub:sub};
+    if(!RS) return {h:'<p class="sub" role="status">Carregando os registros das lojas…</p>',sub:sub};
+    var dia=function(em){ return iso(window.STHora?STHora.data(new Date(em).getTime()):new Date(em)); };
+    var R=STCrmResumo.calc({regs:RS.regs,pintores:RS.pintores,pessoas:RS.pessoas,lojas:LOJAS,per:RSPER,hoje:hojeISO(),dia:dia}); R.dia=dia;
+    return {h:(PERFIL!=='vend'&&!RS.pessoas?'<div class="aviso" role="status">O Cadastro da Equipe não respondeu: só aparecem os vendedores que registraram algo.</div>':'')+STCrmResumo.html(R,RSPER,RSAB),sub:sub};
+  }
+
   function montar(){
-    var abas=ABAS.filter(function(a){ return a[0]!=='ger'||PERFIL!=='vend'; }), v=TAB==='ger'?vGer():vLista(), h='';
+    var abas=ABAS.filter(function(a){ return a[0]==='res'?podeResumo():a[0]!=='ger'||PERFIL!=='vend'; }), v=TAB==='res'?vRes():TAB==='ger'?vGer():vLista(), h='';
     h+='<nav class="abas" role="tablist" aria-label="Áreas do CRM">'+abas.map(function(a){ return '<button type="button" role="tab" data-aba="'+a[0]+'" aria-selected="'+(TAB===a[0])+'">'+a[1]+'</button>'; }).join('')+'</nav>';
     if(LER) h+='<div class="aviso">Modo “Ver como”: só leitura.</div>';
     if(PAINEL_FALHOU) h+='<div class="aviso" role="status">O Painel de Metas não respondeu agora: orçamentos e carteira podem estar incompletos. Feche e abra o CRM de novo em instantes.</div>';
     if(SERVIDOR===false) h+='<div class="aviso" role="status">Os registros estão ficando guardados <b>só neste aparelho</b> por enquanto. Eles sobem sozinhos quando o servidor do CRM estiver ligado.</div>';
-    if(LOJAS.length>1||(PERFIL!=='vend'&&TAB!=='ger')){
+    if(TAB!=='res'&&(LOJAS.length>1||(PERFIL!=='vend'&&TAB!=='ger'))){
       var vs={}; (D[TAB]||[]).forEach(function(o){ if(naVisao(o)&&o.vend) vs[norm(o.vend)]=o.vend; });
       h+='<div style="display:flex;flex-wrap:wrap;gap:8px">'+
         (LOJAS.length>1?'<label class="sub">Loja <select class="sel" id="selLoja">'+(TAB==='cart'&&PERFIL==='sup'?'<option value="*"'+(REG_OK()?' selected':'')+'>Toda a região ('+LOJAS.length+' lojas)</option>':'')+LOJAS.map(function(c){return '<option'+(c===LOJA&&!(TAB==='cart'&&REG_OK())?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></label>':'')+
         (PERFIL!=='vend'&&TAB!=='ger'?'<label class="sub">Vendedor <select class="sel" id="selVend"><option value="">Todos</option>'+Object.keys(vs).sort().map(function(k){return '<option value="'+esc(k)+'"'+(k===VEND?' selected':'')+'>'+esc(vs[k])+'</option>';}).join('')+'</select></label>':'')+'</div>';
     }
-    $('sub').textContent=(PERFIL==='vend'?nm(S.nome):TAB==='cart'&&REG_OK()?'Região · '+LOJAS.length+' lojas':'Loja '+(LOJA||LOJAS.join(', ')))+' · '+v.sub;
+    $('sub').textContent=(PERFIL==='vend'?nm(S.nome):TAB==='res'&&LOJAS.length>1?LOJAS.length+' lojas':TAB==='cart'&&REG_OK()?'Região · '+LOJAS.length+' lojas':'Loja '+(LOJA||LOJAS.join(', ')))+' · '+v.sub;
     $('raiz').innerHTML=h+v.h;
   }
   function achar(doc){ for(var k in D){ for(var i=0;i<D[k].length;i++) if(D[k][i].doc===doc) return D[k][i]; } return null; }
   $('raiz').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b) return; var d=b.dataset;
-    if(d.aba){ TAB=d.aba; VEND=''; montar(); window.scrollTo(0,0); }
+    if(d.aba){ TAB=d.aba; VEND=''; if(TAB==='res'){ RS=null; carregarResumo(); } montar(); window.scrollTo(0,0); }
+    else if(d.per){ RSPER=d.per; montar(); }
+    else if(b.id==='rsDeNovo'){ carregarResumo(); montar(); }
+    else if(d.rs){ RSAB[d.rs]=b.getAttribute('aria-expanded')!=='true'; var yR=window.scrollY; montar(); window.scrollTo(0,yR);
+      [].forEach.call($('raiz').querySelectorAll('[data-rs]'),function(x){ if(x.dataset.rs===d.rs) x.focus({preventScroll:true}); }); }
     else if(d.f){ FIL[TAB]=d.f; montar(); }
     else if(d.ir){ TAB=d.ir; FIL[TAB]=d.fil; VEND=''; montar(); window.scrollTo(0,0); }
     else if(d.hist){ ABERTO[d.hist]=!ABERTO[d.hist]; montar(); }
@@ -720,7 +761,7 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
       C=STDados.crachaGuardado(); LER=!!(STDados.visao&&STDados.visao());
       PERFIL=C.perfil||''; LIDER=/^(coord|anl|sup)$/.test(PERFIL);
       var todas=(C.lojas||[]).map(code3).filter(Boolean);
-      var aba=(new URLSearchParams(location.search).get('aba')||''); if(D[aba]||aba==='ger') TAB=aba;
+      var aba=(new URLSearchParams(location.search).get('aba')||''); if(D[aba]||aba==='ger'||(aba==='res'&&podeResumo())) TAB=aba;
       LOJAS=todas.slice(); LOJA=LOJAS[0]||'';
       return Promise.all([doPainel(),PERFIL==='vend'?daSemana():null]).then(function(r){
         /* liderança sem lojas no crachá (coordenação, análise): todas as lojas que o Painel devolve */
@@ -731,7 +772,7 @@ button.agir{cursor:pointer}.agir.r{background:var(--badbg)}.agir.a{background:va
         if(LOJAS.indexOf(LOJA)<0) LOJA=LOJAS[0];
         return sincronizar().then(function(){
           OFICIAL=(r[1]&&r[1].nome)||''; montarDados(r[0],r[1]);
-          if(TAB==='ger'&&PERFIL==='vend') TAB='orc';
+          if(TAB==='ger'&&PERFIL==='vend') TAB='orc'; if(TAB==='res') carregarResumo();
           var e0=D.pos.filter(function(o){return !(HIST[o.doc]||[]).length;}); for(var i=0;i<ETAPAS.length;i++){ if(e0.some(function(o){return o.etapa===i;})){ FIL.pos='e'+i; break; } }
           montar();
         });
