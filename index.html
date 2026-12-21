@@ -6881,7 +6881,7 @@ function renderPainelPend(r){
    casual e deixa registro de quem lançou o quê.                          */
 /* Carimbo da versão. Existe para acabar com a dúvida "será que o arquivo
    novo subiu?" — agora dá para ver na tela em vez de adivinhar. */
-var VERSAO_APP='v63';
+var VERSAO_APP='v64';
 /* escreve a versão no cabeçalho assim que o app carrega — antes do login,
    antes de tudo. É o que responde "o que está rodando aqui?" sem depender
    de ninguém lembrar de olhar o rodapé. */
@@ -7238,7 +7238,7 @@ $('lgEntrar').onclick=function(){
   if(!ENVIO_URL){ lgErro('Envio para o Google não configurado neste arquivo.'); return; }
   $('lgEntrar').disabled=true; $('lgEntrar').textContent='Entrando…';
   fetch(ENVIO_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify({tipo:'login', nome:nome, pin:pin, cargo:$('lgCargo').value.trim()})})
+    body:JSON.stringify({tipo:'login', tela:true, nome:nome, pin:pin, cargo:$('lgCargo').value.trim()})})
     .then(function(r){ return r.json(); })
     .then(function(res){
       $('lgEntrar').disabled=false; $('lgEntrar').textContent='Entrar';
