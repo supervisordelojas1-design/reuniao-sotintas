@@ -15,4 +15,12 @@ assert.strictEqual(v('Ana Souza').a.n, 4); assert.strictEqual(v('Ana Souza').b.n
 assert.strictEqual(v('Ana Souza').a.fech, 100);                                              // mesmo orçamento fechado 2x soma uma vez
 assert.strictEqual(v('Ana Souza').pint, 3); assert.strictEqual(l.a.obra, 1); assert.strictEqual(v('Zé Zero').a.n, 0); assert.ok(!v('Fora Já')); assert.strictEqual(v('Gil Gerente').cargo, 'Gerente');
 assert.strictEqual(r.rede.a.n, l.v.reduce((s, x) => s + x.a.n, 0)); assert.strictEqual(r.rede.a.n, Object.values(r.rede.a.t).reduce((s, x) => s + x, 0));
+// filtro supervisor → gerente → vendedor
+const o = { per: 'mes', hoje: '2026-12-21', dia: e => e.slice(0, 10), lojas: ['002', '004', '006'], mapa: { '002': { sup: 'Bruno', ger: 'Wanderson' }, '004': { sup: 'Ramon', ger: 'François' }, '006': { sup: 'Ramon', ger: 'François' } }, pessoas: [],
+  regs: [reg('2026-12-02', 'Ana'), reg('2026-12-02', 'Bia', { loja: '004' }), reg('2026-12-03', 'Bia', { loja: '006' }), reg('2026-12-03', 'Caio', { loja: '006' })], pintores: [{ nome: 'P', loja: '006', por: 'Caio', criado: '2026-12-10' }] };
+const f = (sup, ger, vend) => R.filtrar(o, { sup, ger, vend });
+assert.strictEqual(f('', '', '').rede.a.n, 5); assert.strictEqual(f('RAMON', '', '').rede.a.n, 4);
+assert.deepStrictEqual(f('RAMON', '', '').op.ger, [['FRANCOIS', 'François']]); assert.strictEqual(f('', 'FRANCOIS', '').lojas.length, 2);
+const b = f('RAMON', '', 'BIA'); assert.strictEqual(b.rede.a.n, 2); assert.strictEqual(b.rede.pint, 0); assert.strictEqual(b.op.vend.length, 2); assert.ok(b.lojas.every(l => l.v.length === 1));
+const c = f('', '', 'CAIO'); assert.strictEqual(c.lojas.length, 1); assert.strictEqual(c.rede.a.n, 2); assert.strictEqual(c.rede.pint, 1);
 console.log('ok');
