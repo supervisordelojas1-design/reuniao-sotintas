@@ -181,7 +181,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   var EMPRESA={'500':'ABC da Construção · F-MAGE'};
   function deFora(p){ return !!(p&&p.lojas&&p.lojas.length&&EMPRESA[p.lojas[0]]); }
   function porCracha(p){ return mkt()||(coord()&&deFora(p)); }
-  var D=null, BUSCA='', FC='', LOJAS={'500':'500 - ABC da Construção'}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={}, TIRA=null, ERRO_TIRA='';
+  var D=null, BUSCA='', FC='', LOJAS={'400':'400 - Administrativo','500':'500 - ABC da Construção'}, ABERTO=null, ERRO_LIB={}, ARQ=null, ERRO_ARQ={}, TIRA=null, ERRO_TIRA='';
   function sessao(){ try{ return JSON.parse(localStorage.getItem('sotintas_sessao_v1')||'null'); }catch(e){ return null; } }
   function toast(m){ var t=document.createElement('div'); t.className='tip'; t.style.cssText='left:0;right:0;margin:auto;bottom:18px;top:auto;width:max-content;max-width:calc(100% - 24px)'; t.setAttribute('role','status'); t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},3200); }
   var coord=function(){ return D&&D.perfil==='coord'&&!(window.STDados&&STDados.visao&&STDados.visao()); };
@@ -247,8 +247,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     return sem([p.nome,p.codigo,(p.apelidos||[]).join(' '),(p.lojas||[]).join(' '),p.supervisor].join(' ')).indexOf(BUSCA)>=0;
   }
   function lista(){
+    /* 22/12/2026 (Bruno): quem é da filial 400 fica no bloco dela, inclusive o Marketing */
     var P=D.pessoas.filter(filtra), g={};
-    P.forEach(function(p){ var k=(p.cargo==='sup'||p.cargo==='coord'||p.cargo==='anl'||p.cargo==='mkt')?'~sup':(p.lojas[0]||'—'); (g[k]=g[k]||[]).push(p); if(k!=='~sup') p.lojas.slice(1).forEach(function(l){ if(l!==k) (g[l]=g[l]||[]).push(p); }); }); /* 17/12/2026 (Bruno): quem tem mais de uma loja aparece em cada uma, para poder ser tirado só daquela */
+    P.forEach(function(p){ var k=(p.lojas||[])[0]!=='400'&&(p.cargo==='sup'||p.cargo==='coord'||p.cargo==='anl'||p.cargo==='mkt')?'~sup':(p.lojas[0]||'—'); (g[k]=g[k]||[]).push(p); if(k!=='~sup') p.lojas.slice(1).forEach(function(l){ if(l!==k) (g[l]=g[l]||[]).push(p); }); }); /* 17/12/2026 (Bruno): quem tem mais de uma loja aparece em cada uma, para poder ser tirado só daquela */
     var ks=Object.keys(g).sort();
     if(!ks.length) return '<p class="sub">Ninguém encontrado.</p>';
     var ord={ger:0,vend:1,asc:2,aux:3,anl:4,mkt:5};
