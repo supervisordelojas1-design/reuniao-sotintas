@@ -300,6 +300,7 @@ function filaRod(){return P.filter(p=>p.pct===null).sort((a,b)=>b.sem-a.sem)}
    sábado em rodízio entre gerente e vendedores, pela performance média de 90 dias; assistente e auxiliar só na semana;
    escala fixa no mês (dia fixo por pessoa; na semana do sábado de folga, a pessoa trabalha o dia fixo). */
 const INI5X2=new Date(2026,11,14,12); // semana em que começa a jornada 5x2 (a regra vale a partir de 16/12/2026)
+const KMIN=Math.min(0,Math.round((INI5X2-SEG0)/DIA7)); // 21/12/2026 (Bruno): dá para ver as semanas anteriores, desde a primeira da 5x2 (k negativo = semana passada)
 const perf=p=>p.pct90!=null?p.pct90:p.pct,fat=p=>p.fat90!=null?p.fat90:(perf(p)||0);
 const vends=()=>P.filter(p=>p.cargo==='Vendedor'),ger=()=>P.find(p=>p.cargo==='Gerente');
 const diasV=()=>ger()?3:4; // dias de terça a sexta que sobram para os vendedores (um é só do gerente)
@@ -1060,8 +1061,8 @@ $('aperto').onchange=e=>{S.aperto=e.target.value;salvarCfg();render()};
 $('crit').onchange=e=>{S.crit=e.target.value;salvarCfg();sugerir();S.salvo=null;render();toast(S.crit==='alt'?'Sábado alternado entre o gerente e os vendedores. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='rot'?'Sábado Rotatório: cada um desce um dia por semana (sábado, sexta, quinta…), pulando o dia mais forte da loja. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':S.crit==='esc'?'Escada: quem folgou no sábado folga na sexta da semana seguinte. Vale para as sugestões; semanas já gravadas não mudam sozinhas.':'Sábado em rodízio entre o gerente e os vendedores.')};
 $('sem').onchange=e=>{S.sem=+e.target.value;carregaSemana();render()};
 /* 15/12/2026 (Bruno): montar a escala de qualquer mês até dezembro do ano seguinte. A semana pertence ao mês da segunda-feira, como na Escala do mês. */
-function semOps(m){const ks=[];for(let k=0;k<110;k++)if(mesDe(k)===m)ks.push(k);$('sem').innerHTML=ks.map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');return ks}
-$('mesSel').onchange=e=>{const ks=semOps(+e.target.value);if(!ks.length)return;S.sem=ks[0];$('sem').value=S.sem;carregaSemana();render()};
+function semOps(m){const ks=[];for(let k=KMIN;k<110;k++)if(mesDe(k)===m)ks.push(k);$('sem').innerHTML=ks.map(k=>'<option value="'+k+'">'+dm(semIni(k))+' a '+dm(new Date(semIni(k).getTime()+5*D1))+(k===0?' (semana atual)':'')+'</option>').join('');return ks}
+$('mesSel').onchange=e=>{const ks=semOps(+e.target.value);if(!ks.length)return;S.sem=ks.includes(0)?0:ks[0];$('sem').value=S.sem;carregaSemana();render()};
 $('perfil').onchange=e=>{S.perfil=e.target.value;render()};
 $('almh').onchange=e=>poeAlmH(+e.target.value);
 $('jor').onchange=e=>{S.jor=+e.target.value===40?40:42;if(curto())S.sab=recOf(loja()).sab;salvarCfg();opcoes();sugerir();S.salvo=null;render()};
@@ -1092,11 +1093,11 @@ function boot(d){
     if(!CFG[ABC])CFG[ABC]={almh:1.6,sab:'curto'} /* horário informado pelo Bruno: 8h às 18h com 1h36 de almoço; sábado 8h às 14h15 com 15 min de pausa */}}
   LOJAS.forEach(l=>l.reg=l.c===ABC?'ABC da Construção':Object.keys(REG).find(k=>REG[k].includes(l.c))||'Sem região');
   $('loja').innerHTML=LOJAS.map((l,i)=>'<option value="'+i+'">'+l.c+' · '+l.n+'</option>').join('');
-  {const h=new Date(),m0=h.getFullYear()*12+h.getMonth(),MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],ms=[];for(let m=Math.min(m0,mesDe(0));m<=(h.getFullYear()+1)*12+11;m++)ms.push(m);
+  {const h=new Date(),m0=h.getFullYear()*12+h.getMonth(),MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],ms=[];for(let m=Math.min(m0,mesDe(KMIN));m<=(h.getFullYear()+1)*12+11;m++)ms.push(m);
    /* 18/12/2026 (Bruno): a coordenação libera os meses aos poucos. Gerente e supervisor só veem os liberados; o mês corrente está sempre aberto.
       Sem lista gravada (d.meses nulo), todos liberados. O servidor aplica a mesma regra ao entregar e ao gravar. */
    const lib=Array.isArray(d.meses)?d.meses:null,nome=m=>MN[m%12]+' de '+Math.floor(m/12),preso=['sup','ger'].includes(d.pf),vis=preso&&lib?ms.filter(m=>m<=m0||lib.includes(m)):ms;
-   $('mesSel').innerHTML=vis.map(m=>'<option value="'+m+'">'+nome(m)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0));
+   $('mesSel').innerHTML=vis.map(m=>'<option value="'+m+'">'+nome(m)+'</option>').join('');$('mesSel').value=mesDe(0);semOps(mesDe(0));$('sem').value=S.sem;
    if((d.pf||'coord')==='coord'&&!d.leitura){const fut=ms.filter(m=>m>m0),L=d.meses&&!Array.isArray(d.meses)?d.meses:{},tem=(k,m)=>!Array.isArray(L[k])||L[k].includes(m),
      linha=(k,t)=>'<div style="font-weight:700;margin:10px 0 6px">'+t+' · <span id="mlibN'+k+'">'+fut.filter(m=>tem(k,m)).length+' de '+fut.length+'</span></div><div class="row" style="margin:0">'+fut.map(m=>'<label style="display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" data-pf="'+k+'" value="'+m+'"'+(tem(k,m)?' checked':'')+' onchange="salvaMeses(this)">'+nome(m)+'</label>').join('')+'</div>';
     $('mlib').style.display='';$('mlib').innerHTML='<summary style="cursor:pointer"><b>Meses liberados para gerentes e supervisores</b></summary><p class="note" style="margin:8px 0 0">Marque os meses que cada perfil pode ver e montar. '+nome(m0)+' está sempre aberto. Vale na hora, sem precisar salvar.</p>'+linha('ger','Gerentes')+linha('sup','Supervisores')}}
