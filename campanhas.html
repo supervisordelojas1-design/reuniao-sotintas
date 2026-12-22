@@ -214,9 +214,10 @@ var aplicarRegra=function(rows,nome){var i=CR.ler(rows,E,pixRef().regua);
 function pixRef(){var c=S.def.filter(function(x){return x.tipo==='pix'})[0];return c?c.param:PIX_PADRAO}
 function pixTabela(){var P=pixRef();return'\n\nReferência, tabela atual do Pix Semanal (use só para calcular "dobro", "aumento" etc.): '+P.semanas.map(function(s){return'semana '+s.n+': mínimo '+Math.round(s.pct*100)+'%, bônus V1 a V5 em R$ '+P.bonus[s.n].join(', ')}).join('; ')+'.'}
 function montarIA(){var a=S.ia;if(!a||a.lendo)return;if(a.texto.trim().length<15){a.erro='Escreva a campanha com um pouco mais de detalhe.';a.r=null;render();return}a.lendo=true;a.erro='';a.r=null;render();
- var pede=function(tk){return fetch(URL_IA,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'campanhaIA',tk:tk,texto:a.texto+pixTabela(),mes:S.mes,semanas:datasMes(S.mes)})}).then(function(r){return r.json()})};
+ var ab=new AbortController(),lim=setTimeout(function(){ab.abort()},120000);
+ var pede=function(tk){return fetch(URL_IA,{method:'POST',signal:ab.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'campanhaIA',tk:tk,texto:a.texto+pixTabela(),mes:S.mes,semanas:datasMes(S.mes)})}).then(function(r){return r.json()})};
  STDados.cracha().then(pede).then(function(j){if(!j||!j.ok)throw new Error((j&&j.erro)||'A IA não respondeu.');a.r=CR.normalizar(j.campanha,pixRef())})
- .catch(function(e){a.erro=e.message}).then(function(){a.lendo=false;if(S.ia===a)render()})}
+ .catch(function(e){a.erro=e.name==='AbortError'?'A IA demorou mais de 2 minutos. Seu texto continua aqui: tente de novo.':e.message}).then(function(){clearTimeout(lim);a.lendo=false;if(S.ia===a)render()})}
 function aplicarIA(){var a=S.ia;if(!a||!a.r||!a.r.ok||a.gravando)return;a.gravando=true;var antes=JSON.stringify(S.def),id=a.id;
  if(id){var c=S.def.filter(function(x){return x.id===id})[0];if(a.r.tipo==='pix'&&c.tipo==='pix')a.r.param.carteira=c.param.carteira;c.tipo=a.r.tipo;c.param=a.r.param;c.desc=a.texto}
  else{var nome=a.nome.trim()||a.r.nome||'Nova campanha';id=(norm(nome).toLowerCase().replace(/ /g,'_').slice(0,24)||'camp')+'_'+Math.random().toString(36).slice(2,5);
