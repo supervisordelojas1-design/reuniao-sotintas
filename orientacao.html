@@ -114,7 +114,7 @@ window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tem
 /* ORIENTAÇÃO FORMAL (22/12/2026). Os documentos ficam só no Servidor PDI (aba ORIENTACOES, orientacao.gs.txt);
    aqui só a tela. O servidor confere de novo o acesso e as regras. */
 const N={1:['Orientação verbal','Registro da conversa','Registro de orientação verbal'],2:['Carta de correção','Educativa, sem punição','Carta de correção'],3:['Advertência','Repetição ou falta média','Advertência disciplinar'],4:['Suspensão','Após advertência ou falta grave','Suspensão disciplinar']};
-const CARGO={vend:'Vendedor(a)',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja',ger:'Gerente',sup:'Supervisor(a)',coord:'Coordenador(a)',anl:'Analista',mkt:'Marketing',outro:'Administrativo'};
+const CARGO={vend:'Vendedor(a)',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja',ger:'Gerente',sup:'Supervisor(a)',coord:'Coordenador(a)',anl:'Analista',mkt:'Marketing',rh:'RH',atac:'Atacado',vol:'Vendas On Line',outro:'Administrativo'};
 const ST={emitido:['ok','Emitido'],aprovado:['ok','Aprovado'],aguardando:['warn','Aguardando aprovação'],recusado:['bad','Não aprovado'],cancelado:['bad','Cancelado']};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');

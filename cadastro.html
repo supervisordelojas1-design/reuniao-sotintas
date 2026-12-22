@@ -136,7 +136,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   /* Reserva. A lista de verdade vem da aba PERMISSOES (cargoCarregar), para
      cargo novo aparecer sozinho aqui. Se a planilha não responder, fica esta —
      nunca oferece mais cargo do que já oferecia. */
-  var CARGO={vend:'Vendedor',ger:'Gerente',sup:'Supervisor',anl:'Analista',mkt:'Marketing',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja',coord:'Coordenação',outro:'Outro'};
+  var CARGO={vend:'Vendedor',ger:'Gerente',sup:'Supervisor',anl:'Analista',mkt:'Marketing',rh:'RH',atac:'Atacado',vol:'Vendas On Line',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja',coord:'Coordenação',outro:'Outro'};
   var CARGO_LISTA=null;
   /* Assistente e Auxiliar são cargos próprios, mas vivem a vida de vendedor:
      loja, PDI, prova, acesso por PIN. Um lugar só decide isso. */
@@ -150,6 +150,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     if(/supervis/.test(t)) return 'sup';
     if(/gerente/.test(t)) return 'ger';
     if(/market/.test(t)) return 'mkt';
+    if(/^rh\b|recursos humanos/.test(t)) return 'rh';
+    if(/atacado/.test(t)) return 'atac';
+    if(/^vendas on/.test(t)) return 'vol';
     if(/assistente/.test(t)) return 'asc';
     if(/auxiliar/.test(t)) return 'aux';
     if(/vendedor/.test(t)) return 'vend';
