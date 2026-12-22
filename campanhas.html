@@ -48,12 +48,14 @@ td input{width:84px;background:var(--bg);color:var(--ink);border:1px solid var(-
 <div class="chips" id="camps"></div>
 <div id="aviso" class="aviso" hidden></div>
 <div id="app"></div></div>
-<script src="st-hora.js?v=1"></script><script src="st-dados.js?v=93"></script>
+<script src="st-hora.js?v=1"></script><script src="st-camp-regra.js?v=1"></script><script src="st-dados.js?v=93"></script>
 <script>
 (function(){
 'use strict';
 /* URL do Servidor de Campanhas ST (Apps Script novo). Preenchida na publicação. */
 var URL_CAMP='https://script.google.com/macros/s/AKfycbxJW4qMOTHnuF9CVAMuBXS6IxqBa5I6QU-iVzet3jWl0dkkDjdHDbctht1mAD9rBw4DhA/exec';
+/* Servidor do App: guarda a chave da IA e traduz a descrição da campanha (tipo campanhaIA) */
+var URL_IA='https://script.google.com/macros/s/AKfycbxC916U8rNw_-HFTW7vtFZz4AC_B1bHcTLE3bvMDWji6E5lAqkXgC0EIgQFtjHYTp8I/exec',CR=window.CampRegra;
 var $=function(i){return document.getElementById(i)};
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var brl=function(v){return 'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})};
@@ -122,7 +124,7 @@ E.resultado=function(sem,pct,bonus,cart){return sem.linhas.map(function(l){var a
 window.__E=E;
 
 /* ═════════ estado ═════════ */
-var S={def:[],camp:null,mes:'',aba:'resumo',perfil:null,nome:'',full:null,pub:{},erro:null,carregando:true,editando:false};
+var S={def:[],camp:null,mes:'',aba:'resumo',perfil:null,nome:'',full:null,pub:{},erro:null,carregando:true,editando:false,ia:null,pix:null};
 var coord=function(){return S.perfil==='coord'};
 /* datas das semanas (seg a sáb) calculadas do mês aberto; mês com 6 pedaços junta o 1º no 2º */
 function datasMes(mes){var y=+mes.slice(0,4),m=+mes.slice(5,7),fim=new Date(y,m,0).getDate(),ch=[],cur=null;
@@ -136,7 +138,7 @@ function campAtual(){return S.def.filter(function(c){return c.id===S.camp})[0]}
 function seed(){return[
  {id:'pix',nome:'Pix Semanal',tipo:'pix',ativa:true,desc:'Bônus semanal por nível de vendedor (V1–V5): bateu o % mínimo da meta mensal na semana, ganha.',param:JSON.parse(JSON.stringify(PIX_PADRAO))},
  {id:'gerentes70',nome:'Gerentes 70%',tipo:'meta_loja',ativa:true,desc:'Loja que atingir o % da meta do mês até o prazo ganha o prêmio (gerente).',param:{pct:.70,prazo:'',premio:500}}]}
-function novoFull(c){return c.tipo==='pix'?{base:null,semanas:{}}:{lojas:null}}
+function novoFull(c){return c.tipo==='pix'?{base:null,semanas:{}}:c.tipo==='regra'?{ind:null}:{lojas:null}}
 
 function carregar(){
  S.carregando=true;S.erro=null;render();
@@ -147,11 +149,12 @@ function carregar(){
  }).then(function(){
   if(!S.camp||!campAtual()){S.camp=S.def.length?S.def[0].id:null;if(S.camp&&coord())return chamar('campLer',{mes:S.mes,id:S.camp}).then(function(r){S.pub=r.pub||{};S.full=r.full||null})}
  }).then(function(){
-  var c=campAtual();if(c&&coord()&&!S.full)S.full=novoFull(c);
+  var c=campAtual();if(c&&coord()){S.full=S.full||novoFull(c);if(c.tipo==='pix'&&!S.full.semanas)S.full.semanas={};if(c.tipo==='regra')return carregarPix(c)}
+ }).then(function(){
   S.carregando=false;render();
  }).catch(function(e){S.carregando=false;S.erro=e.message;render()});
 }
-function trocarCamp(id){S.camp=id;S.aba='resumo';S.editando=false;S.full=null;S.pub={};carregar()}
+function trocarCamp(id){S.ia=null;S.camp=id;S.aba='resumo';S.editando=false;S.full=null;S.pub={};carregar()}
 
 /* ═════════ salvar / publicar ═════════ */
 function salvarFull(){return chamar('campSalvarFull',{id:S.camp,mes:S.mes,full:S.full})}
@@ -175,6 +178,20 @@ function publicarMeta(){var d=dadosMeta();if(!d)return Promise.resolve();var o={
  d.R.forEach(function(x){o[cod3(x.filial)]={filial:x.filial,meta:x.meta,fat:x.fat,at:x.at,ok:x.ok,premio:x.premio,sup:x.sup,pct:d.P.pct,prazo:d.P.prazo,premioBase:d.P.premio}});
  return chamar('campPublicar',{id:S.camp,mes:S.mes,pub:{meta:o}})}
 
+/* ═════════ campanha por regra (montada pela IA ou ajustada à mão) ═════════ */
+/* Pix Semanal do mês, para o prêmio "% do Pix ganho até o prazo" */
+function carregarPix(c){S.pix=null;if(!CR.usaPix(c.param))return;var p=S.def.filter(function(x){return x.tipo==='pix'&&x.id!==c.id})[0];if(!p)return;
+ return chamar('campLer',{mes:S.mes,id:p.id}).then(function(r){S.pix={c:p,full:r.full||{}}})}
+function pixAte(P){var o={por:{},usa:[],falta:[],aberta:[]},ns=CR.semanasAte(datasMes(S.mes),S.mes,P.prazo),sm=(S.pix&&S.pix.full.semanas)||{};
+ ns.forEach(function(n){var s=sm[n];if(!s){o.falta.push(n);return}o.usa.push(n);if(!s.fechada)o.aberta.push(n);var q=S.pix.c.param,t=s.fechada&&s.snap;
+  E.resultado(s,t?t.pct:q.semanas[n-1].pct,t?t.bonus:q.bonus[n],t?t.carteira:q.carteira).forEach(function(x){var k=CR.chave(x.nome);o.por[k]=(o.por[k]||0)+x.valor})});return o}
+function dadosRegra(){var c=campAtual(),P=c.param;
+ if(coord()){var i=S.full&&S.full.ind;if(!i)return null;var px=CR.usaPix(P)?pixAte(P):null;return{P:P,arq:i.arq,ate:i.ate,excl:i.excl||[],pix:px,R:CR.calcular(P,i,px&&px.por,function(f){return E.sup(f,pixCarteira())})}}
+ var d=S.pub.regra;if(!d)return null;var R=[];Object.keys(d).forEach(function(k){R=R.concat(d[k].linhas||[d[k]])});return R.length?{P:P,R:R.sort(function(a,b){return(b.ok-a.ok)||(b.valor-a.valor)||((b.at||0)-(a.at||0))}),excl:[]}:null}
+function publicarRegra(){var d=dadosRegra();if(!d)return Promise.resolve();var o={},loja=d.P.publico==='loja';
+ d.R.forEach(function(x){var y={filial:x.filial,nome:x.nome,nv:x.nv,meta:x.meta,fat:x.fat,at:x.at,sup:x.sup,ok:x.ok,falta:x.falta,valor:x.valor},k=cod3(x.filial);if(loja)o[k]=y;else(o[k]=o[k]||{linhas:[]}).linhas.push(y)});
+ return chamar('campPublicar',{id:S.camp,mes:S.mes,pub:{regra:o}})}
+
 /* ═════════ planilhas (leitor carregado só quando a coordenação precisa) ═════════ */
 function carregaXlsx(){return window.XLSX?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=function(){no(new Error('Não consegui carregar o leitor de planilhas (precisa de internet).'))};document.head.appendChild(s)})}
 function lerArquivo(f){return carregaXlsx().then(function(){return new Promise(function(ok,no){var fr=new FileReader();fr.onerror=function(){no(new Error('Não consegui abrir o arquivo.'))};
@@ -190,7 +207,27 @@ var aplicarSemana=function(rows,nome,n){if(!S.full.base)throw new Error('Envie p
 var aplicarMeta=function(rows,nome){var lojas={};rows.slice(1).forEach(function(r){if(r&&r[0]&&!/^(Filtros|ano_|nome|sk_)/.test(String(r[0]))&&ehLoja(r[0])&&isNum(r[1]))lojas[String(r[0]).trim()]={m:r[1],f:isNum(r[2])?r[2]:0}});
  if(!Object.keys(lojas).length)throw new Error('Não encontrei lojas. É o arquivo META?');S.full.lojas=lojas;S.full.arq=nome;S.full.em=hoje();
  return salvarFull().then(publicarMeta).then(function(){return Object.keys(lojas).length+' lojas'})};
+var aplicarRegra=function(rows,nome){var i=CR.ler(rows,E,pixRef().regua);
+ if(!i.vend.length||!i.lojas.length)throw new Error('Não encontrei vendedores e lojas. É o INDICADORES por vendedor, com as linhas de Total?');
+ i.arq=nome;i.em=hoje();S.full.ind=i;return salvarFull().then(publicarRegra).then(function(){return i.vend.length+' vendedores, '+i.lojas.length+' lojas'})};
+/* a IA traduz o texto; nada é gravado antes de "Criar" ou "Aplicar" */
+function pixRef(){var c=S.def.filter(function(x){return x.tipo==='pix'})[0];return c?c.param:PIX_PADRAO}
+function pixTabela(){var P=pixRef();return'\n\nReferência, tabela atual do Pix Semanal (use só para calcular "dobro", "aumento" etc.): '+P.semanas.map(function(s){return'semana '+s.n+': mínimo '+Math.round(s.pct*100)+'%, bônus V1 a V5 em R$ '+P.bonus[s.n].join(', ')}).join('; ')+'.'}
+function montarIA(){var a=S.ia;if(!a||a.lendo)return;if(a.texto.trim().length<15){a.erro='Escreva a campanha com um pouco mais de detalhe.';a.r=null;render();return}a.lendo=true;a.erro='';a.r=null;render();
+ var pede=function(tk){return fetch(URL_IA,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'campanhaIA',tk:tk,texto:a.texto+pixTabela(),mes:S.mes,semanas:datasMes(S.mes)})}).then(function(r){return r.json()})};
+ STDados.cracha().then(pede).then(function(j){if(!j||!j.ok)throw new Error((j&&j.erro)||'A IA não respondeu.');a.r=CR.normalizar(j.campanha,pixRef())})
+ .catch(function(e){a.erro=e.message}).then(function(){a.lendo=false;if(S.ia===a)render()})}
+function aplicarIA(){var a=S.ia;if(!a||!a.r||!a.r.ok||a.gravando)return;a.gravando=true;var antes=JSON.stringify(S.def),id=a.id;
+ if(id){var c=S.def.filter(function(x){return x.id===id})[0];if(a.r.tipo==='pix'&&c.tipo==='pix')a.r.param.carteira=c.param.carteira;c.tipo=a.r.tipo;c.param=a.r.param;c.desc=a.texto}
+ else{var nome=a.nome.trim()||a.r.nome||'Nova campanha';id=(norm(nome).toLowerCase().replace(/ /g,'_').slice(0,24)||'camp')+'_'+Math.random().toString(36).slice(2,5);
+  S.def.push({id:id,nome:nome,tipo:a.r.tipo,ativa:false,desc:a.texto,param:a.r.param})}
+ salvarDef().then(function(){toast(a.id?'Regra aplicada ✔':'Campanha criada como inativa ✔');trocarCamp(id)}).catch(function(e){S.def=JSON.parse(antes);a.gravando=false;a.erro=e.message;render()})}
 window.Camp={
+ iaAbrir:function(id){var c=id?campAtual():null;S.ia={id:id||'',nome:c?c.nome:'',texto:c?(c.desc||''):'',r:null,erro:'',lendo:false};render()},
+ iaFechar:function(){S.ia=null;render()},iaCampo:function(k,v){S.ia[k]=v},iaMontar:montarIA,iaAplicar:aplicarIA,
+ regra:upload(aplicarRegra),regraExcel:function(){regraExcel()},
+ regraParam:function(cam,v,pc){var o=campAtual().param,k=cam.split('.'),u=k.pop();k.forEach(function(x){o=o[x]});if(u==='prazo'||u==='inicio')o[u]=v;else{v=Number(v);if(!(v>=0)){toast('Valor inválido');render();return}o[u]=pc?v/100:v}
+  salvarDef().then(publicarRegra).then(function(){toast('Salvo e republicado ✔');render()}).catch(function(e){toast(e.message)})},
  base:upload(aplicarBase),semana:upload(aplicarSemana),meta:upload(aplicarMeta),
  aba:function(a){S.aba=a;render()},camp:trocarCamp,
  fechar:function(n,f){var s=S.full.semanas[n],c=campAtual(),p=c.param.semanas[n-1];s.fechada=!!f;s.snap=f?{pct:p.pct,bonus:c.param.bonus[n].slice(),carteira:c.param.carteira}:null;
@@ -199,7 +236,7 @@ window.Camp={
   if(t==='sem')P.semanas[a][b]=(b==='pct')?Number(v):v;else if(t==='bonus'){P.bonus[a][b]=Number(v)||0;render()}else if(t==='cart')P.carteira[a]=v;else if(t==='gen'){P[a]=(a==='pct')?Number(v):(a==='premio'?Number(v)||0:v)}
   salvarDef().then(function(){return c.tipo==='pix'?Object.keys((S.full&&S.full.semanas)||{}).reduce(function(p,n){return p.then(function(){return publicarSemana(+n)})},Promise.resolve()):publicarMeta()}).then(function(){toast('Salvo e republicado ✔')}).catch(function(e){toast(e.message)})},
  defCampo:function(k,v){var c=campAtual();c[k]=(k==='ativa')?!!v:v;salvarDef().then(function(){toast('Campanha salva ✔');render()}).catch(function(e){toast(e.message)})},
- nova:function(){var nome=prompt('Nome da nova campanha:');if(!nome)return;var tipo=prompt('Tipo: 1 = "Meta da loja → prêmio" (como Gerentes 70%) · 2 = "Pix Semanal" (modelo semanal por nível):','1');
+ novaMao:function(){var nome=prompt('Nome da nova campanha:');if(!nome)return;var tipo=prompt('Tipo: 1 = "Meta da loja → prêmio" (como Gerentes 70%) · 2 = "Pix Semanal" (modelo semanal por nível):','1');
   var id=(norm(nome).toLowerCase().replace(/ /g,'_').slice(0,24)||'camp')+'_'+Math.random().toString(36).slice(2,5);
   S.def.push(tipo==='2'?{id:id,nome:nome,tipo:'pix',ativa:true,desc:'',param:JSON.parse(JSON.stringify(PIX_PADRAO))}:{id:id,nome:nome,tipo:'meta_loja',ativa:true,desc:'',param:{pct:.7,prazo:'',premio:500}});
   salvarDef().then(function(){toast('Campanha criada ✔');trocarCamp(id)}).catch(function(e){toast(e.message)})},
@@ -212,6 +249,7 @@ window.Camp={
 function buscarDisparo(){chamar('campArquivos').then(function(r){var A=r.arquivos||{},c=campAtual(),p=Promise.resolve(),m=[];
  if(c.tipo==='pix'){if(A.meta_mes)p=p.then(function(){return aplicarBase(A.meta_mes.rows,'disparo '+A.meta_mes.em).then(function(x){m.push('Base: '+x)})});
   if(A.semana)p=p.then(function(){return aplicarSemana(A.semana.rows,'disparo '+A.semana.em,A.semana.n).then(function(x){m.push('Semana '+A.semana.n+': '+x)})})}
+ else if(c.tipo==='regra')m.push('Esta campanha usa o arquivo enviado aqui, não o disparo.');
  else if(A.meta_lojas)p=p.then(function(){return aplicarMeta(A.meta_lojas.rows,'disparo '+A.meta_lojas.em).then(function(x){m.push('Lojas: '+x)})});
  return p.then(function(){toast(m.join(' · ')||'Nada novo no disparo.');render()})}).catch(function(e){toast(e.message)})}
 
@@ -219,16 +257,51 @@ function buscarDisparo(){chamar('campArquivos').then(function(r){var A=r.arquivo
 function tabSup(L){var o={};L.forEach(function(x){var s=x.sup;o[s]=o[s]||{sup:s,n:0,ok:0,valor:0};o[s].n++;if(x.ok){o[s].ok++;o[s].valor+=x.valor}});return Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return b.valor-a.valor})}
 function render(){
  $('mes').value=S.mes;
- $('camps').innerHTML=S.def.filter(function(c){return c.ativa||coord()}).map(function(c){return'<button class="chip" aria-pressed="'+(c.id===S.camp)+'" onclick="Camp.camp(\''+c.id+'\')">'+(c.tipo==='pix'?'💸 ':'🏪 ')+esc(c.nome)+(c.ativa?'':' (inativa)')+'</button>'}).join('')+(coord()?'<button class="chip" onclick="Camp.nova()">＋ Nova campanha</button>':'');
+ $('camps').innerHTML=S.def.filter(function(c){return c.ativa||coord()}).map(function(c){return'<button class="chip" aria-pressed="'+(c.id===S.camp)+'" onclick="Camp.camp(\''+c.id+'\')">'+(c.tipo==='pix'?'💸 ':c.tipo==='regra'?'✨ ':'🏪 ')+esc(c.nome||'(sem nome)')+(c.ativa?'':' (inativa)')+'</button>'}).join('')+(coord()?'<button class="chip" onclick="Camp.iaAbrir()">＋ Nova campanha</button>':'');
  if(S.carregando){$('app').innerHTML='<div class="aviso">Carregando…</div>';return}
  if(S.erro){aviso('<b>Não consegui carregar:</b> '+esc(S.erro),true);$('app').innerHTML='<button class="btn pri" onclick="location.reload()">Tentar de novo</button>';return}
  aviso(coord()?'':'Você vê só o resultado do seu escopo (loja/carteira).');
+ if(S.ia){$('sub').textContent='Descreva a campanha e a IA monta a regra';$('app').innerHTML=telaIA();return}
  var c=campAtual();if(!c){$('app').innerHTML='<div class="aviso">Nenhuma campanha ativa neste momento.</div>';return}
  $('sub').textContent=c.desc||'';
- $('app').innerHTML=cabecalhoCamp(c)+(c.tipo==='pix'?telaPix(c):telaMeta(c));
+ $('app').innerHTML=cabecalhoCamp(c)+(c.tipo==='pix'?telaPix(c):c.tipo==='regra'?telaRegra(c):telaMeta(c));
 }
 function cabecalhoCamp(c){if(!coord())return'';
- return S.editando?'<div class="card"><h3>Editar campanha<small>'+esc(c.tipo==='pix'?'Pix Semanal (semanal por nível)':'Meta da loja → prêmio')+'</small></h3><div class="pad row"><div class="campo"><label>Nome</label><input value="'+esc(c.nome)+'" onchange="Camp.defCampo(\'nome\',this.value)"></div><div class="campo"><label>Descrição</label><textarea onchange="Camp.defCampo(\'desc\',this.value)">'+esc(c.desc||'')+'</textarea></div><div class="campo"><label>Situação</label><select onchange="Camp.defCampo(\'ativa\',this.value===\'1\')"><option value="1"'+(c.ativa?' selected':'')+'>Ativa (todos veem)</option><option value="0"'+(c.ativa?'':' selected')+'>Inativa (só coordenação)</option></select></div><button class="btn" onclick="Camp.editar()">Fechar</button></div></div>':'<div><button class="btn" onclick="Camp.editar()">✏️ Editar campanha</button></div>'}
+ return S.editando?'<div class="card"><h3>Editar campanha<small>'+esc(c.tipo==='pix'?'Pix Semanal (semanal por nível)':c.tipo==='regra'?'Regra própria':'Meta da loja → prêmio')+'</small></h3><div class="pad row"><div class="campo"><label>Nome</label><input value="'+esc(c.nome)+'" onchange="Camp.defCampo(\'nome\',this.value)"></div><div class="campo"><label>Descrição</label><textarea onchange="Camp.defCampo(\'desc\',this.value)">'+esc(c.desc||'')+'</textarea></div><div class="campo"><label>Situação</label><select onchange="Camp.defCampo(\'ativa\',this.value===\'1\')"><option value="1"'+(c.ativa?' selected':'')+'>Ativa (todos veem)</option><option value="0"'+(c.ativa?'':' selected')+'>Inativa (só coordenação)</option></select></div><button class="btn pri" onclick="Camp.iaAbrir(\''+c.id+'\')">✨ Montar regra pela descrição</button><button class="btn" onclick="Camp.editar()">Fechar</button></div></div>':'<div><button class="btn" onclick="Camp.editar()">✏️ Editar campanha</button></div>'}
+
+function regraHtml(t,P){if(t==='pix')return'<p><b>Modelo:</b> Pix Semanal, bônus por semana e por nível</p><div class="tw"><table><tr><th>Semana</th><th>% mínimo</th><th>V1</th><th>V2</th><th>V3</th><th>V4</th><th>V5</th></tr>'+P.semanas.map(function(s){return'<tr><td>'+s.n+' <span class="mini">'+esc(datasSem(s.n))+'</span></td><td>'+pct1(s.pct)+'</td>'+P.bonus[s.n].map(function(v){return'<td>'+brl0(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+ var x=CR.texto(P),px=CR.usaPix(P)?CR.semanasAte(datasMes(S.mes),S.mes,P.prazo):null;
+ return'<p><b>Quem ganha:</b> '+esc(x.quem)+'</p><p><b>Período:</b> '+esc(x.quando)+'</p><p><b>Precisa ter:</b> '+(esc(x.condicoes.join(' e '))||'sem condição mínima')+'</p><p><b>Prêmio:</b> '+esc(x.premios.join(' + '))+'</p>'+(px?'<p class="mini">Semanas do Pix que entram na conta: '+(px.join(', ')||'nenhuma')+'.</p>':'')}
+function telaIA(){var a=S.ia,r=a.r,h='<div class="card"><h3>'+(a.id?'Montar a regra de '+esc(a.nome):'✨ Nova campanha')+'</h3><div class="pad">'+
+ (a.id?'':'<div class="campo" style="margin-bottom:12px"><label for="iaNome">Nome (se deixar vazio, a IA sugere)</label><input id="iaNome" value="'+esc(a.nome)+'" oninput="Camp.iaCampo(\'nome\',this.value)"></div>')+
+ '<div class="campo"><label for="iaTexto">Descreva a campanha: quem participa, o que precisa atingir, até quando e quanto ganha</label><textarea id="iaTexto" maxlength="2300" style="width:100%;min-height:120px" placeholder="Ex.: Vendedor que chegar a 90% da meta até 19/12 ganha 50% do total de Pix Semanal que já conquistou." oninput="Camp.iaCampo(\'texto\',this.value)">'+esc(a.texto)+'</textarea></div>'+
+ '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="Camp.iaMontar()"'+(a.lendo?' disabled':'')+'>'+(a.lendo?'Montando… pode levar até 1 minuto':r?'✨ Montar de novo':'✨ Montar com a IA')+'</button>'+(a.id?'':'<button class="btn" onclick="Camp.novaMao()">Montar à mão</button>')+'<button class="btn" onclick="Camp.iaFechar()">Cancelar</button></div></div></div>';
+ if(a.erro)h+='<div class="aviso erro" role="alert">'+esc(a.erro)+'</div>';if(!r)return h;
+ var lista=function(t,L){return L.length?'<div class="aviso erro"><b>'+t+'</b><ul style="margin:6px 0 0;padding-left:20px">'+L.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':''};
+ return h+'<div class="card"><h3>Confira antes de '+(a.id?'aplicar':'criar')+'<small>'+esc(a.nome||r.nome)+'</small></h3><div class="pad">'+regraHtml(r.tipo,r.param)+'</div></div>'+
+ lista('Falta definir (complete o texto e monte de novo):',r.duvidas)+lista('Não entra no cálculo automático:',r.fora)+
+ (r.ok?'<div class="row"><button class="btn ok" onclick="Camp.iaAplicar()"'+(a.gravando?' disabled':'')+'>'+(a.id?'Aplicar a esta campanha':'Criar campanha')+'</button><span class="mini">'+(a.id?'Troca a regra desta campanha. Os arquivos já enviados ficam guardados.':'Nasce inativa: só a coordenação vê, até você mudar a situação para Ativa.')+'</span></div>':'')}
+function regraParam(P){var cp=function(l,cam,v,pc){return'<div class="campo"><label>'+esc(l)+(pc?' (%)':'')+'</label><input type="number" min="0" step="any" value="'+(pc?Math.round(v*1e4)/100:v)+'" onchange="Camp.regraParam(\''+cam+'\',this.value,'+(pc?1:0)+')"></div>'},h='';
+ ['inicio','prazo'].forEach(function(k){h+='<div class="campo"><label>'+(k==='prazo'?'Prazo':'Início')+'</label><input type="date" value="'+esc(P[k])+'" onchange="Camp.regraParam(\''+k+'\',this.value)"></div>'});
+ P.condicoes.forEach(function(c,i){h+=cp((c.op==='max'?'Máximo: ':'Mínimo: ')+CR.M[c.metrica][1],'condicoes.'+i+'.valor',c.valor,CR.M[c.metrica][2])});
+ P.premios.forEach(function(p,i){var b='premios.'+i+'.';if(p.valores)p.valores.forEach(function(v,j){h+=cp((p.tipo==='nivel'?'V'+(j+1):(j+1)+'º lugar')+' (R$)',b+'valores.'+j,v)});
+  else if(p.faixas)p.faixas.forEach(function(f,j){h+=cp('Faixa '+(j+1)+': a partir de',b+'faixas.'+j+'.min',f.min,CR.M[p.metrica][2])+cp('Faixa '+(j+1)+': prêmio (R$)',b+'faixas.'+j+'.valor',f.valor)});
+  else h+=cp(p.tipo==='fixo'?'Prêmio (R$)':p.tipo==='pct_pix'?'Prêmio: do Pix ganho':'Prêmio: do faturamento',b+'valor',p.valor,p.tipo!=='fixo')});return h}
+function telaRegra(c){var P=c.param,g=dadosRegra(),loja=P.publico==='loja',h='<div class="card"><h3>Regra</h3><div class="pad">'+regraHtml('regra',P)+'</div></div>';
+ if(coord()){h+='<div class="card"><details><summary>Ajustar valores à mão</summary><div class="pad row">'+regraParam(P)+'</div></details></div>'+
+  '<div class="card"><h3>⬆ Enviar o INDICADORES</h3><div class="pad"><p class="mini">Exporte o INDICADORES por vendedor com vendas <b>'+(P.prazo?'só até '+esc(P.prazo.split('-').reverse().join('/')):'do mês')+'</b>. Venda depois do prazo no arquivo aumenta o resultado.</p><div class="campo"><label>INDICADORES'+(g&&g.arq?' (atual: '+esc(g.arq)+')':'')+'</label><input type="file" accept=".xlsx,.xls" onchange="Camp.regra(this)"></div></div></div>';
+  if(g&&P.prazo&&(g.ate?g.ate>P.prazo:S.full.ind.em>P.prazo))h+='<div class="aviso erro">'+(g.ate?'O arquivo vai até '+esc(g.ate.split('-').reverse().join('/'))+', depois do prazo da campanha.':'O arquivo foi enviado depois do prazo e não informa o período. Confira se ele tem vendas só até o prazo.')+'</div>';
+  if(g&&g.pix&&(g.pix.falta.length||g.pix.aberta.length))h+='<div class="aviso erro">Prévia: '+[g.pix.falta.length?'falta o Pix da semana '+g.pix.falta.join(', '):'',g.pix.aberta.length?'o Pix da semana '+g.pix.aberta.join(', ')+' ainda está aberto':''].filter(Boolean).join('; ')+'.</div>'}
+ if(!g)return h+'<div class="aviso">Sem dados ainda neste mês.</div>';
+ var R=g.R,el=R.filter(function(x){return x.valor>0});
+ return h+'<div class="kpis"><div class="kpi"><div class="v">'+el.length+'/'+R.length+'</div><div class="l">'+(loja?'Lojas':'Vendedores')+' que ganham</div></div><div class="kpi"><div class="v">'+brl(el.reduce(function(a,x){return a+x.valor},0))+'</div><div class="l">Prêmio total</div></div></div>'+
+ (coord()?'<div class="row" style="justify-content:flex-end"><button class="btn" onclick="Camp.regraExcel()">⬇ Excel</button></div>':'')+
+ '<div class="card"><div class="tw"><table><tr><th>#</th>'+(loja?'':'<th class="l">Vendedor</th>')+'<th class="l">Loja</th><th class="l">Supervisor</th><th>Faturado</th><th>% meta</th><th class="l">O que faltou</th><th>Prêmio</th></tr>'+
+ R.map(function(x,i){return'<tr class="'+(x.ok?'':'off')+'"><td>'+(i+1)+'</td>'+(loja?'':'<td class="l"><b>'+esc(x.nome)+'</b></td>')+'<td class="l">'+esc(x.filial)+'</td><td class="l">'+esc(x.sup)+'</td><td>'+brl0(x.fat)+'</td><td><b>'+(isNum(x.at)?pct1(x.at):'—')+'</b></td><td class="l">'+(x.ok?'✔':esc(x.falta.join('; ')))+'</td><td>'+(x.ok?'<b style="color:var(--ok)">'+brl(x.valor)+'</b>':'—')+'</td></tr>'}).join('')+'</table></div></div>'+
+ (coord()&&!loja&&g.excl.length?'<div class="card"><details><summary>Fora da campanha ('+g.excl.length+')</summary><div class="tw"><table><tr><th class="l">Vendedor</th><th class="l">Filial</th><th class="l">Motivo</th></tr>'+g.excl.map(function(e){return'<tr><td class="l">'+esc(e[0])+'</td><td class="l">'+esc(e[1])+'</td><td class="l">'+esc(e[2])+'</td></tr>'}).join('')+'</table></div></details></div>':'')}
+function regraExcel(){var d=dadosRegra(),c=campAtual();if(!d)return;carregaXlsx().then(function(){
+ var ws=XLSX.utils.aoa_to_sheet([['#','Vendedor','Loja','Supervisor','Faturado','Meta mês','% meta','Ganhou','O que faltou','Prêmio']].concat(d.R.map(function(x,i){return[i+1,x.nome,x.filial,x.sup,x.fat,x.meta,x.at,x.valor>0?'SIM':'NÃO',x.falta.join('; '),x.valor]})));
+ var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Resultado');XLSX.writeFile(wb,'Campanha_'+c.id+'_'+S.mes+'.xlsx')}).catch(function(e){toast(e.message)})}
 
 function telaPix(c){
  var itens=[['resumo','Resumo do mês']].concat([1,2,3,4,5].map(function(n){return['s'+n,'Semana '+n]})).concat(coord()?[['param','Parâmetros']]:[]);
