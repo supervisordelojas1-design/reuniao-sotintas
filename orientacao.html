@@ -217,7 +217,7 @@ function painel(){telas(false);const op=(o,v)=>o.map(([k,t])=>`<option value="${
  $('painel').innerHTML=`<div class="filt"><input type="search" id="fq" aria-label="Buscar documento" placeholder="Buscar por nome, loja, número ou motivo" value="${esc(FT.q)}"><select id="fn" aria-label="Tipo">${op([['','Todos os tipos'],...Object.entries(N).map(([k,x])=>[k,x[0]])],FT.n)}</select><select id="fs" aria-label="Situação">${op([['','Todas as situações'],...Object.entries(ST).map(([k,x])=>[k,x[1]])],FT.s)}</select></div><div class="lista" id="itens"></div>`;
  $('fq').oninput=e=>{FT.q=e.target.value;lista()};$('fn').onchange=e=>{FT.n=e.target.value;lista()};$('fs').onchange=e=>{FT.s=e.target.value;lista()};lista()}
 async function chama(a,x){const r=await STDados.chamar(a,x||{});if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não respondeu.');return r}
-async function carregar(num){try{B=await chama('orientPainel');HOJE=B.hoje;PF=B.pf;num?abrir(num):painel()}
+async function carregar(num){try{B=await chama('orientPainel');B.pessoas=B.pessoas.filter(p=>!p.lojas.includes('500'));HOJE=B.hoje; /* 500 = ABC da Construção: outra empresa, não usa o timbre da Só Tintas */PF=B.pf;num?abrir(num):painel()}
  catch(e){$('painel').innerHTML=`<p class="erro-m">${esc(e.message)}</p><button type="button" class="btn" id="denovo">Tentar de novo</button>`;telas(false);$('novo').hidden=true;$('denovo').onclick=()=>carregar(num)}}
 async function ocupado(b,t,fn){const x=b.textContent;b.disabled=true;b.textContent=t;erro('');try{await fn()}catch(e){erro(e.message);b.disabled=false;b.textContent=x}}
 $('niveis').innerHTML=Object.entries(N).map(([n,x])=>`<button type="button" data-v="${n}">${n}. ${x[0]}<small>${x[1]}</small></button>`).join('');
