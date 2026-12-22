@@ -1,0 +1,236 @@
+<!doctype html><html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orientação Formal · Só Tintas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0f1522;--surface:#1a2336;--surface2:#222d44;--ink:#eef2fb;--muted:#9aa5bb;--line:#2c3850;--accent:#ff3b47;--navy:#6f95f5;--pri:#2f5fd0;--ok:#3fbf7f;--bad:#ff8080;--warn:#ffab5e;--okbg:#12301f;--badbg:#3a1a20;--warnbg:#3a2717;--navybg:#1e2b4d;
+--f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--f-body:"Public Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html[data-theme="light"]{--bg:#f5f7fb;--surface:#fff;--surface2:#eef2f8;--ink:#16233d;--muted:#5a677f;--line:#d5dcea;--accent:#d32027;--navy:#1C3F8F;--pri:#1C3F8F;--ok:#178048;--bad:#c42a22;--warn:#9a4a00;--okbg:#e1f3e8;--badbg:#fdeceb;--warnbg:#ffefdd;--navybg:#e7edf9;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+h1{font:800 clamp(24px,4vw,34px)/1.05 var(--f-display);margin:0;color:var(--accent)}
+h2{font:600 18px var(--f-display);margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font:700 13px var(--f-body);cursor:pointer;min-height:42px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.niveis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.niveis button{text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px;font:700 14px/1.25 var(--f-body);cursor:pointer}
+.niveis small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:3px}
+.niveis button[aria-pressed="true"]{border-color:var(--navy);background:var(--navybg)}
+.duas{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campos label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.campos .t{grid-column:1/-1}
+.campos label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.campos :is(input:not([type=checkbox]),select,textarea){border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:9px 10px;font:500 15px var(--f-body);width:100%;min-width:0}
+textarea{resize:vertical;min-height:76px}
+.ficha{grid-column:1/-1;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:13px}
+#avisos{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}
+#avisos li{border-radius:9px;padding:8px 11px;font-size:13px;font-weight:600}
+.a-bad{background:var(--badbg);color:var(--bad)}.a-warn{background:var(--warnbg);color:var(--warn)}.a-ok{background:var(--okbg);color:var(--ok)}
+#caixa{overflow:hidden}
+/* A folha é sempre papel branco, em qualquer tema */
+.folha{width:210mm;min-height:297mm;background:#fff;color:#1b1b1b;color-scheme:light;font:12pt/1.6 Arial,Helvetica,sans-serif;padding:13mm 18mm 10mm;display:flex;flex-direction:column;position:relative;overflow-wrap:anywhere}
+.folha .cab{display:flex;justify-content:space-between;align-items:center;gap:8mm;border-bottom:.8mm solid #1C3F8F;padding-bottom:4mm}
+.folha .cab img{height:19mm}.folha .emp{text-align:right;font-size:9.5pt;line-height:1.45}
+.folha h3{color:#1C3F8F;font-size:16pt;line-height:1.2;text-align:center;margin:7mm 0 1mm;text-transform:uppercase}
+.folha .num{text-align:center;font-size:9.5pt;color:#555;margin:0 0 5mm}
+.folha table{width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:5mm}
+.folha td{border:.25mm solid #b9c4dc;padding:1.6mm 2.5mm}.folha td b{color:#1C3F8F}
+.folha p{margin:0 0 4.2mm}.folha .rot{color:#1C3F8F;font-weight:700}
+.folha .ass{display:grid;grid-template-columns:1fr 1fr;gap:11mm 12mm;margin-top:14mm;font-size:9.5pt;text-align:center;line-height:1.35;break-inside:avoid}
+.folha .ass div{border-top:.3mm solid #333;padding-top:1.2mm}
+.folha .rec{font-size:9pt;margin:4mm 0 0;break-inside:avoid}
+.folha .fim{margin-top:auto;padding-top:6mm}
+.folha .rod{border-top:.3mm solid #D32027;margin-top:5mm;padding-top:2mm;font-size:8.5pt;color:#555;display:flex;justify-content:space-between;gap:5mm}
+.folha .marca{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:700 40pt Arial;color:rgba(211,32,39,.09);text-align:center}
+.folha .marca span{transform:rotate(-35deg)}
+.lista{display:grid;gap:8px;margin-top:12px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--ink);font:500 14px/1.35 var(--f-body);cursor:pointer}
+.doc small{color:var(--muted);font-size:12.5px}
+.chip{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.filt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.filt :is(input,select),.mot input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:500 15px var(--f-body);min-height:44px;width:100%;min-width:0}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mot{margin-top:12px;display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.erro-m{color:var(--bad);font-weight:600;margin:10px 0 0}
+@media(max-width:560px){.filt{grid-template-columns:1fr}}
+@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}.niveis{grid-template-columns:1fr 1fr}}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.wrap{display:block;padding:0;max-width:none}header,.niveis,#form,#painel{display:none!important}.duas{display:block}#caixa{overflow:visible;height:auto!important}.folha{zoom:1!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style><script>(function(c){c.add("stv","stv-fam");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
+</head><body>
+<div class="wrap">
+<header><div><h1>Orientação Formal</h1><p class="sub">Orientação verbal, carta de correção, advertência e suspensão</p></div>
+<button type="button" class="btn pri" id="novo" hidden>Nova orientação</button><button type="button" class="btn" id="voltar" hidden>← Voltar à lista</button></header>
+<section class="card" id="painel"><p class="sub">Carregando…</p></section>
+<div id="editor" hidden style="display:grid;gap:14px">
+<div class="niveis" id="niveis" role="group" aria-label="Tipo de documento"></div>
+<div class="duas">
+<section class="card" id="form"><div id="novoBox">
+<h2>Preencher</h2>
+<div class="campos">
+<label class="t">Buscar colaborador<input type="search" id="busca" placeholder="Nome ou nº da loja" autocomplete="off"></label>
+<label class="t">Colaborador<select id="pessoa"></select></label>
+<div class="ficha" id="ficha"></div>
+<label class="t">Nome completo (como no registro)<input data-c="nomeC" maxlength="120"></label>
+<label class="t">Razão social da empresa de registro<input data-c="empresa" maxlength="120"></label>
+<label class="t">CNPJ<input data-c="cnpj" list="cnpjs" maxlength="18" autocomplete="off"></label><datalist id="cnpjs"></datalist>
+<label class="t">Matrícula (opcional)<input data-c="mat" maxlength="30"></label>
+<label class="t">Loja no documento<input data-c="loja" maxlength="80"></label>
+<label class="t">Motivo em poucas palavras<input data-c="mot" maxlength="80" placeholder="Ex.: atraso de 20 minutos"></label>
+<label>Data do fato<input type="date" data-c="fato"></label>
+<label>Hora<input type="time" data-c="hora"></label>
+<label class="t">Local<input data-c="local" maxlength="120"></label>
+<label class="t">O que aconteceu (só o que foi visto)<textarea data-c="desc" maxlength="900"></textarea></label>
+<label class="t" data-n="2">Impacto<textarea data-c="impacto" maxlength="400"></textarea></label>
+<label class="t" data-n="34">Norma ou regra descumprida<input data-c="norma" maxlength="300"></label>
+<label class="t">Comportamento esperado<textarea data-c="esperado" maxlength="600"></textarea></label>
+<label class="t" data-n="2">Ação combinada<textarea data-c="acao" maxlength="500"></textarea></label>
+<label data-n="2">Prazo<input type="date" data-c="prazo"></label>
+<label data-n="4">Dias de suspensão<input type="number" min="1" max="30" step="1" data-c="dias"></label>
+<label data-n="4">Início<input type="date" data-c="inicio"></label>
+<label>Data do documento<input type="date" data-c="emissao"></label>
+<label>Cidade<input data-c="cidade" maxlength="60"></label>
+<label>Gestor(a)<input data-c="gestor" maxlength="80"></label>
+<label>Cargo do gestor(a)<input data-c="gcargo" maxlength="60"></label>
+<label class="t ck" id="outroL"><input type="checkbox" data-c="outro">É outro fato, ocorrido no mesmo dia</label>
+</div>
+<ul id="avisos" aria-live="polite"></ul>
+<button type="button" class="btn pri" id="salvar">Salvar documento</button></div>
+<div id="docBox" hidden></div><p class="erro-m" id="erro" role="alert" hidden></p>
+</section>
+<div id="caixa"><article class="folha" id="folha" aria-label="Documento"></article></div>
+</div></div></div>
+<script>
+(function(){ function g(k){try{return localStorage.getItem(k);}catch(e){return null;}} var p='';try{p=(new URLSearchParams(location.search).get('tema')||'').toLowerCase();}catch(e){} var t=(p==='claro'||p==='light')?'light':(p==='escuro'||p==='dark')?'dark':(g('st_tema')==='light'?'light':'dark'); document.documentElement.setAttribute('data-theme',t); document.documentElement.style.colorScheme=t;
+window.addEventListener('message',function(ev){var d=ev&&ev.data;if(d&&(d.st_tema==='light'||d.st_tema==='dark')){document.documentElement.setAttribute('data-theme',d.st_tema);document.documentElement.style.colorScheme=d.st_tema;}});})();
+</script>
+<script src="st-dados.js?v=93"></script>
+<script>
+/* ORIENTAÇÃO FORMAL (22/12/2026). Os documentos ficam só no Servidor PDI (aba ORIENTACOES, orientacao.gs.txt);
+   aqui só a tela. O servidor confere de novo o acesso e as regras. */
+const N={1:['Orientação verbal','Registro da conversa','Registro de orientação verbal'],2:['Carta de correção','Educativa, sem punição','Carta de correção'],3:['Advertência','Repetição ou falta média','Advertência disciplinar'],4:['Suspensão','Após advertência ou falta grave','Suspensão disciplinar']};
+const CARGO={vend:'Vendedor(a)',asc:'Assistente Comercial de Loja',aux:'Auxiliar de Loja',ger:'Gerente',sup:'Supervisor(a)',coord:'Coordenador(a)',anl:'Analista',mkt:'Marketing',outro:'Administrativo'};
+const ST={emitido:['ok','Emitido'],aprovado:['ok','Aprovado'],aguardando:['warn','Aguardando aprovação'],recusado:['bad','Não aprovado'],cancelado:['bad','Cancelado']};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let B=null,HOJE='',PF='',LOJAS={},nivel=1,P=null,DOC=null,PED='';
+const br=d=>d?d.split('-').reverse().join('/'):'__/__/____';
+const soma=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const entre=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const ROT={fato:'data do fato',hora:'hora',local:'local',desc:'o que aconteceu',esperado:'comportamento esperado',emissao:'data do documento',cidade:'cidade',gestor:'gestor(a)',gcargo:'cargo do gestor(a)',impacto:'impacto',acao:'ação combinada',prazo:'prazo',norma:'norma ou regra',inicio:'início da suspensão',nomeC:'nome completo',empresa:'razão social',cnpj:'CNPJ',loja:'loja',mot:'motivo resumido'};
+const anteriores=(p,f)=>p.hist.filter(h=>f.emissao&&h.emissao<=f.emissao&&h.vale);
+const mesmoFato=(n,f,p)=>n>2&&p.hist.some(h=>h.n>2&&h.fato===f.fato);
+const JULGA=/\b(descomprometid|preguiços|irresponsáve|desleixad|relapso|relapsa|folgad|desinteressad|incompetente|má vontade|sempre|nunca)/i;
+function cnpjOk(s){s=String(s).toUpperCase().replace(/[^0-9A-Z]/g,'');if(!/^[0-9A-Z]{12}\d{2}$/.test(s)||/^(.)\1{13}$/.test(s))return false;
+ const dv=n=>{let t=0,p=2;for(let i=n-1;i>=0;i--){t+=(s.charCodeAt(i)-48)*p;p=p===9?2:p+1}return t%11<2?0:11-t%11};return dv(12)===+s[12]&&dv(13)===+s[13]}
+function conferir(n,f,p){
+ const r=[],bad=t=>r.push(['bad',t]),warn=t=>r.push(['warn',t]);
+ const obr=['fato','hora','local','desc','esperado','emissao','cidade','gestor','gcargo','nomeC','empresa','cnpj','loja','mot',...(n===2?['impacto','acao','prazo']:[]),...(n>2?['norma']:[]),...(n===4?['inicio']:[])];
+ const falta=obr.filter(c=>!String(f[c]).trim()).map(c=>ROT[c]);
+ if(falta.length)bad('Falta preencher: '+falta.join(', ')+'.');
+ if(f.cnpj&&!cnpjOk(f.cnpj))bad('O CNPJ não confere. Veja se algum número foi trocado.');
+ if(f.emissao>HOJE)bad('A data do documento não pode ser no futuro.');
+ if(f.fato&&f.emissao){const d=entre(f.fato,f.emissao);
+  if(d<0)bad('A data do fato é depois da data do documento.');
+  else if(d>5)warn('O fato ocorreu há '+d+' dias. Demora pode enfraquecer a medida; fale com o RH.');}
+ if(n===2&&f.prazo&&f.prazo<f.emissao)bad('O prazo é anterior à data do documento.');
+ if(n===4){const d=Number(f.dias);
+  if(!Number.isInteger(d)||d<1||d>30)bad('A suspensão deve ter de 1 a 30 dias.');
+  else if(d>3)warn('Acima do padrão sugerido de 1 a 3 dias. Confirme com o RH.');
+  if(f.inicio&&f.inicio<f.emissao)bad('A suspensão começa antes da data do documento.');}
+ if(mesmoFato(n,f,p)&&!f.outro)bad('O fato de '+br(f.fato)+' já gerou uma medida. Não se pune duas vezes o mesmo fato.');
+ const ant=anteriores(p,f);
+ if(n===3&&!ant.length)warn('Não há orientação anterior. Confirme se a gravidade justifica a advertência.');
+ if(n===4&&!ant.some(h=>h.n===3))warn('Não há advertência anterior. Confirme se a gravidade justifica a suspensão.');
+ const m=String(f.desc).match(JULGA);if(m)warn('O relato usa "'+m[0].toLowerCase()+'", que parece julgamento. Prefira datas, horários e o que foi visto.');
+ if(n>2)warn(PF==='coord'?'Confirme a medida com o RH antes de entregar.':'Vai para a aprovação da coordenação antes de poder ser impressa.');
+ return r;}
+function corpo(n,f,p){
+ const par=(r,t)=>`<p><span class="rot">${r}:</span> ${esc(t).replace(/\n/g,'<br>')}</p>`;
+ const q=`em ${br(f.fato)}, às ${esc(f.hora)}, no local ${esc(f.local)}`;
+ const h=(f.hist||anteriores(p,f)).map(x=>`${N[x.n][0].toLowerCase()} em ${br(x.emissao)} (${x.mot})`).join('; ');
+ const hist=par('Histórico',h?h[0].toUpperCase()+h.slice(1)+'.':'Sem medidas anteriores registradas.');
+ const fato=par('Fato observado',f.desc),esp=par('Comportamento esperado',f.esperado);
+ if(n===1)return `<p>Registramos a conversa de orientação realizada com o(a) colaborador(a) sobre o fato ocorrido ${q}.</p>${fato}${esp}<p>Este registro tem caráter educativo e não constitui penalidade. O gestor fica à disposição para apoiar o(a) colaborador(a) no que for necessário.</p>`;
+ if(n===2)return `<p>Prezado(a) ${esc(f.nomeC)}, esta carta trata do fato ocorrido ${q}, e do que combinamos para que ele não se repita.</p>${fato}${par('Impacto',f.impacto)}${esp}${par('Ação combinada',f.acao)}${par('Prazo e acompanhamento','até '+br(f.prazo)+', com acompanhamento de '+f.gestor+'.')}<p>Esta carta tem caráter educativo e não constitui penalidade.</p>`;
+ if(n===3)return `<p>Pela presente, fica V.Sa. <b>advertido(a)</b> em razão do fato ocorrido ${q}.</p>${fato}${par('Norma ou regra descumprida',f.norma)}${hist}${esp}<p>Solicitamos que a conduta seja corrigida de imediato. A repetição poderá resultar em medidas disciplinares mais severas, conforme a legislação trabalhista.</p>`;
+ const d=Number(f.dias)||0,ok=f.inicio&&d>0&&d<=30;
+ return `<p>Pela presente, fica V.Sa. <b>suspenso(a) por ${d||'__'} dia${d===1?'':'s'}</b>, de ${br(f.inicio)} a ${ok?br(soma(f.inicio,d-1)):br('')}, sem remuneração no período, em razão do fato ocorrido ${q}.</p>${fato}${par('Norma ou regra descumprida',f.norma)}${hist}${esp}<p><span class="rot">Retorno:</span> ${ok?br(soma(f.inicio,d)):br('')}, no horário habitual, ou no primeiro dia de trabalho seguinte conforme a escala. A repetição poderá resultar em medidas mais severas, inclusive a rescisão por justa causa, nos termos do art. 482 da CLT.</p>`;}
+function folha(n,f,p,num,marca){return `${marca?`<div class="marca"><span>${marca}</span></div>`:''}
+<div class="cab"><img src="logo-orientacao.png" alt="Só Tintas"><div class="emp"><b>${esc(f.empresa)}</b><br>CNPJ ${esc(f.cnpj)}<br>${esc(f.cidade)}, ${br(f.emissao)}</div></div>
+<h3>${N[n][2]}</h3><p class="num">Documento nº ${esc(num||'gerado ao salvar')}</p>
+<table><tr><td colspan="2"><b>Colaborador(a):</b> ${esc(f.nomeC)}</td><td><b>Matrícula:</b> ${esc(f.mat||'—')}</td></tr><tr><td><b>Cargo:</b> ${esc(CARGO[p.cargo]||p.cargo)}</td><td colspan="2"><b>Loja:</b> ${esc(f.loja)}</td></tr></table>
+${corpo(n,f,p)}
+<p class="rec fim">A assinatura confirma o recebimento deste documento, não a concordância com o conteúdo. Emitido em duas vias.</p>
+<div class="ass"><div>${esc(f.nomeC)}<br>Colaborador(a) · Data: ___/___/_____</div><div>${esc(f.gestor)}<br>${esc(f.gcargo)}</div></div>
+<p class="rec"><b>Em caso de recusa da assinatura:</b> as testemunhas abaixo confirmam que o documento foi lido e entregue ao(à) colaborador(a), que se recusou a assinar.</p>
+<div class="ass"><div>Testemunha 1 · Nome e CPF</div><div>Testemunha 2 · Nome e CPF</div></div>
+<div class="rod"><span>Só Tintas · Documento interno e confidencial</span><span>Colorindo vidas e realizando sonhos</span></div>`;}
+
+const campos=[...document.querySelectorAll('[data-c]')];
+let F={};
+const docsDe=id=>B.docs.filter(d=>d.pessoa===id);
+const comHist=p=>({...p,hist:docsDe(p.id).filter(d=>d.status!=='recusado'&&d.status!=='cancelado').map(d=>({n:d.nivel,emissao:d.f.emissao,fato:d.f.fato,mot:d.f.mot,vale:d.status!=='aguardando'}))});
+const lojaNome=c=>c?c+(LOJAS[c]?' · '+LOJAS[c]:''):'';
+function ajustar(){const c=$('caixa'),fo=$('folha');if(!c.clientWidth)return;fo.style.zoom=1;fo.style.zoom=Math.min(1,c.clientWidth/fo.offsetWidth)}
+function erro(t){$('erro').textContent=t||'';$('erro').hidden=!t}
+function ver(){
+ if(!P){$('folha').innerHTML='';$('ficha').textContent='Escolha o colaborador para começar.';$('avisos').innerHTML='';$('outroL').hidden=true;$('salvar').disabled=true;return}
+ const p=comHist(P),a=conferir(nivel,F,p),n1=s=>norm(s).trim().split(/\s+/)[0];
+ if(F.nomeC.trim()&&n1(F.nomeC)!==n1(P.nome))a.push(['warn','O nome completo não parece ser de '+P.nome+'. Confira antes de salvar.']);
+ $('ficha').innerHTML=`${esc(CARGO[P.cargo]||P.cargo)} · loja ${esc(P.lojas.join(', ')||'—')}<br>${anteriores(p,F).length} medida(s) anterior(es)`;
+ $('outroL').hidden=!mesmoFato(nivel,F,p);
+ $('avisos').innerHTML=(a.length?a:[['ok','Tudo certo para salvar.']]).map(([t,x])=>`<li class="a-${t}">${esc(x)}</li>`).join('');
+ $('salvar').disabled=a.some(x=>x[0]==='bad');
+ $('folha').innerHTML=folha(nivel,F,p,'','RASCUNHO');ajustar()}
+function pinta(){campos.forEach(c=>c.type==='checkbox'?c.checked=!!F[c.dataset.c]:c.value=F[c.dataset.c]??'')}
+function marcaNivel(n,trava){[...$('niveis').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i+1===n);b.hidden=trava&&i+1!==n});
+ document.querySelectorAll('[data-n]').forEach(l=>l.hidden=!l.dataset.n.includes(n))}
+function escolher(id){ /* troca de pessoa: os dados do registro vêm do último documento dela; o relato que já foi escrito fica */
+ P=B.pessoas.find(p=>p.id===id)||null;if(P){const u=docsDe(id).slice(-1)[0],l=lojaNome(P.lojas[0]),v=B.docs.filter(d=>d.lojas[0]===P.lojas[0]).slice(-1)[0];
+ Object.assign(F,{nomeC:u?u.f.nomeC:P.nome,empresa:u?u.f.empresa:'',cnpj:u?u.f.cnpj:'',mat:u?u.f.mat:'',loja:l,local:LOJAS[P.lojas[0]]||l,outro:false});if(!F.cidade&&v)F.cidade=v.f.cidade}pinta();ver()}
+function pessoas(){const q=norm($('busca').value),L=B.pessoas.filter(p=>norm(p.nome+' '+p.lojas.map(lojaNome).join(' ')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+ $('pessoa').innerHTML=`<option value="">${L.length?'Escolha…':'Ninguém encontrado'}</option>`+L.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} · ${esc(p.lojas.join(', '))}</option>`).join('');
+ if(P&&L.some(p=>p.id===P.id))$('pessoa').value=P.id;else escolher('')}
+function telas(ed){$('editor').hidden=!ed;$('editor').style.display=ed?'grid':'none';$('painel').hidden=ed;$('voltar').hidden=!ed;$('novo').hidden=ed||!B||B.leitura||!B.pessoas.length;erro('');scrollTo(0,0)}
+function novo(){DOC=null;P=null;nivel=1;PED=Date.now().toString(36)+Math.random().toString(36).slice(2,10);F={emissao:HOJE,gestor:B.eu,gcargo:CARGO[PF]||''};
+ const E={};B.docs.forEach(d=>E[d.f.cnpj]=d.f.empresa);$('cnpjs').innerHTML=Object.entries(E).map(([c,e])=>`<option value="${esc(c)}">${esc(e)}</option>`).join('');
+ telas(true);$('novoBox').hidden=false;$('docBox').hidden=true;marcaNivel(1);$('busca').value='';pessoas()}
+function abrir(num){DOC=B.docs.find(d=>d.num===num);if(!DOC)return;const d=DOC,s=ST[d.status]||['warn',d.status],vale=d.status==='emitido'||d.status==='aprovado',coord=PF==='coord'&&!B.leitura;
+ telas(true);marcaNivel(d.nivel,true);$('novoBox').hidden=true;$('docBox').hidden=false;
+ const pede=coord&&(vale||d.status==='aguardando');
+ $('docBox').innerHTML=`<h2>${esc(d.num)}</h2><span class="chip a-${s[0]}">${esc(s[1])}</span><p class="sub">${esc(d.nome)} · ${esc(d.f.mot)}<br>Criado por ${esc(d.por)} em ${esc(d.em)}${d.dPor?`<br>${esc(s[1])} por ${esc(d.dPor)} em ${esc(d.dEm)}`:''}${d.mot?`<br>Motivo: ${esc(d.mot)}`:''}</p>
+ ${d.nivel>2&&vale?'<p class="sub">Confirme com o RH antes de entregar ao colaborador.</p>':''}
+ ${pede?`<label class="mot">Motivo ${vale?'do cancelamento':'(só para não aprovar)'}<input id="motivo" maxlength="300"></label>`:''}
+ <div class="acoes">${vale?'<button type="button" class="btn pri" data-a="imprimir">Imprimir ou salvar em PDF</button>':''}${coord&&d.status==='aguardando'?'<button type="button" class="btn pri" data-a="aprovado">Aprovar</button><button type="button" class="btn" data-a="recusado">Não aprovar</button>':''}${coord&&vale?'<button type="button" class="btn" data-a="cancelado">Cancelar documento</button>':''}</div>`;
+ $('folha').innerHTML=folha(d.nivel,d.f,d,d.num,vale?'':s[1].toUpperCase());ajustar()}
+let FT={q:'',n:'',s:''};
+function lista(){const L=B.docs.slice().reverse().filter(d=>(!FT.n||d.nivel===+FT.n)&&(!FT.s||d.status===FT.s)&&norm(d.num+' '+d.nome+' '+d.f.nomeC+' '+d.f.loja+' '+d.f.mot).includes(norm(FT.q)));
+ $('itens').innerHTML=L.map(d=>{const s=ST[d.status]||['warn',d.status];return `<button type="button" class="doc" data-num="${esc(d.num)}"><span><b>${esc(d.nome)}</b> · ${N[d.nivel][0]}<br><small>${esc(d.num)} · ${br(d.f.emissao)} · ${esc(d.f.loja)} · ${esc(d.f.mot)}</small></span><span class="chip a-${s[0]}">${esc(s[1])}</span></button>`}).join('')||`<p class="sub">${B.docs.length?'Nenhum documento com esse filtro.':B.leitura?'Nenhum documento ainda.':'Nenhum documento ainda. Toque em Nova orientação para criar o primeiro.'}</p>`}
+function painel(){telas(false);const op=(o,v)=>o.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+ $('painel').innerHTML=`<div class="filt"><input type="search" id="fq" aria-label="Buscar documento" placeholder="Buscar por nome, loja, número ou motivo" value="${esc(FT.q)}"><select id="fn" aria-label="Tipo">${op([['','Todos os tipos'],...Object.entries(N).map(([k,x])=>[k,x[0]])],FT.n)}</select><select id="fs" aria-label="Situação">${op([['','Todas as situações'],...Object.entries(ST).map(([k,x])=>[k,x[1]])],FT.s)}</select></div><div class="lista" id="itens"></div>`;
+ $('fq').oninput=e=>{FT.q=e.target.value;lista()};$('fn').onchange=e=>{FT.n=e.target.value;lista()};$('fs').onchange=e=>{FT.s=e.target.value;lista()};lista()}
+async function chama(a,x){const r=await STDados.chamar(a,x||{});if(!r||!r.ok)throw new Error((r&&r.erro)||'O servidor não respondeu.');return r}
+async function carregar(num){try{B=await chama('orientPainel');HOJE=B.hoje;PF=B.pf;num?abrir(num):painel()}
+ catch(e){$('painel').innerHTML=`<p class="erro-m">${esc(e.message)}</p><button type="button" class="btn" id="denovo">Tentar de novo</button>`;telas(false);$('novo').hidden=true;$('denovo').onclick=()=>carregar(num)}}
+async function ocupado(b,t,fn){const x=b.textContent;b.disabled=true;b.textContent=t;erro('');try{await fn()}catch(e){erro(e.message);b.disabled=false;b.textContent=x}}
+$('niveis').innerHTML=Object.entries(N).map(([n,x])=>`<button type="button" data-v="${n}">${n}. ${x[0]}<small>${x[1]}</small></button>`).join('');
+$('niveis').onclick=e=>{const b=e.target.closest('button');if(b&&!DOC){nivel=+b.dataset.v;marcaNivel(nivel);ver()}};
+$('busca').oninput=pessoas;$('pessoa').onchange=e=>escolher(e.target.value);
+campos.forEach(c=>c.addEventListener('input',()=>{F[c.dataset.c]=c.type==='checkbox'?c.checked:c.value;
+ if(c.dataset.c==='cnpj'){const d=B.docs.find(d=>d.f.cnpj===c.value);if(d){F.empresa=d.f.empresa;pinta()}}ver()}));
+$('novo').onclick=novo;$('voltar').onclick=painel;
+$('painel').onclick=e=>{const b=e.target.closest('[data-num]');if(b)abrir(b.dataset.num)};
+$('salvar').onclick=e=>ocupado(e.target,'Salvando…',async()=>{const r=await chama('orientSalvar',{pessoa:P.id,nivel,f:F,outro:!!F.outro,pedido:PED});e.target.textContent='Salvar documento';await carregar(r.num)});
+$('docBox').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='imprimir')return print();
+ const m=$('motivo').value.trim();if(a!=='aprovado'&&!m){erro('Escreva o motivo.');$('motivo').focus();return}
+ const num=DOC.num;ocupado(b,'Gravando…',async()=>{await chama('orientStatus',{num,status:a,motivo:a==='aprovado'?'':m});await carregar(num)})};
+addEventListener('resize',ajustar);
+fetch(STDados.URL_APP+'?acao=equipe&t='+Date.now()).then(r=>r.text()).then(t=>{for(const x of t.matchAll(/"(\d{1,3})\s*-\s*([^"]{2,60})"/g))LOJAS[x[1].padStart(3,'0')]=x[2].trim()}).catch(()=>{}).finally(()=>carregar());
+</script></body></html>
