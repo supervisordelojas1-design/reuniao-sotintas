@@ -214,10 +214,10 @@ var aplicarRegra=function(rows,nome){var i=CR.ler(rows,E,pixRef().regua);
 function pixRef(){var c=S.def.filter(function(x){return x.tipo==='pix'})[0];return c?c.param:PIX_PADRAO}
 function pixTabela(){var P=pixRef();return'\n\nReferência, tabela atual do Pix Semanal (use só para calcular "dobro", "aumento" etc.): '+P.semanas.map(function(s){return'semana '+s.n+': mínimo '+Math.round(s.pct*100)+'%, bônus V1 a V5 em R$ '+P.bonus[s.n].join(', ')}).join('; ')+'.'}
 function montarIA(){var a=S.ia;if(!a||a.lendo)return;if(a.texto.trim().length<15){a.erro='Escreva a campanha com um pouco mais de detalhe.';a.r=null;render();return}a.lendo=true;a.erro='';a.r=null;render();
- var ab=new AbortController(),lim=setTimeout(function(){ab.abort()},120000);
+ var ab=new AbortController(),lim=setTimeout(function(){ab.abort()},200000);
  var pede=function(tk){return fetch(URL_IA,{method:'POST',signal:ab.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'campanhaIA',tk:tk,texto:a.texto+pixTabela(),mes:S.mes,semanas:datasMes(S.mes)})}).then(function(r){return r.json()})};
  STDados.cracha().then(pede).then(function(j){if(!j||!j.ok)throw new Error((j&&j.erro)||'A IA não respondeu.');a.r=CR.normalizar(j.campanha,pixRef())})
- .catch(function(e){a.erro=e.name==='AbortError'?'A IA demorou mais de 2 minutos. Seu texto continua aqui: tente de novo.':e.message}).then(function(){clearTimeout(lim);a.lendo=false;if(S.ia===a)render()})}
+ .catch(function(e){a.erro=e.name==='AbortError'?'A IA demorou demais para responder. Seu texto continua aqui: tente de novo.':e.message}).then(function(){clearTimeout(lim);a.lendo=false;if(S.ia===a)render()})}
 function aplicarIA(){var a=S.ia;if(!a||!a.r||!a.r.ok||a.gravando)return;a.gravando=true;var antes=JSON.stringify(S.def),id=a.id;
  if(id){var c=S.def.filter(function(x){return x.id===id})[0];if(a.r.tipo==='pix'&&c.tipo==='pix')a.r.param.carteira=c.param.carteira;c.tipo=a.r.tipo;c.param=a.r.param;c.desc=a.texto}
  else{var nome=a.nome.trim()||a.r.nome||'Nova campanha';id=(norm(nome).toLowerCase().replace(/ /g,'_').slice(0,24)||'camp')+'_'+Math.random().toString(36).slice(2,5);
@@ -276,7 +276,7 @@ function regraHtml(t,P){if(t==='pix')return'<p><b>Modelo:</b> Pix Semanal, bônu
 function telaIA(){var a=S.ia,r=a.r,h='<div class="card"><h3>'+(a.id?'Montar a regra de '+esc(a.nome):'✨ Nova campanha')+'</h3><div class="pad">'+
  (a.id?'':'<div class="campo" style="margin-bottom:12px"><label for="iaNome">Nome (se deixar vazio, a IA sugere)</label><input id="iaNome" value="'+esc(a.nome)+'" oninput="Camp.iaCampo(\'nome\',this.value)"></div>')+
  '<div class="campo"><label for="iaTexto">Descreva a campanha: quem participa, o que precisa atingir, até quando e quanto ganha</label><textarea id="iaTexto" maxlength="2300" style="width:100%;min-height:120px" placeholder="Ex.: Vendedor que chegar a 90% da meta até 19/12 ganha 50% do total de Pix Semanal que já conquistou." oninput="Camp.iaCampo(\'texto\',this.value)">'+esc(a.texto)+'</textarea></div>'+
- '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="Camp.iaMontar()"'+(a.lendo?' disabled':'')+'>'+(a.lendo?'Montando… pode levar até 1 minuto':r?'✨ Montar de novo':'✨ Montar com a IA')+'</button>'+(a.id?'':'<button class="btn" onclick="Camp.novaMao()">Montar à mão</button>')+'<button class="btn" onclick="Camp.iaFechar()">Cancelar</button></div></div></div>';
+ '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="Camp.iaMontar()"'+(a.lendo?' disabled':'')+'>'+(a.lendo?'Montando… costuma levar de 30 segundos a 2 minutos':r?'✨ Montar de novo':'✨ Montar com a IA')+'</button>'+(a.id?'':'<button class="btn" onclick="Camp.novaMao()">Montar à mão</button>')+'<button class="btn" onclick="Camp.iaFechar()">Cancelar</button></div></div></div>';
  if(a.erro)h+='<div class="aviso erro" role="alert">'+esc(a.erro)+'</div>';if(!r)return h;
  var lista=function(t,L){return L.length?'<div class="aviso erro"><b>'+t+'</b><ul style="margin:6px 0 0;padding-left:20px">'+L.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':''};
  return h+'<div class="card"><h3>Confira antes de '+(a.id?'aplicar':'criar')+'<small>'+esc(a.nome||r.nome)+'</small></h3><div class="pad">'+regraHtml(r.tipo,r.param)+'</div></div>'+
