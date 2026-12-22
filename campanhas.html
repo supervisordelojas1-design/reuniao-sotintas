@@ -48,7 +48,7 @@ td input{width:84px;background:var(--bg);color:var(--ink);border:1px solid var(-
 <div class="chips" id="camps"></div>
 <div id="aviso" class="aviso" hidden></div>
 <div id="app"></div></div>
-<script src="st-hora.js?v=1"></script><script src="st-camp-regra.js?v=1"></script><script src="st-dados.js?v=93"></script>
+<script src="st-hora.js?v=1"></script><script src="st-camp-regra.js?v=2"></script><script src="st-dados.js?v=93"></script>
 <script>
 (function(){
 'use strict';
@@ -179,8 +179,8 @@ function publicarMeta(){var d=dadosMeta();if(!d)return Promise.resolve();var o={
  return chamar('campPublicar',{id:S.camp,mes:S.mes,pub:{meta:o}})}
 
 /* ═════════ campanha por regra (montada pela IA ou ajustada à mão) ═════════ */
-/* Pix Semanal do mês, para o prêmio "% do Pix ganho até o prazo" */
-function carregarPix(c){S.pix=null;if(!CR.usaPix(c.param))return;var p=S.def.filter(function(x){return x.tipo==='pix'&&x.id!==c.id})[0];if(!p)return;
+/* Pix Semanal do mês: meta cheia dos vendedores e prêmio "% do Pix ganho até o prazo" */
+function carregarPix(c){S.pix=null;var p=S.def.filter(function(x){return x.tipo==='pix'&&x.id!==c.id})[0];if(!p)return;
  return chamar('campLer',{mes:S.mes,id:p.id}).then(function(r){S.pix={c:p,full:r.full||{}}})}
 function pixAte(P){var o={por:{},usa:[],falta:[],aberta:[]},ns=CR.semanasAte(datasMes(S.mes),S.mes,P.prazo),sm=(S.pix&&S.pix.full.semanas)||{};
  ns.forEach(function(n){var s=sm[n];if(!s){o.falta.push(n);return}o.usa.push(n);if(!s.fechada)o.aberta.push(n);var q=S.pix.c.param,t=s.fechada&&s.snap;
@@ -207,7 +207,7 @@ var aplicarSemana=function(rows,nome,n){if(!S.full.base)throw new Error('Envie p
 var aplicarMeta=function(rows,nome){var lojas={};rows.slice(1).forEach(function(r){if(r&&r[0]&&!/^(Filtros|ano_|nome|sk_)/.test(String(r[0]))&&ehLoja(r[0])&&isNum(r[1]))lojas[String(r[0]).trim()]={m:r[1],f:isNum(r[2])?r[2]:0}});
  if(!Object.keys(lojas).length)throw new Error('Não encontrei lojas. É o arquivo META?');S.full.lojas=lojas;S.full.arq=nome;S.full.em=hoje();
  return salvarFull().then(publicarMeta).then(function(){return Object.keys(lojas).length+' lojas'})};
-var aplicarRegra=function(rows,nome){var i=CR.ler(rows,E,pixRef().regua);
+var aplicarRegra=function(rows,nome){var i=CR.ler(rows,E,pixRef().regua,S.pix&&S.pix.full.base&&S.pix.full.base.vend);
  if(!i.vend.length||!i.lojas.length)throw new Error('Não encontrei vendedores e lojas. É o INDICADORES por vendedor, com as linhas de Total?');
  i.arq=nome;i.em=hoje();S.full.ind=i;return salvarFull().then(publicarRegra).then(function(){return i.vend.length+' vendedores, '+i.lojas.length+' lojas'})};
 /* a IA traduz o texto; nada é gravado antes de "Criar" ou "Aplicar" */
@@ -226,7 +226,7 @@ function aplicarIA(){var a=S.ia;if(!a||!a.r||!a.r.ok||a.gravando)return;a.gravan
 window.Camp={
  iaAbrir:function(id){var c=id?campAtual():null;S.ia={id:id||'',nome:c?c.nome:'',texto:c?(c.desc||''):'',r:null,erro:'',lendo:false};render()},
  iaFechar:function(){S.ia=null;render()},iaCampo:function(k,v){S.ia[k]=v},iaMontar:montarIA,iaAplicar:aplicarIA,
- regra:upload(aplicarRegra),regraExcel:function(){regraExcel()},
+ regra:upload(aplicarRegra),regraExcel:function(){regraExcel()},regraCard:function(){regraCard()},
  regraParam:function(cam,v,pc){var o=campAtual().param,k=cam.split('.'),u=k.pop();k.forEach(function(x){o=o[x]});if(u==='prazo'||u==='inicio')o[u]=v;else{v=Number(v);if(!(v>=0)){toast('Valor inválido');render();return}o[u]=pc?v/100:v}
   salvarDef().then(publicarRegra).then(function(){toast('Salvo e republicado ✔');render()}).catch(function(e){toast(e.message)})},
  base:upload(aplicarBase),semana:upload(aplicarSemana),meta:upload(aplicarMeta),
@@ -290,16 +290,31 @@ function regraParam(P){var cp=function(l,cam,v,pc){return'<div class="campo"><la
   else h+=cp(p.tipo==='fixo'?'Prêmio (R$)':p.tipo==='pct_pix'?'Prêmio: do Pix ganho':'Prêmio: do faturamento',b+'valor',p.valor,p.tipo!=='fixo')});return h}
 function telaRegra(c){var P=c.param,g=dadosRegra(),loja=P.publico==='loja',h='<div class="card"><h3>Regra</h3><div class="pad">'+regraHtml('regra',P)+'</div></div>';
  if(coord()){h+='<div class="card"><details><summary>Ajustar valores à mão</summary><div class="pad row">'+regraParam(P)+'</div></details></div>'+
-  '<div class="card"><h3>⬆ Enviar o INDICADORES</h3><div class="pad"><p class="mini">Exporte o INDICADORES por vendedor com vendas <b>'+(P.prazo?'só até '+esc(P.prazo.split('-').reverse().join('/')):'do mês')+'</b>. Venda depois do prazo no arquivo aumenta o resultado.</p><div class="campo"><label>INDICADORES'+(g&&g.arq?' (atual: '+esc(g.arq)+')':'')+'</label><input type="file" accept=".xlsx,.xls" onchange="Camp.regra(this)"></div></div></div>';
+  '<div class="card"><h3>⬆ Enviar o INDICADORES</h3><div class="pad"><p class="mini">Exporte o INDICADORES por vendedor com vendas <b>'+(P.prazo?'só até '+esc(P.prazo.split('-').reverse().join('/')):'do mês')+'</b>. Venda depois do prazo no arquivo aumenta o resultado.'+(g&&S.full.ind.prop?' As metas deste arquivo vieram proporcionais ao período; o app usou a meta cheia do mês.':'')+'</p><div class="campo"><label>INDICADORES'+(g&&g.arq?' (atual: '+esc(g.arq)+')':'')+'</label><input type="file" accept=".xlsx,.xls" onchange="Camp.regra(this)"></div></div></div>';
   if(g&&P.prazo&&(g.ate?g.ate>P.prazo:S.full.ind.em>P.prazo))h+='<div class="aviso erro">'+(g.ate?'O arquivo vai até '+esc(g.ate.split('-').reverse().join('/'))+', depois do prazo da campanha.':'O arquivo foi enviado depois do prazo e não informa o período. Confira se ele tem vendas só até o prazo.')+'</div>';
   if(g&&g.pix&&(g.pix.falta.length||g.pix.aberta.length))h+='<div class="aviso erro">Prévia: '+[g.pix.falta.length?'falta o Pix da semana '+g.pix.falta.join(', '):'',g.pix.aberta.length?'o Pix da semana '+g.pix.aberta.join(', ')+' ainda está aberto':''].filter(Boolean).join('; ')+'.</div>'}
  if(!g)return h+'<div class="aviso">Sem dados ainda neste mês.</div>';
  var R=g.R,el=R.filter(function(x){return x.valor>0});
  return h+'<div class="kpis"><div class="kpi"><div class="v">'+el.length+'/'+R.length+'</div><div class="l">'+(loja?'Lojas':'Vendedores')+' que ganham</div></div><div class="kpi"><div class="v">'+brl(el.reduce(function(a,x){return a+x.valor},0))+'</div><div class="l">Prêmio total</div></div></div>'+
- (coord()?'<div class="row" style="justify-content:flex-end"><button class="btn" onclick="Camp.regraExcel()">⬇ Excel</button></div>':'')+
+ (coord()?'<div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="Camp.regraCard()"'+(el.length?'':' disabled')+'>🖼 Card dos ganhadores</button><button class="btn" onclick="Camp.regraExcel()">⬇ Excel</button></div>':'')+
  '<div class="card"><div class="tw"><table><tr><th>#</th>'+(loja?'':'<th class="l">Vendedor</th>')+'<th class="l">Loja</th><th class="l">Supervisor</th><th>Faturado</th><th>% meta</th><th class="l">O que faltou</th><th>Prêmio</th></tr>'+
  R.map(function(x,i){return'<tr class="'+(x.ok?'':'off')+'"><td>'+(i+1)+'</td>'+(loja?'':'<td class="l"><b>'+esc(x.nome)+'</b></td>')+'<td class="l">'+esc(x.filial)+'</td><td class="l">'+esc(x.sup)+'</td><td>'+brl0(x.fat)+'</td><td><b>'+(isNum(x.at)?pct1(x.at):'—')+'</b></td><td class="l">'+(x.ok?'✔':esc(x.falta.join('; ')))+'</td><td>'+(x.ok?'<b style="color:var(--ok)">'+brl(x.valor)+'</b>':'—')+'</td></tr>'}).join('')+'</table></div></div>'+
  (coord()&&!loja&&g.excl.length?'<div class="card"><details><summary>Fora da campanha ('+g.excl.length+')</summary><div class="tw"><table><tr><th class="l">Vendedor</th><th class="l">Filial</th><th class="l">Motivo</th></tr>'+g.excl.map(function(e){return'<tr><td class="l">'+esc(e[0])+'</td><td class="l">'+esc(e[1])+'</td><td class="l">'+esc(e[2])+'</td></tr>'}).join('')+'</table></div></details></div>':'')}
+/* card para divulgar: ganhadores por supervisor, só com % da meta e prêmio */
+function regraCard(){var d=dadosRegra(),c0=campAtual();if(!d)return;var G=CR.porSupervisor(d.R);if(!G.length){toast('Ninguém ganhou ainda');return}
+ var previa=d.pix&&(d.pix.falta.length||d.pix.aberta.length),n=G.reduce(function(a,s){return a+s.L.length},0),loja=d.P.publico==='loja',W=1080,topo=250,cab=74,lh=54,gap=28;
+ var H=topo+G.reduce(function(a,s){return a+cab+s.L.length*lh+gap},0)+70,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
+ var dir=function(t,x,y){g.fillText(t,x-g.measureText(t).width,y)};
+ g.fillStyle='#0B182A';g.fillRect(0,0,W,H);g.fillStyle='#ff3b47';g.fillRect(0,0,W,12);
+ g.fillStyle='#F6C832';g.font='bold 60px sans-serif';g.fillText(String(c0.nome||'Campanha').trim().toUpperCase(),60,105,W-120);
+ g.fillStyle='#fff';g.font='bold 38px sans-serif';g.fillText(n+(loja?(n>1?' lojas vencedoras':' loja vencedora'):(n>1?' vencedores':' vencedor'))+' · parabéns!',60,165,W-120);
+ g.fillStyle='#9fb0c8';g.font='26px sans-serif';g.fillText((d.P.prazo?'Resultado até '+d.P.prazo.split('-').reverse().join('/'):S.mes.split('-').reverse().join('/'))+' · % da meta do mês e prêmio'+(previa?' · PRÉVIA, valores podem mudar':''),60,210,W-120);
+ var y=topo;G.forEach(function(s){g.fillStyle='#1C3F8F';g.fillRect(40,y,W-80,cab-10);g.fillStyle='#fff';g.font='bold 32px sans-serif';g.fillText(tc(s.sup),60,y+43,520);
+  g.fillStyle='#F6C832';g.font='bold 34px sans-serif';dir('Total '+brl(s.total),W-60,y+43);y+=cab-10;
+  s.L.forEach(function(x,i){g.fillStyle=i%2?'#10213a':'#0d1c33';g.fillRect(40,y,W-80,lh);g.fillStyle='#fff';g.font='bold 28px sans-serif';g.fillText(loja?lojaCurta(x.filial):tc(CR.nome(x.nome)),60,y+37,520);
+   g.fillStyle='#2FD08E';dir(isNum(x.at)?pct1(x.at):'—',760,y+37);g.fillStyle='#F6C832';dir(brl(x.valor),W-60,y+37);y+=lh});y+=gap+10});
+ g.fillStyle='#9fb0c8';g.font='22px sans-serif';g.fillText('Só Tintas · '+S.mes.split('-').reverse().join('/'),60,H-30);
+ var a=document.createElement('a');a.download='card_'+c0.id+'_'+S.mes+'.png';a.href=c.toDataURL('image/png');a.click()}
 function regraExcel(){var d=dadosRegra(),c=campAtual();if(!d)return;carregaXlsx().then(function(){
  var ws=XLSX.utils.aoa_to_sheet([['#','Vendedor','Loja','Supervisor','Faturado','Meta mês','% meta','Ganhou','O que faltou','Prêmio']].concat(d.R.map(function(x,i){return[i+1,x.nome,x.filial,x.sup,x.fat,x.meta,x.at,x.valor>0?'SIM':'NÃO',x.falta.join('; '),x.valor]})));
  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Resultado');XLSX.writeFile(wb,'Campanha_'+c.id+'_'+S.mes+'.xlsx')}).catch(function(e){toast(e.message)})}
