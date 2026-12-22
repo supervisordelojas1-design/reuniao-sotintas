@@ -723,15 +723,17 @@ const br=x=>x.split('-').reverse().join('/');
 function vFeriasLoja(){
   const L=FERL(),pode=PFREAL==='coord'&&!RO&&REAL;
   let h='<div class="box2" style="margin:0 0 14px"><b>Férias marcadas — '+loja().c+' '+loja().n+'</b>';
-  h+=L.length?'<ul>'+L.map((e,i)=>'<li><b>'+e.n+'</b>: '+br(e.i)+' a '+br(e.f)+(pode?' <button class="btn alt mini" onclick="tiraFerias('+i+')">Tirar</button>':'')+'</li>').join('')+'</ul>':'<p class="note">Nenhuma férias marcada nesta loja.</p>';
-  if(pode)h+='<div class="row"><label class="fl">Pessoa<select id="ferP">'+P.map(p=>'<option>'+p.nome+'</option>').join('')+'</select></label><label class="fl">De<input type="date" id="ferI"></label><label class="fl">Até<input type="date" id="ferF"></label><button class="btn" onclick="poeFerias()">Marcar férias</button></div><p class="note">Nas semanas atingidas, a pessoa sai da escala nos dias de férias e as folgas dos demais são refeitas pelas regras com a equipe que sobra. As semanas já gravadas são regravadas (os próximos 6 sábados; os meses seguintes já saem certos na escala do dia 1º).</p>';
+  /* 22/12/2026 (Bruno): férias fracionadas. Cada período é marcado separado; a lista junta os períodos da mesma pessoa e numera */
+  const nPer=e=>L.filter(x=>x.n===e.n).length,ord=e=>L.filter(x=>x.n===e.n&&x.i<=e.i).length;
+  h+=L.length?'<ul>'+L.map((e,i)=>[e,i]).sort((a,b)=>a[0].n.localeCompare(b[0].n)||(a[0].i<b[0].i?-1:1)).map(([e,i])=>'<li><b>'+e.n+'</b>'+(nPer(e)>1?' · '+ord(e)+'º período':'')+': '+br(e.i)+' a '+br(e.f)+(pode?' <button class="btn alt mini" onclick="tiraFerias('+i+')">Tirar</button>':'')+'</li>').join('')+'</ul>':'<p class="note">Nenhuma férias marcada nesta loja.</p>';
+  if(pode)h+='<div class="row"><label class="fl">Pessoa<select id="ferP">'+P.map(p=>'<option'+(p.nome===S.ferPes?' selected':'')+'>'+p.nome+'</option>').join('')+'</select></label><label class="fl">De<input type="date" id="ferI"></label><label class="fl">Até<input type="date" id="ferF"></label><button class="btn" onclick="poeFerias()">Marcar período</button></div><p class="note"><b>Para fracionar as férias</b>, marque um período de cada vez: a pessoa continua selecionada, é só informar as novas datas e marcar de novo. Nas semanas atingidas, a pessoa sai da escala nos dias de férias e as folgas dos demais são refeitas pelas regras com a equipe que sobra. As semanas já gravadas são regravadas (os próximos 6 sábados; os meses seguintes já saem certos na escala do dia 1º).</p>';
   else h+='<p class="note">Só a coordenação marca férias.</p>';
   return h+'</div>';
 }
 async function poeResp(){const a=$('r1').value,b=$('r2').value,t=$('rt').value;if(a&&a===b)return toast('Escolha duas pessoas diferentes para Resp 1 e Resp 2.');
   const c=loja().c,antes=CFG[c];CFG[c]=Object.assign({},antes||{},{resp:[a,b].filter(Boolean),top:t||undefined});
   if(!await salvarCfg(true)){CFG[c]=antes}else{TOP=(topMarc()||{id:'v1'}).id;toast('Marcação gravada. Os horários de abertura e fechamento seguem quem foi marcado; confira a grade.')}render()}
-function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');if(FERL().some(e=>e.n===n&&e.i<=f&&i<=e.f))return toast(n+' já tem férias marcadas nesse período.');mudaFerias(FERL().concat([{n,i,f}]),i,f)}
+function poeFerias(){const n=$('ferP').value,i=$('ferI').value,f=$('ferF').value;if(!i||!f||f<i)return toast('Informe o período: início e fim.');if(FERL().some(e=>e.n===n&&e.i<=f&&i<=e.f))return toast(n+' já tem férias marcadas nesse período.');S.ferPes=n;mudaFerias(FERL().concat([{n,i,f}]),i,f)}
 function tiraFerias(ix){const e=FERL()[ix];mudaFerias(FERL().filter((x,j)=>j!==ix),e.i,e.f)}
 async function mudaFerias(nova,i,f){
   const c=loja().c,antes=CFG[c],hoje=iso(new Date(Date.now()-60*D1));
