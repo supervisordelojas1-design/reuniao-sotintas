@@ -1,0 +1,143 @@
+/* ============================================================================
+   ORIENTAÇÃO FORMAL — medidas progressivas (22/12/2026, Bruno)
+   Servidor PDI, arquivo orientacao.gs. No doPost do Código.gs, abaixo da linha da Escala:
+
+      if (/^orient/.test(d.acao || '')) return orientAcao_(d, c);
+
+   AÇÕES
+   orientPainel  pessoas que quem pediu pode orientar e os documentos delas
+   orientSalvar  cria o documento, com número do ano (aba ORIENTACOES)
+   orientStatus  aprova, recusa ou cancela (só a coordenação; nada é apagado)
+   orientPerfis  quais perfis, além da coordenação, podem abrir o painel
+
+   QUEM VÊ: a coordenação, sempre e tudo. Os demais só depois de liberados em
+   Direitos de Acesso, com o recorte do humorVe_: gerente vê a equipe da loja,
+   supervisor vê equipe e gerentes da carteira, análise lê a rede sem criar.
+   Níveis 3 e 4 criados por gerente ou supervisor esperam a coordenação.
+   Os documentos ficam só na planilha: o repositório do app é público.
+   ========================================================================== */
+var ORI_ABA = 'ORIENTACOES', ORI_CAB = ['NUM', 'EM', 'STATUS', 'NIVEL', 'PESSOA', 'NOME', 'CARGO', 'LOJAS', 'POR', 'POR_PERFIL', 'DADOS', 'DECIDIDO_POR', 'DECIDIDO_EM', 'MOTIVO'];
+var ORI_CAMPOS = { nomeC: 120, mat: 30, empresa: 120, cnpj: 18, fato: 10, hora: 5, local: 120, loja: 80, mot: 80, desc: 900, esperado: 600, emissao: 10, cidade: 60, gestor: 80, gcargo: 60, impacto: 400, acao: 500, prazo: 10, norma: 300, inicio: 10, dias: 2 };
+var ORI_SO = { impacto: [2], acao: [2], prazo: [2], norma: [3, 4], inicio: [4], dias: [4] };
+
+function orientAcao_(d, c) {
+  try {
+    if (!c || !c.n) return escResp_({ ok: false, erro: 'Crachá inválido.', cracha: true });
+    var coord = c.pf === 'coord';
+    if (!coord && oriPerfis_().indexOf(c.pf) < 0) return escResp_({ ok: false, erro: 'A Orientação Formal ainda não está liberada para o seu perfil.' });
+    var leitura = !!c.vc || c.pf === 'anl';
+    if (d.acao === 'orientPainel') return escResp_(oriPainel_(c, leitura));
+    if (leitura) return escResp_({ ok: false, erro: 'Este acesso é só de leitura.' });
+    if (d.acao === 'orientSalvar') return escResp_(oriSalvar_(c, d));
+    if (!coord) return escResp_({ ok: false, erro: 'Só a coordenação altera isto.' });
+    if (d.acao === 'orientStatus') return escResp_(oriStatus_(c, d));
+    if (d.acao === 'orientPerfis') return escResp_(oriPerfisGrava_(d));
+    return escResp_({ ok: false, erro: 'Ação da Orientação Formal desconhecida.' });
+  } catch (err) { return escResp_({ ok: false, erro: String((err && err.message) || err) }); }
+}
+function oriPerfis_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ORIENT_PERFIS') || '[]'); } catch (e) { return []; }
+}
+function oriPerfisGrava_(d) {
+  var pfs = ['sup', 'ger', 'anl'].filter(function (p) { return d.pfs instanceof Array && d.pfs.indexOf(p) >= 0; });
+  PropertiesService.getScriptProperties().setProperty('ORIENT_PERFIS', JSON.stringify(pfs));
+  return { ok: true, pfs: pfs };
+}
+function oriId_(p) { return String(p.codigo || p.nome); }
+function oriPode_(c, cargo, lojas) { return c.pf === 'anl' || humorVe_(c, cargo, lojas); }
+/* ninguém cria nem lê documento sobre si mesmo; o login pode ser um dos apelidos do cadastro */
+function oriEu_(c, p) { return [p.nome].concat(p.apelidos || []).some(function (n) { return n && chaveNome_(n) === chaveNome_(c.n); }); }
+function oriPessoas_(c) {
+  return pessoasLer_().L.filter(function (p) { return p.ativo && p.nome && !oriEu_(c, p) && oriPode_(c, p.cargo, p.lojas); });
+}
+function oriLer_() {
+  var ab = escAba_(ORI_ABA, ORI_CAB), n = ab.getLastRow(); if (n < 2) return [];
+  return ab.getRange(2, 1, n - 1, ORI_CAB.length).getValues().map(function (r, i) {
+    var f = {}; try { f = JSON.parse(r[10]); } catch (e) {}
+    return { linha: i + 2, num: String(r[0]), em: String(r[1]), status: String(r[2]), nivel: Number(r[3]), pessoa: String(r[4]), nome: String(r[5]), cargo: String(r[6]), lojas: String(r[7]).split(',').filter(String), por: String(r[8]), f: f, dPor: String(r[11]), dEm: String(r[12]), mot: String(r[13]) };
+  }).filter(function (x) { return x.num; });
+}
+function oriVale_(x) { return x.status === 'emitido' || x.status === 'aprovado'; }
+function oriPainel_(c, leitura) {
+  var P = oriPessoas_(c), agora = {}, ativos = {}, eu = {};
+  P.forEach(function (p) { agora[oriId_(p)] = 1; });
+  /* quem mudou de loja segue o cadastro de hoje; quem saiu do cadastro fica com a loja gravada no documento */
+  pessoasLer_().L.forEach(function (p) { if (p.ativo) ativos[oriId_(p)] = 1; if (oriEu_(c, p)) eu[oriId_(p)] = 1; });
+  var D = oriLer_().filter(function (x) {
+    if (c.pf === 'coord') return true;
+    if (eu[x.pessoa] || oriEu_(c, x)) return false;
+    return ativos[x.pessoa] ? !!agora[x.pessoa] : oriPode_(c, x.cargo, x.lojas);
+  });
+  return { ok: true, pf: c.pf, eu: c.n, leitura: leitura, hoje: humorDia_(),
+    pessoas: P.map(function (p) { return { id: oriId_(p), nome: p.nome, cargo: p.cargo, lojas: p.lojas || [] }; }),
+    docs: D.map(function (x) { delete x.linha; return x; }) };
+}
+function oriData_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00Z').getTime()) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s; }
+/* dígitos do CNPJ; aceita também o formato com letras */
+function oriCnpj_(s) {
+  s = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(s) || /^(.)\1{13}$/.test(s)) return false;
+  var dv = function (n) { var t = 0, p = 2; for (var i = n - 1; i >= 0; i--) { t += (s.charCodeAt(i) - 48) * p; p = p === 9 ? 2 : p + 1; } return t % 11 < 2 ? 0 : 11 - t % 11; };
+  return dv(12) === +s[12] && dv(13) === +s[13];
+}
+function oriConfere_(n, f) {
+  if ([1, 2, 3, 4].indexOf(n) < 0) throw new Error('Escolha o tipo de documento.');
+  Object.keys(ORI_CAMPOS).forEach(function (k) {
+    if (ORI_SO[k] && ORI_SO[k].indexOf(n) < 0) return;
+    if (!f[k] && k !== 'mat') throw new Error('Falta preencher um campo do documento (' + k + ').');
+  });
+  if (!oriCnpj_(f.cnpj)) throw new Error('O CNPJ não confere.');
+  ['fato', 'emissao', 'prazo', 'inicio'].forEach(function (k) { if (f[k] && !oriData_(f[k])) throw new Error('Data inválida.'); });
+  if (f.emissao > humorDia_()) throw new Error('A data do documento não pode ser no futuro.');
+  if (f.fato > f.emissao) throw new Error('A data do fato é depois da data do documento.');
+  if (n === 2 && f.prazo < f.emissao) throw new Error('O prazo é anterior à data do documento.');
+  if (n === 4) {
+    if (!/^\d{1,2}$/.test(f.dias) || +f.dias < 1 || +f.dias > 30) throw new Error('A suspensão deve ter de 1 a 30 dias.');
+    if (f.inicio < f.emissao) throw new Error('A suspensão começa antes da data do documento.');
+  }
+}
+function oriSalvar_(c, d) {
+  var n = Number(d.nivel), f = {}, ent = d.f || {};
+  Object.keys(ORI_CAMPOS).forEach(function (k) {
+    if (ORI_SO[k] && ORI_SO[k].indexOf(n) < 0) return;
+    f[k] = String(ent[k] == null ? '' : ent[k]).trim();
+    if (f[k].length > ORI_CAMPOS[k]) throw new Error('Texto longo demais em um dos campos (' + k + ', até ' + ORI_CAMPOS[k] + ' letras).');
+  });
+  oriConfere_(n, f);
+  var p = oriPessoas_(c).filter(function (x) { return oriId_(x) === String(d.pessoa); })[0];
+  if (!p) throw new Error('Esta pessoa não está na sua equipe.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var L = oriLer_(), dela = L.filter(function (x) { return x.pessoa === oriId_(p); });
+    /* resposta perdida e segundo toque: devolve o mesmo documento, sem duplicar */
+    var ped = String(d.pedido || '').slice(0, 40), rep = ped && dela.filter(function (x) { return x.f.pedido === ped; })[0];
+    if (rep) return { ok: true, num: rep.num, status: rep.status };
+    if (n > 2 && !d.outro && dela.some(function (x) { return x.nivel > 2 && x.f.fato === f.fato && x.status !== 'recusado' && x.status !== 'cancelado'; }))
+      return { ok: false, repetido: true, erro: 'O fato desta data já gerou uma medida. Não se pune duas vezes o mesmo fato.' };
+    f.hist = dela.filter(function (x) { return oriVale_(x) && x.f.emissao <= f.emissao; }).map(function (x) { return { n: x.nivel, emissao: x.f.emissao, mot: x.f.mot }; });
+    f.outro = !!d.outro; f.pedido = ped;
+    var ano = humorDia_().slice(0, 4), ult = L.reduce(function (m, x) { var q = /^OF-(\d+)\/(\d{4})$/.exec(x.num); return q && q[2] === ano ? Math.max(m, +q[1]) : m; }, 0);
+    var num = 'OF-' + ('000' + (ult + 1)).slice(-Math.max(4, String(ult + 1).length)) + '/' + ano;
+    var st = n <= 2 ? 'emitido' : c.pf === 'coord' ? 'aprovado' : 'aguardando', ap = st === 'aprovado';
+    /* o formato da aba é texto: nada do que a pessoa digitou vira fórmula */
+    var ab = escAba_(ORI_ABA, ORI_CAB), lin = ab.getLastRow() + 1;
+    if (lin > ab.getMaxRows()) ab.insertRowsAfter(ab.getMaxRows(), 200);
+    ab.getRange(lin, 1, 1, ORI_CAB.length).setNumberFormat('@').setValues([[num, escAgora_(), st, String(n), oriId_(p), p.nome, p.cargo, (p.lojas || []).join(','), c.n, c.pf, JSON.stringify(f), ap ? c.n : '', ap ? escAgora_() : '', '']]);
+    return { ok: true, num: num, status: st };
+  } finally { lock.releaseLock(); }
+}
+function oriStatus_(c, d) {
+  var novo = String(d.status), mot = String(d.motivo || '').trim().slice(0, 300);
+  if (['aprovado', 'recusado', 'cancelado'].indexOf(novo) < 0) throw new Error('Situação inválida.');
+  if (novo !== 'aprovado' && !mot) throw new Error('Escreva o motivo.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var x = oriLer_().filter(function (y) { return y.num === String(d.num); })[0];
+    if (!x) throw new Error('Documento não encontrado.');
+    if (novo === 'cancelado' ? !oriVale_(x) : x.status !== 'aguardando') throw new Error('Este documento já foi decidido. Atualize a tela.');
+    var ab = escAba_(ORI_ABA, ORI_CAB);
+    ab.getRange(x.linha, 12, 1, 3).setNumberFormat('@').setValues([[c.n, escAgora_(), mot]]);
+    ab.getRange(x.linha, 3).setValue(novo);
+    return { ok: true, status: novo };
+  } finally { lock.releaseLock(); }
+}
