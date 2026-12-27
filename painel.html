@@ -584,6 +584,7 @@ button.b{border:none;border-radius:9px;padding:11px 17px;font:inherit;font-size:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="st-hora.js?v=1"></script>
 <script src="st-dados.js?v=93"></script>
+<script src="st-niveis.js?v=1"></script>
 <script>(function(c){c.add("stv","stv-painel");try{if(window.self!==window.top)c.add("stv-emb")}catch(e){c.add("stv-emb")}})(document.documentElement.classList)</script><link rel="stylesheet" href="st-vidro.css?v=2">
 </head>
 <body>
@@ -3320,8 +3321,13 @@ function enviarUpload(){
  bt.disabled=true; st.textContent=(mesSel?'Enviando '+mesNomeBr(mesSel)+' para o histórico... ':'Enviando e processando no servidor... ')+'(até 2 minutos)';
  function fim(res){
   if(!res||!res.ok){st.textContent='✕ '+((res&&res.erro)||'falha');bt.disabled=false;return}
-  st.textContent='✓ '+res.log+'\n\n'+(mesSel?'Abrindo '+mesNomeBr(mesSel)+'...':'Recarregando o painel...');
-  setTimeout(function(){ if(mesSel) irMes(mesSel); else location.reload(); },2500);
+  var ir=function(extra){ st.textContent='✓ '+res.log+(extra?'\n'+extra:'')+'\n\n'+(mesSel?'Abrindo '+mesNomeBr(mesSel)+'...':'Recarregando o painel...');
+   setTimeout(function(){ if(mesSel) irMes(mesSel); else location.reload(); },2500); };
+  /* 27/12/2026: o envio do mês em andamento publica também os Níveis, com os mesmos arquivos (st-niveis.js).
+     Falha aqui não desfaz o Painel: só aparece no aviso, para a rotina e para quem enviou verem. */
+  if(mesSel||!window.STNiveis){ ir(''); return; }
+  st.textContent='✓ '+res.log+'\n\nPublicando os Níveis com os mesmos arquivos...';
+  STNiveis.publicarDoPainel(UPK).then(ir,function(e){ ir('NIVEIS: NÃO publicados — '+((e&&e.message)||e)); });
  }
  if(typeof google!=='undefined'&&google.script&&google.script.run){
   google.script.run.withSuccessHandler(fim)
