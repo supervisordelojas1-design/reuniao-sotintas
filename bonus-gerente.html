@@ -408,7 +408,7 @@ function snHtml(x){
   '<div class="regra">Inventário nasce NÃO e libera o bônus de inventário do gerente quando vira SIM. Contagem nasce SIM; em NÃO, zera a performance do gerente e dos vendedores da loja. Vale para '+esc(rotMes())+'.</div><div class="falta" id="snMsg" role="status"></div></div>';
 }
 function rotMes(){return BASE?(tc(BASE.p[0])+'/'+BASE.p[1]):''}
-function rotBase(){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(BASE.p[2]||''));
+function rotBase(){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String((BASE.t||[])[4]||'')||String(BASE.p[2]||''));   /* 27/12/2026: data do Solcast (a mesma do Painel e do Sprint Final); sem ela, a data-base */
  return (FECH?'Fechamento de ':'Parcial de ')+rotMes()+(m?' · números até '+m[3]+'/'+m[2]:'')+(FECH?'':' · '+N(UD)+' de '+N(UT)+' dias úteis');}
 
 /* cabeçalho comum do detalhe: quem, título, etiquetas e os três totais */
