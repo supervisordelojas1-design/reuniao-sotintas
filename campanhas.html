@@ -84,7 +84,7 @@ var PIX_PADRAO={
  semanas:[{n:1,datas:'02 a 07',pct:.25,nota:''},{n:2,datas:'09 a 14',pct:.30,nota:''},{n:3,datas:'16 a 21',pct:.25,nota:''},{n:4,datas:'23 a 28',pct:.40,nota:''},{n:5,datas:'30',pct:.15,nota:'Fecha no último dia do mês'}],
  bonus:{1:[45,95,140,185,220],2:[55,110,165,220,265],3:[45,95,140,185,220],4:[75,150,220,295,355],5:[30,50,85,115,140]},
  carteira:{BRUNO:'002,004,006,007,009,010,012,013,017,022,023',RAMON:'018,019,021,024,025,026,035,036',DANILO:'016,027,028,029,030,032,033,034,038','CARLOS EDUARDO':'008,015'},
- regua:{loja:[100000,180000],vend:{3:[50000,65000,85000,130000],2:[40000,55000,70000,95000],1:[30000,45000,60000,80000]}}
+ regua:{loja:[150000,250000],vend:{3:[50000,70000,100000,150000],2:[40000,60000,90000,110000],1:[30000,50000,65000,85000]}}
 };
 var EXCLUI=/ATENDIMENTO|ADMINISTRA|TESTE|EXPEDI|MP -/i;
 var E={};
@@ -100,8 +100,9 @@ E.baseMetas=function(p){var vend={};
   if(home){var med=home[3];if(!isNum(med)){var o=es.filter(function(e){return e!==home&&isNum(e[3])})[0];med=o?o[3]:null}vend[n]={f:home[0],m:home[1],d:isNum(med)?med:null}}
   else vend[n]={f:es[0][0],m:null,d:null}});
  var st={};Object.keys(p.store).forEach(function(k){if(isNum(p.store[k]))st[k]=p.store[k]});return{vend:vend,store:st}};
-E.nl=function(m,rg){return m>=rg.loja[1]?3:m>=rg.loja[0]?2:1};
-E.nv=function(m,nl,rg){var l=1;rg.vend[nl].forEach(function(x,i){if(m>=x)l=i+2});return l};
+/* 27/12/2026: mesmas bordas do Painel e da tela de Níveis — N3 e V5 só ACIMA do valor; as demais faixas a partir dele */
+E.nl=function(m,rg){return m>rg.loja[1]?3:m>=rg.loja[0]?2:1};
+E.nv=function(m,nl,rg){var l=1;rg.vend[nl].forEach(function(x,i){if(i===3?m>x:m>=x)l=i+2});return l};
 E.fechar=function(base,pf,rg){var fat={};
  Object.keys(pf.occ).forEach(function(n){var es=pf.occ[n];fat[n]={v:es.reduce(function(s,e){return s+(e[2]||0)},0),fil:es[0][0]}});
  var linhas=[],excl=[],nomes={};Object.keys(base.vend).concat(Object.keys(fat)).forEach(function(n){nomes[n]=1});
@@ -349,7 +350,7 @@ function pixParam(c){var P=c.param,N=['V1 · Iniciante','V2 · Júnior','V3 · P
  return'<div class="card"><h3>% mínimo da meta mensal por semana</h3><div class="tw"><table><tr><th>Semana</th><th class="l">Datas</th><th>% mínimo</th><th class="l">Observação</th></tr>'+P.semanas.map(function(s,i){return'<tr><td>'+s.n+'</td><td class="l" title="Automático pelo mês aberto (segunda a sábado)">'+esc(datasSem(s.n))+'</td><td><input type="number" min="0" max="100" value="'+Math.round(s.pct*100)+'" onchange="Camp.param(\'sem\','+i+',\'pct\',this.value/100)"> %</td><td class="l"><input style="width:260px;text-align:left" value="'+esc(s.nota)+'" onchange="Camp.param(\'sem\','+i+',\'nota\',this.value)"></td></tr>'}).join('')+'</table></div></div>'+
  '<div class="card"><h3>Bônus semanal por nível (R$)</h3><div class="tw"><table><tr><th class="l">Nível</th>'+P.semanas.map(function(s){return'<th>S'+s.n+'</th>'}).join('')+'<th>Total do mês</th></tr>'+N.map(function(r,v){return'<tr><td class="l"><b>'+r+'</b></td>'+P.semanas.map(function(s){return'<td><input type="number" min="0" value="'+P.bonus[s.n][v]+'" onchange="Camp.param(\'bonus\','+s.n+','+v+',this.value)"></td>'}).join('')+'<td><b>'+brl0(P.semanas.reduce(function(t,s){return t+(Number(P.bonus[s.n][v])||0)},0))+'</b></td></tr>'}).join('')+'</table></div><div class="pad mini">Semanas já <b>fechadas</b> mantêm os valores da hora do fechamento; reabra a semana para aplicar mudanças.</div></div>'+
  '<div class="card"><h3>Carteira dos supervisores (códigos das lojas)</h3><div class="pad row">'+Object.keys(P.carteira).map(function(s){return'<div class="campo"><label>'+esc(s)+'</label><input style="width:320px;text-align:left" value="'+esc(P.carteira[s])+'" onchange="Camp.param(\'cart\',\''+esc(s)+'\',null,this.value)"></div>'}).join('')+'</div></div>'+
- '<div class="card"><h3>Régua de níveis</h3><div class="pad mini">Loja pela Méd. 90 dias: N2 a partir de '+brl0(P.regua.loja[0])+', N3 a partir de '+brl0(P.regua.loja[1])+'. Vendedor (V2…V5): N3 '+P.regua.vend[3].map(brl0).join(' · ')+'; N2 '+P.regua.vend[2].map(brl0).join(' · ')+'; N1 '+P.regua.vend[1].map(brl0).join(' · ')+'.</div></div>'}
+ '<div class="card"><h3>Régua de níveis</h3><div class="pad mini">Loja pela Méd. 90 dias: N2 a partir de '+brl0(P.regua.loja[0])+', N3 acima de '+brl0(P.regua.loja[1])+'. Vendedor (V2…V5): N3 '+P.regua.vend[3].map(brl0).join(' · ')+'; N2 '+P.regua.vend[2].map(brl0).join(' · ')+'; N1 '+P.regua.vend[1].map(brl0).join(' · ')+'.</div></div>'}
 
 function telaMeta(c){var P=c.param,g=dadosMeta(),h='';
  if(coord())h+='<div class="card"><h3>Regras<small>'+esc(c.nome)+'</small></h3><div class="pad row"><div class="campo"><label>% da meta da loja</label><input type="number" value="'+Math.round(P.pct*100)+'" onchange="Camp.param(\'gen\',\'pct\',null,this.value/100)"></div><div class="campo"><label>Prazo</label><input value="'+esc(P.prazo)+'" placeholder="ex.: 21/11/2026" onchange="Camp.param(\'gen\',\'prazo\',null,this.value)"></div><div class="campo"><label>Prêmio por loja (R$)</label><input type="number" value="'+P.premio+'" onchange="Camp.param(\'gen\',\'premio\',null,this.value)"></div></div></div>'+

@@ -496,7 +496,7 @@ render();
   function tierOut(m){ return m>250000?3:(m>=150000?2:1); }
   function tierJul(m){ return m>180000?3:(m>=100000?2:1); }
   var FA={3:[50000,70000,100000,150000],2:[40000,60000,90000,110000],1:[30000,50000,65000,85000]};
-  function vlevel(m,t){ var c=FA[t]; return m<c[0]?1:(m<c[1]?2:(m<c[2]?3:(m<c[3]?4:5))); }
+  function vlevel(m,t){ var c=FA[t]; return m<c[0]?1:(m<c[1]?2:(m<c[2]?3:(m<=c[3]?4:5))); }   /* 27/12/2026: V5 só ACIMA do valor, como no Painel, no Simulador e no Pix */
 
   function mapaLoja(){ var m={}; LOJAS.forEach(function(l){ m[l.id]={n:l.n,sup:l.sup}; }); return m; }
 
@@ -517,6 +517,10 @@ render();
   function calcVends(ind, lojas){
     var sm=mapaLoja(), tbc={}; lojas.forEach(function(l){ tbc[l.id]={to:l.niv,tj:l.niv_ant}; });
     var out=[], cargos=0, semMeta=0;
+    /* 27/12/2026: quem trocou de loja não tem Méd. 90 dias na linha da loja nova; usa a da outra loja
+       quando o vendedor só tem uma (mesma regra do Painel e do Pix Semanal). */
+    var medFora={};
+    ind.forEach(function(r){ var k=String(gExact(r,'vendedor')||'').trim(), m=numf(gHas(r,'med. 90')); if(k && m>0) medFora[k]=medFora.hasOwnProperty(k)?-1:m; });
     ind.forEach(function(r){
       var metaV=gExact(r,'meta');
       var mv=(metaV==null||metaV==='')?null:Number(metaV);
@@ -528,6 +532,7 @@ render();
       if(/^total$/i.test(String(vend||'').trim()) || !String(vend||'').trim()) return;
       if(mv==null || !isFinite(mv)){ semMeta++; return; }
       var med=numf(gHas(r,'med. 90'));
+      if(!(med>0) && medFora[String(vend).trim()]>0) med=medFora[String(vend).trim()];
       var t=tbc[id]; if(!t) return;
       var info=sm[id]||{n:id,sup:''};
       out.push({id:id,nome:nome,loja:info.n,sup:info.sup,med:med,nivloja:t.to,
