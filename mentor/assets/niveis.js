@@ -17,11 +17,11 @@
   N.brlK = (v) => { v = Number(v) || 0; return v >= 1000 ? 'R$ ' + (Math.round(v / 100) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : N.brl(v); };
   N.cod = (id) => String(Number(id) || 0).padStart(3, '0');
 
-  /* ───── nível da loja: N3 ≥ regua.N3 · N2 ≥ regua.N2 · N1 abaixo ───── */
-  N.nivelLoja = (med90, regua) => (med90 >= regua.N3 ? 3 : med90 >= regua.N2 ? 2 : 1);
+  /* ───── nível da loja: N3 ACIMA de regua.N3 · N2 ≥ regua.N2 · N1 abaixo (27/12/2026: mesmas bordas do Painel, dos Níveis e do Pix) ───── */
+  N.nivelLoja = (med90, regua) => (med90 > regua.N3 ? 3 : med90 >= regua.N2 ? 2 : 1);
   /* ───── nível do vendedor: faixas[nivelLoja] = [mín V2, mín V3, mín V4, mín V5] ───── */
-  N.nivelVendedor = (med90, nivelLoja, faixas) => { const f = faixas[nivelLoja] || faixas[1]; let v = 1; for (let i = 0; i < f.length; i++) if (med90 >= f[i]) v = i + 2; return v; };
-  N.faixaTexto = (v, nivelLoja, faixas) => { const f = faixas[nivelLoja] || faixas[1]; if (v <= 1) return 'abaixo de ' + N.brlK(f[0]); if (v >= 5) return 'a partir de ' + N.brlK(f[3]); return N.brlK(f[v - 2]) + ' a ' + N.brlK(f[v - 1]); };
+  N.nivelVendedor = (med90, nivelLoja, faixas) => { const f = faixas[nivelLoja] || faixas[1]; let v = 1; for (let i = 0; i < f.length; i++) if (i === 3 ? med90 > f[i] : med90 >= f[i]) v = i + 2; return v; };   /* V5 só ACIMA do valor */
+  N.faixaTexto = (v, nivelLoja, faixas) => { const f = faixas[nivelLoja] || faixas[1]; if (v <= 1) return 'abaixo de ' + N.brlK(f[0]); if (v >= 5) return 'acima de ' + N.brlK(f[3]); return N.brlK(f[v - 2]) + ' a ' + N.brlK(f[v - 1]); };
 
   /* ───── tempo de casa (meses inteiros entre a admissão e hoje, sem olhar o dia) ───── */
   // meses de casa: o mês da admissão conta como mês 1 assim que o dia da admissão passa no mês atual
