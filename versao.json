@@ -2,6 +2,20 @@
   "_leia": "Aviso de atualizacao do app. A cada publicacao, acrescente uma versao NOVA no topo de 'versoes' (mesmo numero do VERSAO do sw.js) com data, hora e os paineis mexidos. Em 'para' va os perfis que devem ver o item: coord, anl, sup, ger, vend. Sem 'para', todo mundo ve.",
   "versoes": [
     {
+      "v": "ast-v429",
+      "data": "27/12/2026",
+      "hora": "16:37",
+      "itens": [
+        {
+          "painel": "Direitos de Acesso",
+          "o_que": "Duas linhas novas na grade: Campanhas e Termômetro. O acesso de cada cargo continua como estava até você mudar. No Termômetro, a linha controla só o card; a pergunta do primeiro acesso do dia continua para todos. Corrigido também: depois de simular um vendedor no \"Ver como\", os cards de Operação (Agenda, Rotina, Despesas) voltam a aparecer sem recarregar.",
+          "para": [
+            "coord"
+          ]
+        }
+      ]
+    },
+    {
       "v": "ast-v428",
       "data": "22/12/2026",
       "hora": "17:30",
