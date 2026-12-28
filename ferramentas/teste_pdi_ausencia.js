@@ -25,4 +25,8 @@ banco.rsSituacao_ = o => o.sit; banco.rsSitLider_ = o => o.sit;
 const lin = (n, sit) => ({ loja: '013', vendedor: n, semana: '2026-12-28', dados: { prazo: '2026-12-28 18:00' }, sit });
 assert.ok(banco.rsFora_(lin('Ana Souza', 'nao_feito'))); assert.equal(banco.rsFora_(lin('Ana Souza', 'respondido')), null); assert.equal(banco.rsFora_(lin('Davi Reis', 'nao_feito')), null);
 assert.ok(banco.rsFora_({ loja: '013', gerente: 'Ana Souza', semana: '2026-12-28', dados: { prazoFeito: '2026-12-28 18:00' }, sit: 'aguardando' }));
+banco.rsGerLinhas_ = () => [{ loja: '013', semana: '2026-12-28', gerente: 'Ana Souza' }, { loja: '014', semana: '2026-12-28', gerente: 'Davi Reis' }];
+assert.equal(banco.ausGer_(lin('Davi Reis', 'aguardando')).txt, 'Férias até 07/01');
+assert.equal(banco.ausGer_({ ...lin('Davi Reis', 'aguardando'), loja: '014' }), null);
+assert.equal(banco.ausGer_({ ...lin('Davi Reis', 'aguardando'), semana: '2026-12-21' }), null);
 console.log('ok');

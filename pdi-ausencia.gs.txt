@@ -41,3 +41,12 @@ function ausLinha_(o, sit) {
   var d = o.dados || {};
   try { return o.vendedor ? ausPdi_(o.loja, o.vendedor, o.semana, d.prazo) : ausPdi_(o.loja, o.gerente, o.semana, d.prazoFeito); } catch (e) { return null; }
 }
+/* 28/12/2026 (Bruno): gerente fora no dia do PDI = o supervisor assume o PDI dos vendedores da loja. Devolve {nome, txt} do gerente fora, ou null. */
+var AUS_GER_ = null;
+function ausGer_(o) {
+  try {
+    if (!AUS_GER_) { AUS_GER_ = {}; (typeof gerLinhas_ === 'function' ? gerLinhas_().v.map(gerObj_) : rsGerLinhas_()).forEach(function (g) { AUS_GER_[g.loja + '|' + g.semana] = g.gerente; }); }
+    var n = AUS_GER_[o.loja + '|' + o.semana], a = n && ausPdi_(o.loja, n, o.semana, (o.dados || {}).prazo);
+    return a ? { nome: n, txt: a.txt } : null;
+  } catch (e) { return null; }
+}

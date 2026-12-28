@@ -67,7 +67,7 @@
   /* ═════════════ nota de prioridade (0 a 100) ═════════════ */
   function score(x, tipo) {
     const gap = x.pp == null ? 0.3 : Math.max(0, 1 - x.pp), res = Math.min(1, gap / 0.3) * 40;
-    const rit = x.ritual && x.ritual.n ? (1 - x.ritual.feitos / x.ritual.n) * 15 + (1 - x.ritual.resp / x.ritual.n) * 10 : 15;
+    const rit = x.ritual && x.ritual.n ? (1 - x.ritual.feitos / x.ritual.n) * 15 + (1 - x.ritual.resp / x.ritual.n) * 10 : (x.fora || []).length ? 0 : 15; /* todos fora, ou gerente fora: sem ritual a cobrar */
     const cpf = IND.filter(i => x.ind && x.ind[i[0]] && x.ind[i[0]].ok === false).length * 5;
     let out = 0;
     if (tipo === 'G') { if (x.ind && x.ind.cnpj && x.ind.cnpj.pposit != null && x.ind.cnpj.pposit < 0.5) out += 5; if (x.pdiVenc > 0) out += 5; if (x.meu && x.meu.n && x.meu.resp < x.meu.n) out += 5; }

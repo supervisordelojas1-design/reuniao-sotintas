@@ -54,7 +54,7 @@ function rsFora_(o) { return ausLinha_(o, o.vendedor ? rsSituacao_(o) : rsSitLid
 /* conferência no editor (só leitura, não envia nem grava): Executar > rsForaTeste */
 function rsForaTeste() {
   var P = rsPlacarSegunda_(), d = montarDados(), l0 = d.L[0], K = lerCarteira(), O = lerOrcamentos();
-  P.R.forEach(function (s) { s.lojas.forEach(function (l) { if (l.fora.length || l.ausGer) Logger.log(l.cod + ' feitos ' + l.feitos + '/' + l.nV + ' fora: ' + l.fora.join(', ') + ' ger: ' + l.ausGer); }); });
+  P.R.forEach(function (s) { s.lojas.forEach(function (l) { if (l.fora.length || l.ausGer || l.condSup) Logger.log(l.cod + ' feitos ' + l.feitos + '/' + l.nV + ' fora: ' + l.fora.join(', ') + ' ger: ' + l.ausGer + ' sup: ' + l.condSup); }); });
   Logger.log('placar html ' + rsPlacarHtml_(P, P.R, true).length);
   var M = rsMontarSup_(l0[2], d.L.filter(function (l) { return l[2] === l0[2]; }), d.p, K, O, rsGerentes_(), rsSemanaLinhas_(), rsPdi_());
   M.lojas.forEach(function (o) { var f = rsFichaGer_(o, l0[2], 1); Logger.log('ficha ' + f.cod + ' ' + f.feitos + '/' + f.nV + ' fora: ' + f.fora.join(', ')); });

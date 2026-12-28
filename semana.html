@@ -128,6 +128,8 @@ h3{font-size:14px;margin:0 0 6px}
   function marcaAus(o){ if(o.aus){ o.sit0=o.situacao; o.situacao='ausente'; } }
   function pend(o){ return (o.sit0||o.situacao)==='aguardando'; }   /* ainda dá para fazer, mesmo com a pessoa fora */
   function sitTxt(o){ return o.aus?'Sem PDI · '+o.aus.txt:(SIT[o.situacao]||o.situacao||''); }
+  /* 28/12/2026 (Bruno): gerente de folga ou férias no dia do PDI = o supervisor assume o PDI dos vendedores (gerAus={nome,txt}, do servidor) */
+  function quemFaz(o){ return o.gerAus?'supervisor':'gerente'; }
   function contam(L){ return L.filter(function(o){return o.situacao!=='ausente';}); }
   function foraTxt(L){ var n=L.length-contam(L).length; return n?' · '+n+' fora da loja (não conta'+(n>1?'m':'')+')':''; }
   var D=null, ABERTOS={}, RESP={}, MENTOR=null;
@@ -268,8 +270,8 @@ h3{font-size:14px;margin:0 0 6px}
     if(!atual){ $('raiz').innerHTML='<div class="card"><h2>Ainda não há PDI semanal para você</h2><p class="sub">Ele chega toda segunda de manhã, junto com o resumo da loja.</p></div>'; return; }
     var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chipDe(atual)+'</div>'+blocoComp((MEU=atual.comp),atual.chave)+'</section>';
     h+='<section class="card" id="aval"><h2>Avaliação da semana</h2>';
-    if(atual.aus) h+='<p class="aviso"><b>'+esc(atual.aus.txt)+'</b>: esta semana não conta como PDI não feito.'+(pend(atual)?' Se o seu gerente fizer o PDI com você até '+esc(prazoTxt(atual.prazo))+', a avaliação libera normalmente.':'')+'</p>';
-    else if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu gerente marcar que fez o PDI semanal com você.</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu gerente antes disso.</p>';
+    if(atual.aus) h+='<p class="aviso"><b>'+esc(atual.aus.txt)+'</b>: esta semana não conta como PDI não feito.'+(pend(atual)?' Se o seu '+quemFaz(atual)+' fizer o PDI com você até '+esc(prazoTxt(atual.prazo))+', a avaliação libera normalmente.':'')+'</p>';
+    else if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu '+quemFaz(atual)+' marcar que fez o PDI semanal com você.'+(atual.gerAus?' O gerente está fora ('+esc(atual.gerAus.txt)+').':'')+'</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu '+quemFaz(atual)+' antes disso.</p>';
     else if(atual.situacao==='liberado') h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(atual.prazo))+'</b>. São '+(atual.questoes||[]).length+' questões sobre o seu PDI'+((atual.questoes||[]).length>10?', os valores da empresa e o uso do app,':'')+' e mais a avaliação do Mentor. Só dá para enviar uma vez.</p><div id="questoes"><p class="sub">Preparando as questões…</p></div>';
     else if(atual.situacao==='respondido') h+=resultado(atual.aval);
     else h+='<p class="aviso">'+esc(SIT[atual.situacao])+'. Fale com o seu gerente.</p>';
@@ -277,7 +279,7 @@ h3{font-size:14px;margin:0 0 6px}
     var antAberta=ant&&(ant.situacao==='liberado'||ant.situacao==='aguardando');
     if(antAberta){
       var hA='<section class="card" id="avalAnt"><div class="vend-top"><h2 style="margin:0">⏳ Avaliação da semana passada ('+dBr(ant.semana)+')</h2>'+chipDe(ant)+'</div>';
-      if(ant.situacao==='aguardando') hA+='<p>Ainda dá tempo! A avaliação libera quando o seu gerente marcar que fez o PDI semanal da semana passada com você.</p><p class="aviso">Prazo: <b>'+esc(prazoTxt(ant.prazo))+'</b>.</p>';
+      if(ant.situacao==='aguardando') hA+='<p>Ainda dá tempo! A avaliação libera quando o seu '+quemFaz(ant)+' marcar que fez o PDI semanal da semana passada com você.</p><p class="aviso">Prazo: <b>'+esc(prazoTxt(ant.prazo))+'</b>.</p>';
       else hA+='<p class="aviso">Prazo estendido: responda até <b>'+esc(prazoTxt(ant.prazo))+'</b>. Só dá para enviar uma vez.</p><div id="aquestoes"><p class="sub">Preparando as questões…</p></div>';
       h=hA+'</section>'+h;
     }
@@ -435,6 +437,12 @@ h3{font-size:14px;margin:0 0 6px}
         (pend(x)&&!ro?'<button class="btn azul" type="button" data-gerfeito="'+esc(x.chave)+'">✓ Fiz o PDI</button>':'')+'</span></li>'; });
     return h+'</ul>'+cfgHoraGer(ro)+'</section>';
   }
+  /* lojas com o gerente fora: os vendedores que o supervisor precisa atender, com o botão à vista */
+  function topoSemGer(L,ro){
+    L=L.filter(function(l){return l.gerAus&&l.situacao==='aguardando';}); if(!L.length) return '';
+    return '<section class="card" style="border-left:5px solid var(--navy)"><h2 style="margin:0">Gerente fora: o supervisor faz o PDI dos vendedores</h2><p class="sub" style="margin:4px 0 8px">Faça a conversa com cada vendedor e toque em <b>✓ Fiz o PDI</b> até '+esc(prazoTxt(L[0].prazo))+'.</p><ul class="lista">'+
+      L.map(function(l){ return '<li><span><b>Loja '+esc(l.loja)+'</b> · '+esc(nm(l.comp?l.comp.nome:l.vendedor))+' <span class="sub">(gerente '+esc(nm(l.gerAus.nome))+': '+esc(l.gerAus.txt)+')</span></span>'+(ro?'':'<button class="btn azul" type="button" data-feito="'+esc(l.chave)+'">✓ Fiz o PDI</button>')+'</li>'; }).join('')+'</ul></section>';
+  }
   /* ── escolher a loja e expandir/recolher (17/11/2026): a regional se escolhe no Placar; aqui, a loja e o que fica aberto ── */
   var SEC={}, SECPAD=null, LOJASEL='', BARRA='';   /* SECPAD: null = como a tela abre; true/false = depois de Expandir/Recolher tudo */
   function secAb(k,pad){ return (k in SEC)?SEC[k]:(pad!=null?pad:!!SECPAD); }
@@ -495,7 +503,7 @@ h3{font-size:14px;margin:0 0 6px}
     BARRA=barraLoja(Object.keys(lojas).sort());
     if(LOJASEL&&!lojas[LOJASEL]) LOJASEL='';
     if(LOJASEL&&D.perfil!=='ger'){ lojas={}; lojas[LOJASEL]=1; }
-    TOPO=D.perfil!=='ger'?topoGer(Object.keys(lojas).sort(),ro):'';
+    TOPO=D.perfil!=='ger'?topoSemGer(A.filter(function(l){return lojas[l.loja];}),ro)+topoGer(Object.keys(lojas).sort(),ro):'';
     Object.keys(lojas).sort().forEach(function(cod){
       var a=A.filter(function(l){return l.loja===cod;}), p=P.filter(function(l){return l.loja===cod;});
       var va=contam(a), feitos=va.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, resp=a.filter(function(l){return l.aval;});
@@ -505,6 +513,7 @@ h3{font-size:14px;margin:0 0 6px}
       if(D.perfil!=='ger') h+='<div class="linha">'+secBtn(kL,padL)+'</div>';
       if(!abL){ h+='</section>'; return; }
       if(D.perfil!=='ger') h+=blocoGerLoja(cod,ro);
+      var gF=a.filter(function(l){return l.gerAus;})[0]; if(gF) h+='<p class="sub">Gerente fora ('+esc(gF.gerAus.txt)+'): o PDI dos vendedores fica com o supervisor.</p>';
       a.forEach(function(l){
         var aberto=ABERTOS[l.chave];
         h+='<div class="vend"><div class="vend-top"><div><b>'+esc(nm(l.comp?l.comp.nome:l.vendedor))+'</b><div class="sub">'+(l.comp&&l.comp.foco?'Foco: '+esc(l.comp.foco.nome):'Foco: volume')+' · projeção '+pct(l.comp&&l.comp.pp)+'</div></div><div class="linha">'+chipDe(l)+
