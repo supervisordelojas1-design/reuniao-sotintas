@@ -689,7 +689,7 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
       '<div class="duas">'+campo('Nome','nome',p.nome,'text','maxlength="60" required')+campo('Apelido','apelido',p.apelido,'text','maxlength="30"')+
         campo('WhatsApp','tel',p.tel,'tel','inputmode="tel" maxlength="20"')+campo('Cidade / bairro onde atua','cidade',p.cidade)+'</div>'+
       '<fieldset><legend>Códigos no Autcom (opcional)</legend><div class="duas">'+campo('Código de cadastro','codCad',p.codCad,'text','maxlength="12" placeholder="Ex.: 10482"')+
-        campo('Código de profissional','codProf',p.codProf,'text','maxlength="12" placeholder="Como está no Autcom"')+'</div></fieldset>'+
+        campo('Código de profissional','codProf',p.codProf,'text','maxlength="12"')+'</div></fieldset>'+
       '<fieldset><legend>Especialidade</legend>'+ops('espec',ESPEC,p.espec||[],true)+'</fieldset>'+
       '<div class="duas">'+campo('Tamanho da equipe','equipe',p.equipe,'number','min="1" max="99" inputmode="numeric"')+campo('Marcas que usa','marcas',p.marcas)+
         '<label class="campo">Como chegou<select name="origem">'+['Balcão','Indicação','Evento','Visita em obra','Outro'].map(function(t){return '<option'+(t===p.origem?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label>'+
