@@ -382,6 +382,7 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
     h+='<article class="card"><div class="topo"><div><b>'+esc(o.cli||'Cliente sem nome')+'</b><div class="sub">'+sub+'</div></div><div style="text-align:right">'+dir+'</div></div>';
     if(o.tipo==='pos'){ if(o.prod) h+='<div class="ult">Levou: '+esc(o.prod)+'</div>'; if(e.st==='novo') h+='<div class="sub"><b>Roteiro:</b> '+esc(ETAPAS[o.etapa][4])+'</div>'; }
     if(o.tipo==='cart'&&o.grupo==='SUB'&&e.st==='novo') h+='<div class="sub">Projeta '+brl(o.proj)+' neste mês: faltam '+brl(o.valor)+' para a média.</div>';
+    if(o.tipo==='pin'&&(o.codCad||o.codProf)) h+='<div class="sub">Autcom: '+[o.codCad?'cadastro <b>'+esc(o.codCad)+'</b>':'',o.codProf?'profissional <b>'+esc(o.codProf)+'</b>':''].filter(Boolean).join(' · ')+'</div>';
     if(o.tipo==='pin'){ var ob=(o.obras||[]).filter(function(x){return x.status!=='Concluída';});
       if(ob.length) h+='<div class="ult">'+ob.map(function(x){ return '<b>'+esc(x.status||'Obra')+'</b> · '+esc(x.local||'')+(x.tam?' · '+esc(x.tam):'')+(x.fim?' · até '+esc(dBr(x.fim)):'')+(x.prod?'<div class="sub">Produto final: '+esc(x.prod)+'</div>':'')
         +(function(l){ return l.length?'<div class="sub">Complementos: '+esc(l.join(', '))+'</div>':''; })((x.comp||[]).concat(x.compOutros?[x.compOutros]:[]))
@@ -687,6 +688,8 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
       '<h2 id="dlgTit" style="margin:0">'+(p.id?'Ficha do pintor':'Cadastrar pintor')+'</h2>'+
       '<div class="duas">'+campo('Nome','nome',p.nome,'text','maxlength="60" required')+campo('Apelido','apelido',p.apelido,'text','maxlength="30"')+
         campo('WhatsApp','tel',p.tel,'tel','inputmode="tel" maxlength="20"')+campo('Cidade / bairro onde atua','cidade',p.cidade)+'</div>'+
+      '<fieldset><legend>Códigos no Autcom (opcional)</legend><div class="duas">'+campo('Código de cadastro','codCad',p.codCad,'text','maxlength="12" placeholder="Ex.: 10482"')+
+        campo('Código de profissional','codProf',p.codProf,'text','maxlength="12" placeholder="Como está no Autcom"')+'</div></fieldset>'+
       '<fieldset><legend>Especialidade</legend>'+ops('espec',ESPEC,p.espec||[],true)+'</fieldset>'+
       '<div class="duas">'+campo('Tamanho da equipe','equipe',p.equipe,'number','min="1" max="99" inputmode="numeric"')+campo('Marcas que usa','marcas',p.marcas)+
         '<label class="campo">Como chegou<select name="origem">'+['Balcão','Indicação','Evento','Visita em obra','Outro'].map(function(t){return '<option'+(t===p.origem?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label>'+
@@ -754,7 +757,7 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
         return {id:b.dataset.obra,local:q('oLocal'),tipo:q('oTipo'),tam:q('oTam'),fim:q('oFim'),compra:q('oCompra'),status:q('oStatus'),obs:q('oObs'),prod:q('oProd'),compOutros:q('oCompOutros'),
           comp:[].filter.call(b.querySelectorAll('[name=oComp]'),function(c){return c.checked;}).map(function(c){return c.value;})}; }).filter(function(x){return x.local;});
       var r={id:p.id||novoId('p'),criado:p.criado||new Date().toISOString(),atual:new Date().toISOString(),por:p.por||S.nome,resp:p.resp||(PERFIL==='vend'?(OFICIAL?nm(OFICIAL):S.nome):S.nome),loja:p.loja||LOJA,
-        nome:v('nome'),apelido:v('apelido'),tel:v('tel'),cidade:v('cidade'),espec:[].filter.call(f.querySelectorAll('[name=espec]'),function(c){return c.checked;}).map(function(c){return c.value;}),
+        nome:v('nome'),apelido:v('apelido'),tel:v('tel'),cidade:v('cidade'),codCad:v('codCad'),codProf:v('codProf'),espec:[].filter.call(f.querySelectorAll('[name=espec]'),function(c){return c.checked;}).map(function(c){return c.value;}),
         equipe:v('equipe'),marcas:v('marcas'),origem:v('origem'),aniv:v('aniv'),status:f.status.value,programa:f.programa.checked,indics:indics,
         indic:indics.map(function(x){return (x.cod?x.cod+' - ':'')+x.nome;}).join('; '),obs:v('obs'),obras:obras};
       var loc=lerLocal('pin').filter(function(x){return x.id!==r.id;}); loc.push(r); gravarLocal('pin',loc); PIN=juntar(PIN,[r],'atual');
