@@ -336,25 +336,40 @@ var EST={cab:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1C3F8F'}
  tit:{font:{bold:true,sz:14,color:{rgb:'1C3F8F'}}},res:{font:{bold:true,color:{rgb:'006100'}}},
  des:{fill:{fgColor:{rgb:'C6EFCE'}},font:{color:{rgb:'006100'}}},desF:{fill:{fgColor:{rgb:'00B050'}},font:{bold:true,color:{rgb:'FFFFFF'}}},
  meta:{fill:{fgColor:{rgb:'DDEBF7'}},font:{color:{rgb:'1F4E78'}}},metaF:{fill:{fgColor:{rgb:'9DC3E6'}},font:{bold:true,color:{rgb:'1F4E78'}}},
+ tot:{fill:{fgColor:{rgb:'FFD100'}},font:{bold:true,color:{rgb:'0B1A3D'}},border:{top:{style:'medium',color:{rgb:'0B1A3D'}}}},
  nao:{fill:{fgColor:{rgb:'FCE4D6'}},font:{color:{rgb:'9C0006'}}}};
+var GAN_EMP='GANHO PARA A EMPRESA se bater (faturamento a mais sobre o projetado)',RAZ='Prêmio ÷ faturamento a mais (%)';
 var COLS=[['Posição','n',9],['Nome','t',28],['Loja','t',20],['Supervisor','t',16],['Meta do mês','r',14],['FATURAMENTO (realizado)','r',16],['ATINGIMENTO DA META (%)','p',13],['Projetado (R$)','r',15],['Projetado (%)','p',12],['Ganha no projetado (bônus de meta)','r',17],
  ['Faixa atingida','t',13],['Bateu a meta (100%)?','t',12],['Bateu o desafio?','t',13],['Bônus de meta no realizado','r',16],['Prêmio do desafio a pagar','r',15],['TOTAL DE BÔNUS (realizado)','r',16],
  ['Média de 90 dias (por mês)','r',16],['Potencial: histórico','r',15],['Clientes parados','n',10],['Carteira parada (R$ por mês)','r',16],['Potencial: carteira (30%)','r',15],
  ['Orçamentos em aberto','n',11],['Orçamentos em aberto (R$)','r',16],['Potencial: orçamentos','r',15],['Soma das três fontes','r',15],['Teto do mês (+50% no ritmo)','r',16],['POTENCIAL NO MÊS','r',16],['Fecharia em (R$)','r',15],['Fecharia em (%)','p',12],
- ['Desafio (% da meta)','p',12],['Prêmio do desafio','r',14],['Ganha se bater (bônus de meta + prêmio)','r',18],['Venda a mais se bater','r',15],['Precisa vender por dia','r',15]];
+ ['Desafio (% da meta)','p',12],['Prêmio do desafio','r',14],['Ganha se bater (bônus de meta + prêmio)','r',18],[GAN_EMP,'r',22],[RAZ,'p',16],['Precisa vender por dia','r',15]];
+/* 28/12/2026: linha TOTAL no fim. SUBTOTAL acompanha o filtro do Excel; os % são recalculados sobre os totais, não somados */
+function linhaTotal(ws,rows,h0,semPremio){
+ var n=rows.length,R=h0+1+n,ix=function(t){return COLS.findIndex(function(c){return c[0]===t})},ref=function(j){return XLSX.utils.encode_cell({r:R,c:j})},
+  soma=function(j){return rows.reduce(function(s,l){return s+(typeof l[j]==='number'?l[j]:0)},0)};
+ ws[ref(1)]={t:'s',v:'TOTAL'};
+ COLS.forEach(function(c,j){if(j&&(c[1]==='r'||c[1]==='n'))ws[ref(j)]={t:'n',v:soma(j),f:'SUBTOTAL(9,'+XLSX.utils.encode_range({s:{r:h0+1,c:j},e:{r:R-1,c:j}})+')'}});
+ [['ATINGIMENTO DA META (%)','FATURAMENTO (realizado)','Meta do mês'],['Projetado (%)','Projetado (R$)','Meta do mês'],['Fecharia em (%)','Fecharia em (R$)','Meta do mês'],[RAZ,'Prêmio do desafio',GAN_EMP]].forEach(function(k){
+  var j=ix(k[0]),a=ix(k[1]),b=ix(k[2]),B=soma(b);
+  if(k[0]===RAZ&&semPremio){ws[ref(j)]={t:'s',v:'a definir'};return}
+  if(B>0)ws[ref(j)]={t:'n',v:soma(a)/B*100,f:'IF('+ref(b)+'>0,'+ref(a)+'/'+ref(b)+'*100,0)'}});
+ ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:COLS.length-1}})}
 function aba(q,arr){var L=arr.slice().sort(function(a,b){var fa=fech(a,q),fb=fech(b,q);return (fb.bateuDes-fa.bateuDes)||(fb.at-fa.at)}),cab=COLS.map(function(c){return c[0]});cab[1]=QN[q][0].replace(/^./,function(c){return c.toUpperCase()});if(q==='sup'){cab[2]='Lojas';cab[3]='Região'}
  var rows=L.map(function(x,i){var p=x.pot,pj=x.meta?x.proj/x.meta*100:0,d=desafioDe(x,q),c=d?conta(x,d.pct,d.premio):null,f=fech(x,q);
   return [i+1,x.semNome?'(gerente não cadastrado)':x.nome,x.tipo==='sup'?x.lojaNome:x.lojaNome+' '+x.cod,regCurta(x.reg),x.meta,x.fat,f.at,x.proj,pj,bonusEm(x,pj),
    f.faixa,f.bateuMeta?'SIM':'não',f.d?(f.bateuDes?'✅ BATEU':'não'):'sem desafio',f.bonus,f.premio,f.total,
    x.tipo==='sup'?x.med90:(x.med90||''),p.hist,p.nPar,p.cartBase,p.cart,x.orc.length,p.orcTot,p.orc,p.bruto,p.teto,p.total,p.fecha,p.pct,
-   d?d.pct:'',d?(d.premio!=null?d.premio:'a definir'):'',c?c.ganha:'',c?c.mais:'',c?c.dia:'']});
+   d?d.pct:'',d?(d.premio!=null?d.premio:'a definir'):'',c?c.ganha:'',c?c.mais:'',c?(c.mais<=0?'já projeta':d.premio==null?'a definir':d.premio/c.mais*100):'',c?c.dia:'']});
  var FF=L.map(function(x){return fech(x,q)}),nD=FF.filter(function(f){return f.bateuDes}).length,nM=FF.filter(function(f){return f.bateuMeta}).length,tB=FF.reduce(function(s,f){return s+f.total},0),tP=FF.reduce(function(s,f){return s+f.premio},0);
  var topo=[[QN[q][1]+' · Sprint Final · fechamento · '+MESTX],[(QUANDO?'Números de '+QUANDO+' · ':'')+pc(UD)+' de '+pc(UT)+' dias úteis trabalhados, faltam '+pc(UR)+' · ordem: quem bateu o desafio primeiro, depois maior atingimento'],
   ['Bateram o desafio: '+nD+' de '+L.length+' · bateram a meta (100%): '+nM+' · prêmios de desafio: '+rs(tP)+' · total de bônus no realizado (meta + prêmio): '+rs(tB)+(UR>0?' · ATENÇÃO: mês ainda aberto, valores parciais':'')],
   ['Cores: VERDE = bateu o desafio · AZUL = bateu 100% da meta (sem desafio batido) · coluna "Bateu o desafio?" em laranja = tinha desafio e não bateu'],
-  ['Potencial = histórico (média de 90 dias − projetado) + carteira (30% dos clientes recorrentes parados) + orçamentos (1/3 dos de até 15 dias + 1/5 dos mais antigos), limitado ao teto do mês (até +50% sobre o ritmo de hoje nos dias úteis que faltam). É estimativa.'],[]];
+  ['Potencial = histórico (média de 90 dias − projetado) + carteira (30% dos clientes recorrentes parados) + orçamentos (1/3 dos de até 15 dias + 1/5 dos mais antigos), limitado ao teto do mês (até +50% sobre o ritmo de hoje nos dias úteis que faltam). É estimativa.'],
+  ['Ganho para a empresa = venda do desafio − projetado (faturamento, não lucro) · Prêmio ÷ faturamento a mais = quanto o prêmio do desafio custa sobre essa venda (sem o bônus de meta) · "já projeta" = o projetado já passa do desafio'],[]];
  var ws=XLSX.utils.aoa_to_sheet(topo.concat([cab],rows)),h0=topo.length;
- for(var i=0;i<rows.length;i++)for(var j=0;j<COLS.length;j++){var cel=ws[XLSX.utils.encode_cell({r:h0+1+i,c:j})];if(!cel||cel.t!=='n')continue;var t=COLS[j][1];cel.z=t==='r'?'"R$" #,##0':t==='p'?'0.0"%"':'0'}
+ if(rows.length)linhaTotal(ws,rows,h0,L.some(function(x){var d=desafioDe(x,q);return d&&d.premio==null}));
+ for(var i=0;i<=rows.length;i++)for(var j=0;j<COLS.length;j++){var cel=ws[XLSX.utils.encode_cell({r:h0+1+i,c:j})];if(!cel||cel.t!=='n')continue;var t=COLS[j][1];cel.z=t==='r'?'"R$" #,##0':t==='p'?'0.0"%"':'0'}
  if(COR_OK){var put=function(r,c,st){var a=XLSX.utils.encode_cell({r:r,c:c});if(!ws[a])ws[a]={t:'s',v:''};ws[a].s=Object.assign({},ws[a].s||{},st)};
   put(0,0,EST.tit);put(2,0,EST.res);for(var j2=0;j2<COLS.length;j2++)put(h0,j2,EST.cab);
   var cD=cab.indexOf('Bateu o desafio?'),cM=cab.indexOf('Bateu a meta (100%)?');
@@ -362,6 +377,7 @@ function aba(q,arr){var L=arr.slice().sort(function(a,b){var fa=fech(a,q),fb=fec
    if(lin)for(var j3=0;j3<COLS.length;j3++)put(h0+1+i2,j3,lin);
    if(f2.bateuDes)put(h0+1+i2,cD,EST.desF);else if(f2.d)put(h0+1+i2,cD,EST.nao);
    if(f2.bateuMeta)put(h0+1+i2,cM,EST.metaF)}
+  if(rows.length)for(var j4=0;j4<COLS.length;j4++)put(h0+1+rows.length,j4,EST.tot);
   ws['!rows']=[];ws['!rows'][h0]={hpt:42}}
  ws['!cols']=COLS.map(function(c){return {wch:c[2]}});ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:h0,c:0},e:{r:h0+rows.length,c:COLS.length-1}})};return ws}
 function exportar(){var b=$('btnPlan');b.disabled=true;var t=b.textContent;b.textContent='Montando…';
