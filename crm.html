@@ -695,7 +695,7 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
         '<label class="campo">Como chegou<select name="origem">'+['Balcão','Indicação','Evento','Visita em obra','Outro'].map(function(t){return '<option'+(t===p.origem?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label>'+
         campo('Aniversário (dia/mês)','aniv',p.aniv,'text','maxlength="5" placeholder="dd/mm" inputmode="numeric"')+'</div>'+
       '<fieldset><legend>Situação</legend>'+ops('status',[['potencial','Potencial'],['ativo','Ativo (comprou nos últimos 60 dias)'],['inativo','Inativo']],p.status||'potencial')+'</fieldset>'+
-      '<label class="marca"><input type="checkbox" name="programa"'+(p.programa?' checked':'')+'> Já está no programa Pintor Cadastrado</label>'+
+      '<label class="marca"><input type="checkbox" name="programa"'+(p.programa?' checked':'')+'> Já está no programa de Profissional Cadastrado (RT)</label>'+
       '<fieldset><legend>Clientes que ele indicou (opcional)</legend>'+
         '<div class="sub" style="margin:-2px 0 4px">Digite o código Autcom que o nome vem sozinho — ou digite o nome e o código aparece, quando o cliente já está nos arquivos carregados no app.</div>'+
         '<div id="indics">'+ind.map(indicHtml).join('')+'</div><datalist id="cliLista"></datalist>'+
