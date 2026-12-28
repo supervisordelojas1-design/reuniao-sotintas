@@ -688,14 +688,14 @@ button.rsl{cursor:pointer}button.rsl:hover,button.rsl[aria-expanded="true"]{back
       '<h2 id="dlgTit" style="margin:0">'+(p.id?'Ficha do pintor':'Cadastrar pintor')+'</h2>'+
       '<div class="duas">'+campo('Nome','nome',p.nome,'text','maxlength="60" required')+campo('Apelido','apelido',p.apelido,'text','maxlength="30"')+
         campo('WhatsApp','tel',p.tel,'tel','inputmode="tel" maxlength="20"')+campo('Cidade / bairro onde atua','cidade',p.cidade)+'</div>'+
-      '<fieldset><legend>Códigos no Autcom (opcional)</legend><div class="duas">'+campo('Código de cadastro','codCad',p.codCad,'text','maxlength="12" placeholder="Ex.: 10482"')+
-        campo('Código de profissional','codProf',p.codProf,'text','maxlength="12"')+'</div></fieldset>'+
+      '<fieldset><legend>Códigos no Autcom</legend><div class="duas">'+campo('Código de cadastro','codCad',p.codCad,'text','maxlength="12" placeholder="Ex.: 10482"')+
+        campo('Código de profissional','codProf',p.codProf,'text','maxlength="12"')+'</div>'+
+        '<label class="marca"><input type="checkbox" name="programa"'+(p.programa?' checked':'')+'> Já está no programa de Profissional Cadastrado (RT)</label></fieldset>'+
       '<fieldset><legend>Especialidade</legend>'+ops('espec',ESPEC,p.espec||[],true)+'</fieldset>'+
       '<div class="duas">'+campo('Tamanho da equipe','equipe',p.equipe,'number','min="1" max="99" inputmode="numeric"')+campo('Marcas que usa','marcas',p.marcas)+
         '<label class="campo">Como chegou<select name="origem">'+['Balcão','Indicação','Evento','Visita em obra','Outro'].map(function(t){return '<option'+(t===p.origem?' selected':'')+'>'+t+'</option>';}).join('')+'</select></label>'+
         campo('Aniversário (dia/mês)','aniv',p.aniv,'text','maxlength="5" placeholder="dd/mm" inputmode="numeric"')+'</div>'+
       '<fieldset><legend>Situação</legend>'+ops('status',[['potencial','Potencial'],['ativo','Ativo (comprou nos últimos 60 dias)'],['inativo','Inativo']],p.status||'potencial')+'</fieldset>'+
-      '<label class="marca"><input type="checkbox" name="programa"'+(p.programa?' checked':'')+'> Já está no programa de Profissional Cadastrado (RT)</label>'+
       '<fieldset><legend>Clientes que ele indicou (opcional)</legend>'+
         '<div class="sub" style="margin:-2px 0 4px">Digite o código Autcom que o nome vem sozinho — ou digite o nome e o código aparece, quando o cliente já está nos arquivos carregados no app.</div>'+
         '<div id="indics">'+ind.map(indicHtml).join('')+'</div><datalist id="cliLista"></datalist>'+
