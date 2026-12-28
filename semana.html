@@ -34,7 +34,7 @@ h3{font-size:14px;margin:0 0 6px}
 .btn:disabled{opacity:.5;cursor:default}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
-.c-aguardando{background:var(--surface2);color:var(--muted)}.c-liberado{background:var(--navybg);color:var(--navy)}
+.c-aguardando{background:var(--surface2);color:var(--muted)}.c-ausente{background:var(--surface2);color:var(--ink)}.c-liberado{background:var(--navybg);color:var(--navy)}
 .c-respondido{background:var(--okbg);color:var(--ok)}.c-nao_respondeu,.c-nao_feito{background:var(--badbg);color:var(--bad)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .kpi{background:var(--surface2);border-radius:10px;padding:8px 10px}.kpi span{display:block;font-size:11.5px;color:var(--muted)}.kpi b{font-size:17px}
@@ -123,7 +123,13 @@ h3{font-size:14px;margin:0 0 6px}
   var brl=function(n){return 'R$ '+Math.round(Number(n)||0).toLocaleString('pt-BR');};
   var pct=function(x){return x==null||!isFinite(x)?'—':Math.round(x*100)+'%';};
   var dBr=function(iso){var p=String(iso||'').slice(0,10).split('-');return p.length===3?p[2]+'/'+p[1]:'';};
-  var SIT={aguardando:'Aguardando o PDI',liberado:'Avaliação liberada',respondido:'Respondido',nao_respondeu:'Não respondeu no prazo',nao_feito:'PDI não feito no prazo'};
+  var SIT={aguardando:'Aguardando o PDI',liberado:'Avaliação liberada',respondido:'Respondido',nao_respondeu:'Não respondeu no prazo',nao_feito:'PDI não feito no prazo',ausente:'Fora da loja no dia do PDI'};
+  /* 28/12/2026 (Bruno): folga ou férias no dia do PDI não é "não feito": sai da conta e mostra o motivo. O servidor manda aus={t,d,txt}. */
+  function marcaAus(o){ if(o.aus){ o.sit0=o.situacao; o.situacao='ausente'; } }
+  function pend(o){ return (o.sit0||o.situacao)==='aguardando'; }   /* ainda dá para fazer, mesmo com a pessoa fora */
+  function sitTxt(o){ return o.aus?'Sem PDI · '+o.aus.txt:(SIT[o.situacao]||o.situacao||''); }
+  function contam(L){ return L.filter(function(o){return o.situacao!=='ausente';}); }
+  function foraTxt(L){ var n=L.length-contam(L).length; return n?' · '+n+' fora da loja (não conta'+(n>1?'m':'')+')':''; }
   var D=null, ABERTOS={}, RESP={}, MENTOR=null;
   /* nome sem sobra do sistema ("Fulano - Vermelha", "Fulano 2") */
   var nm=function(s){return String(s||'').replace(/\s+-\s+\S.*$/,'').replace(/\s+\d+\s*$/,'').trim();};
@@ -131,6 +137,7 @@ h3{font-size:14px;margin:0 0 6px}
   var FILTRO=''; try{ FILTRO=localStorage.getItem('st_semana_filtro')||''; }catch(e){}
   function toast(m){ var t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},2800); }
   function chip(s){ return '<span class="chip c-'+esc(s)+'">'+esc(SIT[s]||s)+'</span>'; }
+  function chipDe(o){ return '<span class="chip c-'+esc(o.situacao)+'">'+esc(sitTxt(o))+'</span>'; }
   function visao(){ try{ return !!(window.STDados&&STDados.visao&&STDados.visao()); }catch(e){ return false; } }
   function prazoTxt(p){ if(!p) return ''; var x=p.split(' '); return dBr(x[0])+' às '+(x[1]||'').replace(':00','h'); }
 
@@ -152,10 +159,10 @@ h3{font-size:14px;margin:0 0 6px}
   function carregar(){
     return STDados.chamar('semana').then(function(j){
       if(!j||!j.ok) throw new Error((j&&j.erro)||'O servidor não respondeu.');
-      D=j; (j.linhas||[]).forEach(function(l){ if(l.comp&&l.esc) l.comp.esc=l.esc; }); var ps=[];
+      D=j; (j.linhas||[]).forEach(function(l){ marcaAus(l); if(l.comp&&l.esc) l.comp.esc=l.esc; }); var ps=[];
       if(j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaSup').then(function(k){ SUPD=(k&&k.ok)?k:null; }).catch(function(){ SUPD=null; }));
       if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(banco('pdiGerHoraLer').then(function(k){ GERHORA=(k&&k.ok)?k:null; }).catch(function(){ GERHORA=null; }));
-      if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaGer').then(function(k){ GERD=(k&&k.ok)?k:null; ((GERD&&GERD.linhas)||[]).forEach(function(x){ if(x.ficha&&x.esc){ x.ficha.esc=x.esc; x.ficha.escEq=x.escEq; } }); }).catch(function(){ GERD=null; }));
+      if(j.perfil==='ger'||j.perfil==='sup'||j.perfil==='coord'||j.perfil==='anl') ps.push(STDados.chamar('semanaGer').then(function(k){ GERD=(k&&k.ok)?k:null; ((GERD&&GERD.linhas)||[]).forEach(function(x){ marcaAus(x); if(x.ficha&&x.esc){ x.ficha.esc=x.esc; x.ficha.escEq=x.escEq; } }); }).catch(function(){ GERD=null; }));
       return Promise.all(ps);
     }).then(function(){ montar(); }).catch(function(e){ $('raiz').innerHTML='<div class="card"><h2>Não consegui abrir</h2><p class="sub">'+esc(e.message||e)+'</p><button class="btn azul" type="button" id="deNovo">Tentar de novo</button></div>'; $('deNovo').onclick=carregar; });
   }
@@ -259,21 +266,22 @@ h3{font-size:14px;margin:0 0 6px}
     var atual=D.linhas.filter(function(l){return l.semana===D.atual;})[0], ant=D.linhas.filter(function(l){return l.semana===D.anterior;})[0];
     $('sub').textContent=atual?'Semana de '+dBr(atual.semana)+' · '+nm(atual.comp?atual.comp.nome:''):'';
     if(!atual){ $('raiz').innerHTML='<div class="card"><h2>Ainda não há PDI semanal para você</h2><p class="sub">Ele chega toda segunda de manhã, junto com o resumo da loja.</p></div>'; return; }
-    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chip(atual.situacao)+'</div>'+blocoComp((MEU=atual.comp),atual.chave)+'</section>';
+    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Seus 3 compromissos da semana</h2>'+chipDe(atual)+'</div>'+blocoComp((MEU=atual.comp),atual.chave)+'</section>';
     h+='<section class="card" id="aval"><h2>Avaliação da semana</h2>';
-    if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu gerente marcar que fez o PDI semanal com você.</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu gerente antes disso.</p>';
+    if(atual.aus) h+='<p class="aviso"><b>'+esc(atual.aus.txt)+'</b>: esta semana não conta como PDI não feito.'+(pend(atual)?' Se o seu gerente fizer o PDI com você até '+esc(prazoTxt(atual.prazo))+', a avaliação libera normalmente.':'')+'</p>';
+    else if(atual.situacao==='aguardando') h+='<p>A avaliação libera quando o seu gerente marcar que fez o PDI semanal com você.</p><p class="aviso">Prazo para responder: <b>'+esc(prazoTxt(atual.prazo))+'</b>. Converse com o seu gerente antes disso.</p>';
     else if(atual.situacao==='liberado') h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(atual.prazo))+'</b>. São '+(atual.questoes||[]).length+' questões sobre o seu PDI'+((atual.questoes||[]).length>10?', os valores da empresa e o uso do app,':'')+' e mais a avaliação do Mentor. Só dá para enviar uma vez.</p><div id="questoes"><p class="sub">Preparando as questões…</p></div>';
     else if(atual.situacao==='respondido') h+=resultado(atual.aval);
     else h+='<p class="aviso">'+esc(SIT[atual.situacao])+'. Fale com o seu gerente.</p>';
     h+='</section>';
     var antAberta=ant&&(ant.situacao==='liberado'||ant.situacao==='aguardando');
     if(antAberta){
-      var hA='<section class="card" id="avalAnt"><div class="vend-top"><h2 style="margin:0">⏳ Avaliação da semana passada ('+dBr(ant.semana)+')</h2>'+chip(ant.situacao)+'</div>';
+      var hA='<section class="card" id="avalAnt"><div class="vend-top"><h2 style="margin:0">⏳ Avaliação da semana passada ('+dBr(ant.semana)+')</h2>'+chipDe(ant)+'</div>';
       if(ant.situacao==='aguardando') hA+='<p>Ainda dá tempo! A avaliação libera quando o seu gerente marcar que fez o PDI semanal da semana passada com você.</p><p class="aviso">Prazo: <b>'+esc(prazoTxt(ant.prazo))+'</b>.</p>';
       else hA+='<p class="aviso">Prazo estendido: responda até <b>'+esc(prazoTxt(ant.prazo))+'</b>. Só dá para enviar uma vez.</p><div id="aquestoes"><p class="sub">Preparando as questões…</p></div>';
       h=hA+'</section>'+h;
     }
-    if(ant&&!antAberta) h+='<section class="card"><h2>Semana passada ('+dBr(ant.semana)+')</h2>'+(ant.aval?'<p>Avaliação: <b>'+ant.aval.nota+'/'+ant.aval.total+'</b>'+(ant.aval.mentor?' · Mentor '+ant.aval.mentor.acertos+'/'+ant.aval.mentor.total:'')+'</p>':'<p class="sub">'+esc(SIT[ant.situacao]||'')+'</p>')+
+    if(ant&&!antAberta) h+='<section class="card"><h2>Semana passada ('+dBr(ant.semana)+')</h2>'+(ant.aval?'<p>Avaliação: <b>'+ant.aval.nota+'/'+ant.aval.total+'</b>'+(ant.aval.mentor?' · Mentor '+ant.aval.mentor.acertos+'/'+ant.aval.mentor.total:'')+'</p>':'<p class="sub">'+esc(sitTxt(ant))+'</p>')+
       (ant.fechamento?'<p>Fechamento do gerente: <b>'+ant.fechamento.posit+'</b> de '+((ant.comp&&ant.comp.positMeta)||10)+' positivações · <b>'+ant.fechamento.orcs+'</b> de '+((ant.comp&&ant.comp.orcs)||[]).length+' orçamentos retornados</p>':'<p class="sub">O gerente ainda não registrou o fechamento.</p>')+'</section>';
     $('raiz').innerHTML=h;
     if(antAberta&&ant.situacao==='liberado'){
@@ -345,6 +353,7 @@ h3{font-size:14px;margin:0 0 6px}
     h+=escFolgaGer(f)+escEquipe(f)+'<ul class="lista">'+
       '<li><span>Abaixo do ritmo</span><span>'+(f.abaixo&&f.abaixo.length?esc(f.abaixo.join(', ')):'ninguém')+'</span></li>'+
       '<li><span>Não fizeram / não responderam o PDI</span><span>'+(f.naoResp&&f.naoResp.length?esc(f.naoResp.join(', ')):'ninguém')+'</span></li>'+
+      (f.fora&&f.fora.length?'<li><span>Fora da loja no dia do PDI (não conta)</span><span>'+esc(f.fora.join(', '))+'</span></li>':'')+
       '<li><span>Orçamentos em aberto</span><span>'+f.orcN+' ('+brl(f.orcV)+') · parados +15 dias: '+f.paradosN+' ('+brl(f.paradosV)+')</span></li>'+
       '<li><span>CNPJ da carteira sem compra no mês</span><span>'+f.semCompraN+' (média '+brl(f.semCompraV)+'/mês)</span></li>'+
       '<li><span>Revisões de PDI Mensal vencidas</span><span>'+(f.pdiVenc&&f.pdiVenc.length?esc(f.pdiVenc.join(', ')):'nenhuma')+'</span></li>'+
@@ -381,11 +390,12 @@ h3{font-size:14px;margin:0 0 6px}
   /* o card do próprio gerente */
   function cardMeuGer(x,i){
     var f=x.ficha||{};
-    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Meu PDI semanal com o supervisor · Loja '+esc(x.loja)+'</h2><div class="linha">'+chip(x.situacao)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</div></div>';
+    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">Meu PDI semanal com o supervisor · Loja '+esc(x.loja)+'</h2><div class="linha">'+chipDe(x)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</div></div>';
     h+='<p class="sub" style="margin:4px 0 8px">Supervisor: '+esc(f.supervisor||'')+(x.feito_em?' · PDI feito '+esc(quando(x.feito_em))+(x.feito_por?' por '+esc(x.feito_por):''):'')+'</p>';
-    h+=fichaGer(f,x.situacao==='aguardando')+carteiraLoja(x.loja,'mg:'+x.chave)+'<h3 style="margin-top:12px">Os 3 compromissos da semana</h3>'+blocoCompGer(x.comp);
+    h+=fichaGer(f,pend(x))+carteiraLoja(x.loja,'mg:'+x.chave)+'<h3 style="margin-top:12px">Os 3 compromissos da semana</h3>'+blocoCompGer(x.comp);
     h+='<h3 style="margin-top:12px">Avaliação da semana</h3>';
-    if(x.situacao==='aguardando') h+='<p>A avaliação libera quando o seu supervisor marcar que fez o PDI semanal com você'+(x.prazoFeito?' (até '+esc(prazoTxt(x.prazoFeito))+')':'')+'.</p>';
+    if(x.aus) h+='<p class="aviso"><b>'+esc(x.aus.txt)+'</b>: esta semana não conta como PDI não feito.</p>';
+    else if(x.situacao==='aguardando') h+='<p>A avaliação libera quando o seu supervisor marcar que fez o PDI semanal com você'+(x.prazoFeito?' (até '+esc(prazoTxt(x.prazoFeito))+')':'')+'.</p>';
     else if(x.situacao==='liberado'){ h+='<p class="aviso">Responda até <b>'+esc(prazoTxt(x.prazoAval))+'</b>. São '+(x.questoes||[]).length+' questões sobre a sua loja. Só dá para enviar uma vez.</p><div id="g'+i+'_questoes"><p class="sub">Preparando as questões…</p></div>'; PEND.push({linha:x,px:'g'+i+'_',acao:'semanaGerAval'}); }
     else if(x.situacao==='respondido') h+=resultado(x.aval);
     else h+='<p class="aviso">'+esc(SIT[x.situacao]||x.situacao)+'. Fale com o seu supervisor.</p>';
@@ -393,7 +403,7 @@ h3{font-size:14px;margin:0 0 6px}
   }
   function cardMeuGerAnt(x){
     var f=x.fechamento;
-    return '<section class="card"><h3>Semana passada ('+dBr(x.semana)+') · PDI com o supervisor</h3>'+(x.aval?'<p>Avaliação: <b>'+x.aval.nota+'/'+x.aval.total+'</b></p>':'<p class="sub">'+esc(SIT[x.situacao]||'')+'</p>')+
+    return '<section class="card"><h3>Semana passada ('+dBr(x.semana)+') · PDI com o supervisor</h3>'+(x.aval?'<p>Avaliação: <b>'+x.aval.nota+'/'+x.aval.total+'</b></p>':'<p class="sub">'+esc(sitTxt(x))+'</p>')+
       (f?'<p>Fechamento do supervisor: combinado <b>'+esc(cumpTxt(f.cumprido))+'</b>'+(f.resultado?' · '+esc(f.resultado):'')+'</p>':'<p class="sub">O supervisor ainda não registrou o fechamento.</p>')+'</section>';
   }
   /* bloco dentro do card da loja (supervisor / coordenação) */
@@ -402,12 +412,12 @@ h3{font-size:14px;margin:0 0 6px}
     /* a semana dos gerentes nasce no dia e horário escolhidos pela coordenação (padrão 12h15): antes disso, o que existe é a semana passada */
     if(GERD&&D.atual&&GERD.atual<D.atual) return '<div class="vend" style="border-color:var(--navy)"><b>PDI semanal com o gerente</b><p class="sub" style="margin:4px 0 0">O PDI desta semana com o gerente é gerado '+quandoGer()+' às '+horaGer()+'. A partir daí aparece aqui o botão <b>✓ Fiz o PDI com o gerente</b>, que vale até as 18h de segunda.</p></div>';
     var ab=ABERTOS['g:'+x.chave], f=x.ficha||{};
-    var h='<div class="vend" style="border-color:var(--navy)"><div class="vend-top"><div><b>PDI semanal com o gerente · '+esc(nm(x.gerente||f.gerente||''))+'</b><div class="sub">'+esc(f.orient||'')+'</div></div><div class="linha">'+chip(x.situacao)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</div></div>';
-    h+='<div class="linha" style="margin-top:8px">'+(x.situacao==='aguardando'&&!ro?'<button class="btn azul" type="button" data-gerfeito="'+esc(x.chave)+'">✓ Fiz o PDI com o gerente</button>':'')+
+    var h='<div class="vend" style="border-color:var(--navy)"><div class="vend-top"><div><b>PDI semanal com o gerente · '+esc(nm(x.gerente||f.gerente||''))+'</b><div class="sub">'+esc(f.orient||'')+'</div></div><div class="linha">'+chipDe(x)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</div></div>';
+    h+='<div class="linha" style="margin-top:8px">'+(pend(x)&&!ro?'<button class="btn azul" type="button" data-gerfeito="'+esc(x.chave)+'">✓ Fiz o PDI com o gerente</button>':'')+
       (x.situacao==='nao_feito'?'<span class="chip c-nao_feito">O prazo para marcar o PDI terminou'+(x.prazoFeito?' em '+esc(prazoTxt(x.prazoFeito)):'')+'</span>':'')+
-      (x.feito_em?'<span class="sub">PDI feito '+esc(quando(x.feito_em))+(x.feito_por?' por '+esc(x.feito_por):'')+(x.situacao==='liberado'&&x.prazoAval?' · ele responde até '+esc(prazoTxt(x.prazoAval)):'')+'</span>':(x.prazoFeito&&x.situacao==='aguardando'?'<span class="sub">marcar até '+esc(prazoTxt(x.prazoFeito))+'</span>':''))+
+      (x.feito_em?'<span class="sub">PDI feito '+esc(quando(x.feito_em))+(x.feito_por?' por '+esc(x.feito_por):'')+(x.situacao==='liberado'&&x.prazoAval?' · ele responde até '+esc(prazoTxt(x.prazoAval)):'')+'</span>':(x.prazoFeito&&pend(x)?'<span class="sub">marcar até '+esc(prazoTxt(x.prazoFeito))+'</span>':''))+
       '<button class="mais" type="button" data-abrir="g:'+esc(x.chave)+'">'+(ab?'Fechar ficha':'Ver ficha e compromissos')+'</button></div>';
-    if(ab) h+='<div style="margin-top:8px">'+fichaGer(f,x.situacao==='aguardando')+carteiraLoja(cod,'g:'+x.chave)+'<h3 style="margin-top:12px">Os 3 compromissos do gerente</h3>'+blocoCompGer(x.comp)+(x.aval?resultado(x.aval):'')+'</div>';
+    if(ab) h+='<div style="margin-top:8px">'+fichaGer(f,pend(x))+carteiraLoja(cod,'g:'+x.chave)+'<h3 style="margin-top:12px">Os 3 compromissos do gerente</h3>'+blocoCompGer(x.comp)+(x.aval?resultado(x.aval):'')+'</div>';
     return h+'</div>';
   }
   /* topo da tela do supervisor/coordenação: todos os gerentes da carteira, com o botão "Fiz o PDI" à vista */
@@ -415,14 +425,14 @@ h3{font-size:14px;margin:0 0 6px}
     if(!GERD) return '';
     if(D.atual&&GERD.atual<D.atual) return '<section class="card"><h2 style="margin:0">PDI semanal com os gerentes</h2><p class="sub" style="margin:6px 0 0">O PDI desta semana com os gerentes é gerado '+quandoGer()+' às '+horaGer()+'. Depois disso, o botão <b>✓ Fiz o PDI</b> de cada gerente aparece aqui e no card de cada loja, até as 18h de segunda. Ao marcar, a avaliação do gerente é liberada.</p>'+cfgHoraGer(ro)+'</section>';
     var G=cods.map(function(c){return gerAtual(c)[0];}).filter(Boolean); if(!G.length) return '';
-    var feitos=G.filter(function(x){return x.situacao!=='aguardando'&&x.situacao!=='nao_feito';}).length;
+    var feitos=contam(G).filter(function(x){return x.situacao!=='aguardando'&&x.situacao!=='nao_feito';}).length;
     var ag=G.filter(function(x){return x.situacao==='aguardando';}).length, padT=SECPAD==null?D.perfil==='sup':SECPAD, abT=secAb('topo',padT);   /* supervisor: abre aberto, é onde ele marca o PDI */
-    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">PDI semanal com os gerentes</h2><span class="sub">feito <b>'+feitos+'/'+G.length+'</b>'+(ag?' · '+ag+' aguardando':'')+(G[0].prazoFeito?' · marcar até '+esc(prazoTxt(G[0].prazoFeito)):'')+'</span></div><div class="linha">'+secBtn('topo',padT)+'</div>';
+    var h='<section class="card"><div class="vend-top"><h2 style="margin:0">PDI semanal com os gerentes</h2><span class="sub">feito <b>'+feitos+'/'+contam(G).length+'</b>'+foraTxt(G)+(ag?' · '+ag+' aguardando':'')+(G[0].prazoFeito?' · marcar até '+esc(prazoTxt(G[0].prazoFeito)):'')+'</span></div><div class="linha">'+secBtn('topo',padT)+'</div>';
     if(!abT) return h+'</section>';
     h+='<p class="sub" style="margin:4px 0 8px">Faça a conversa com o gerente e toque em <b>✓ Fiz o PDI</b>: a avaliação dele é liberada na hora.</p><ul class="lista">';
     G.forEach(function(x){ var f=x.ficha||{};
-      h+='<li><span><b>Loja '+esc(x.loja)+'</b> · '+esc(nm(x.gerente||f.gerente||''))+'</span><span class="linha">'+chip(x.situacao)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+
-        (x.situacao==='aguardando'&&!ro?'<button class="btn azul" type="button" data-gerfeito="'+esc(x.chave)+'">✓ Fiz o PDI</button>':'')+'</span></li>'; });
+      h+='<li><span><b>Loja '+esc(x.loja)+'</b> · '+esc(nm(x.gerente||f.gerente||''))+'</span><span class="linha">'+chipDe(x)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+
+        (pend(x)&&!ro?'<button class="btn azul" type="button" data-gerfeito="'+esc(x.chave)+'">✓ Fiz o PDI</button>':'')+'</span></li>'; });
     return h+'</ul>'+cfgHoraGer(ro)+'</section>';
   }
   /* ── escolher a loja e expandir/recolher (17/11/2026): a regional se escolhe no Placar; aqui, a loja e o que fica aberto ── */
@@ -456,8 +466,8 @@ h3{font-size:14px;margin:0 0 6px}
     var G=(GERD&&GERD.linhas||[]).filter(function(x){return x.semana===GERD.atual&&x.situacao!=='respondido';}), S=(SUPD&&SUPD.linhas||[]).filter(function(x){return x.semana===SUPD.atual&&x.situacao!=='respondido';});
     if(!G.length&&!S.length) return '';
     var d=new Date(), am=new Date(d.getTime()+864e5), dv=am.toISOString().slice(0,10)+'T12:00';
-    var ops='<option value="ger|">Todos os gerentes ('+G.length+')</option>'+G.map(function(x){return '<option value="ger|'+esc(x.chave)+'">Gerente · '+esc(x.loja)+' '+esc(nm(x.gerente||''))+' ('+esc(SIT[x.situacao]||x.situacao)+')</option>';}).join('')+
-      '<option value="sup|">Todos os supervisores ('+S.length+')</option>'+S.map(function(x){return '<option value="sup|'+esc(x.chave)+'">Supervisor · '+esc(x.supervisor)+' ('+esc(SIT[x.situacao]||x.situacao)+')</option>';}).join('');
+    var ops='<option value="ger|">Todos os gerentes ('+G.length+')</option>'+G.map(function(x){return '<option value="ger|'+esc(x.chave)+'">Gerente · '+esc(x.loja)+' '+esc(nm(x.gerente||''))+' ('+esc(sitTxt(x))+')</option>';}).join('')+
+      '<option value="sup|">Todos os supervisores ('+S.length+')</option>'+S.map(function(x){return '<option value="sup|'+esc(x.chave)+'">Supervisor · '+esc(x.supervisor)+' ('+esc(sitTxt(x))+')</option>';}).join('');
     return '<div class="comp" style="margin-top:10px"><b>Ajustar prazo do PDI de gerentes e supervisores (coordenação)</b><div class="sub">Exceção ao prazo das 18h de segunda. Vale para o ✓ Fiz o PDI e, se a prova já estiver liberada, para a resposta. Quem já respondeu não muda.</div>'+
       '<div class="linha" style="margin-top:8px;flex-wrap:wrap;gap:8px"><select id="lpAlvo" style="font:inherit;padding:6px 8px;border-radius:8px;max-width:100%">'+ops+'</select><input type="datetime-local" id="lpData" value="'+dv+'" style="font:inherit;padding:6px 8px;border-radius:8px"><button class="btn" type="button" data-lidprazo="1">Salvar prazo</button></div></div>';
   }
@@ -465,7 +475,7 @@ h3{font-size:14px;margin:0 0 6px}
     var x=gerAnt(cod)[0]; if(!x) return '';
     var f=x.fechamento||{}, at=gerAtual(cod)[0], fa=x.ficha||{}, fb=at&&at.ficha;
     var evol=(fa.pp!=null&&fb&&fb.pp!=null)?'Projeção da loja: <b>'+pct(fa.pp)+' → '+pct(fb.pp)+'</b>'+(fb.feitos!=null?' · ritual de hoje '+fb.feitos+'/'+fb.nV:''):'';
-    var h='<div class="vend" style="border-color:var(--navy)"><div class="vend-top"><b>Fechamento com o gerente · '+esc(nm(x.gerente||fa.gerente||''))+'</b><span class="linha">'+chip(x.situacao)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</span></div>'+
+    var h='<div class="vend" style="border-color:var(--navy)"><div class="vend-top"><b>Fechamento com o gerente · '+esc(nm(x.gerente||fa.gerente||''))+'</b><span class="linha">'+chipDe(x)+(x.aval?'<span class="chip c-respondido">'+x.aval.nota+'/'+x.aval.total+'</span>':'')+'</span></div>'+
       '<p class="sub" style="margin:4px 0">Combinado: '+esc(fa.esperado||'')+(evol?'<br>'+evol:'')+'</p>';
     if(ro) h+=x.fechamento?'<p>Combinado <b>'+esc(cumpTxt(f.cumprido))+'</b>'+(f.resultado?' · '+esc(f.resultado):'')+'</p>':'<p class="sub">Sem fechamento.</p>';
     else h+='<div class="fech"><label>Combinado cumprido?<select id="gfC_'+esc(x.chave)+'"><option value="">—</option>'+[['sim','Sim'],['parcial','Em parte'],['nao','Não']].map(function(o){return '<option value="'+o[0]+'"'+(f.cumprido===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
@@ -488,18 +498,18 @@ h3{font-size:14px;margin:0 0 6px}
     TOPO=D.perfil!=='ger'?topoGer(Object.keys(lojas).sort(),ro):'';
     Object.keys(lojas).sort().forEach(function(cod){
       var a=A.filter(function(l){return l.loja===cod;}), p=P.filter(function(l){return l.loja===cod;});
-      var feitos=a.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, resp=a.filter(function(l){return l.aval;});
+      var va=contam(a), feitos=va.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, resp=a.filter(function(l){return l.aval;});
       var media=resp.length?(resp.reduce(function(s,l){return s+l.aval.nota/(l.aval.total||10)*10;},0)/resp.length):null;
       var kL='loja:'+cod, padL=!!SECPAD||LOJASEL===cod, abL=D.perfil==='ger'||secAb(kL,padL);
-      h+='<section class="card"><div class="vend-top"><h2 style="margin:0">Loja '+esc(cod)+(D.perfil==='ger'?'':esc(nomeLoja(cod)))+'</h2><span class="sub">PDI feito <b>'+feitos+'/'+a.length+'</b> · respondido <b>'+resp.length+'/'+a.length+'</b>'+(media!=null?' · média <b>'+media.toFixed(1).replace('.',',')+'</b>':'')+'</span></div>';
+      h+='<section class="card"><div class="vend-top"><h2 style="margin:0">Loja '+esc(cod)+(D.perfil==='ger'?'':esc(nomeLoja(cod)))+'</h2><span class="sub">PDI feito <b>'+feitos+'/'+va.length+'</b> · respondido <b>'+resp.length+'/'+va.length+'</b>'+foraTxt(a)+(media!=null?' · média <b>'+media.toFixed(1).replace('.',',')+'</b>':'')+'</span></div>';
       if(D.perfil!=='ger') h+='<div class="linha">'+secBtn(kL,padL)+'</div>';
       if(!abL){ h+='</section>'; return; }
       if(D.perfil!=='ger') h+=blocoGerLoja(cod,ro);
       a.forEach(function(l){
         var aberto=ABERTOS[l.chave];
-        h+='<div class="vend"><div class="vend-top"><div><b>'+esc(nm(l.comp?l.comp.nome:l.vendedor))+'</b><div class="sub">'+(l.comp&&l.comp.foco?'Foco: '+esc(l.comp.foco.nome):'Foco: volume')+' · projeção '+pct(l.comp&&l.comp.pp)+'</div></div><div class="linha">'+chip(l.situacao)+
+        h+='<div class="vend"><div class="vend-top"><div><b>'+esc(nm(l.comp?l.comp.nome:l.vendedor))+'</b><div class="sub">'+(l.comp&&l.comp.foco?'Foco: '+esc(l.comp.foco.nome):'Foco: volume')+' · projeção '+pct(l.comp&&l.comp.pp)+'</div></div><div class="linha">'+chipDe(l)+
           (l.aval?'<span class="chip c-respondido">'+l.aval.nota+'/'+l.aval.total+(l.aval.mentor?' · Mentor '+l.aval.mentor.acertos+'/'+l.aval.mentor.total:'')+'</span>':'')+'</div></div>';
-        h+='<div class="linha" style="margin-top:8px">'+(l.situacao==='aguardando'&&!ro?'<button class="btn azul" type="button" data-feito="'+esc(l.chave)+'">✓ Fiz o PDI semanal</button>':'')+
+        h+='<div class="linha" style="margin-top:8px">'+(pend(l)&&!ro?'<button class="btn azul" type="button" data-feito="'+esc(l.chave)+'">✓ Fiz o PDI semanal</button>':'')+
           (l.feito_em?'<span class="sub">PDI feito '+esc(quando(l.feito_em))+(l.feito_por?' por '+esc(l.feito_por):'')+'</span>':'')+
           '<button class="mais" type="button" data-abrir="'+esc(l.chave)+'">'+(aberto?'Fechar compromissos':'Ver compromissos')+'</button></div>';
         if(aberto) h+=blocoComp(l.comp,l.chave)+(l.aval?resultado(l.aval):'');
@@ -511,8 +521,8 @@ h3{font-size:14px;margin:0 0 6px}
         p.forEach(function(l){
           var f=l.fechamento||{}, nO=((l.comp&&l.comp.orcs)||[]).length, meta=(l.comp&&l.comp.positMeta)||10;
           var dif=(l.posit_real!=null&&f.posit!=null&&l.fechamento)?(f.posit-l.posit_real):null;
-          h+='<div class="vend"><div class="vend-top"><b>'+esc(nm(l.comp?l.comp.nome:l.vendedor))+'</b><span class="linha">'+chip(l.situacao)+(l.aval?'<span class="chip c-respondido">'+l.aval.nota+'/'+l.aval.total+'</span>':'')+'</span></div>'+
-            (l.situacao==='aguardando'&&!ro?'<div class="linha" style="margin:8px 0"><button class="btn azul" type="button" data-feito="'+esc(l.chave)+'">✓ Fiz o PDI semanal da semana passada</button><span class="sub">prazo estendido até '+esc(prazoTxt(l.prazo))+'</span></div>':'')+
+          h+='<div class="vend"><div class="vend-top"><b>'+esc(nm(l.comp?l.comp.nome:l.vendedor))+'</b><span class="linha">'+chipDe(l)+(l.aval?'<span class="chip c-respondido">'+l.aval.nota+'/'+l.aval.total+'</span>':'')+'</span></div>'+
+            (pend(l)&&!ro?'<div class="linha" style="margin:8px 0"><button class="btn azul" type="button" data-feito="'+esc(l.chave)+'">✓ Fiz o PDI semanal da semana passada</button><span class="sub">prazo estendido até '+esc(prazoTxt(l.prazo))+'</span></div>':'')+
             '<div class="fech"><label>Positivações CNPJ (meta '+meta+')<input type="number" min="0" max="99" inputmode="numeric" data-fp="'+esc(l.chave)+'" value="'+(f.posit!=null?f.posit:'')+'" '+(ro?'disabled':'')+'></label>'+
             '<label>Orçamentos retornados (de '+nO+')<input type="number" min="0" max="99" inputmode="numeric" data-fo="'+esc(l.chave)+'" value="'+(f.orcs!=null?f.orcs:'')+'" '+(ro?'disabled':'')+'></label>'+
             '<label>Indicador foco<select data-fi="'+esc(l.chave)+'" '+(ro?'disabled':'')+'>'+['','melhorou','igual','piorou'].map(function(o){return '<option value="'+o+'"'+(f.indicador===o?' selected':'')+'>'+(o||'—')+'</option>';}).join('')+'</select></label></div>'+
@@ -543,9 +553,9 @@ h3{font-size:14px;margin:0 0 6px}
     var A=D.linhas.filter(function(l){return l.semana===D.atual;});
     var R=S.map(function(x){
       var cs={}; codsDe(x).forEach(function(c){cs[String(c)]=1;});
-      var a=A.filter(function(l){return cs[l.loja];}), f=a.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, r=a.filter(function(l){return l.aval;});
+      var a=contam(A.filter(function(l){return cs[l.loja];})), f=a.filter(function(l){return l.situacao!=='aguardando'&&l.situacao!=='nao_feito';}).length, r=a.filter(function(l){return l.aval;});
       var med=r.length?r.reduce(function(s,l){return s+l.aval.nota/(l.aval.total||10)*10;},0)/r.length:null;
-      var G=gerAtual().filter(function(g){return cs[g.loja];}), gf=G.filter(function(g){return g.feito_em;}).length;
+      var G=contam(gerAtual().filter(function(g){return cs[g.loja];})), gf=G.filter(function(g){return g.feito_em;}).length;
       return { sup:x.supervisor, lojas:Object.keys(cs).length, n:a.length, f:f, r:r.length, pf:a.length?f/a.length:0, pr:a.length?r.length/a.length:0, med:med, plano:!!x.plano, sit:x.situacao, nota:x.aval?x.aval.nota+'/'+x.aval.total:'', gn:G.length, gf:gf };
     }).sort(function(a,b){ return (b.pf-a.pf)||(b.pr-a.pr)||((b.med||0)-(a.med||0)); });
     var tot=R.reduce(function(o,x){o.n+=x.n;o.f+=x.f;o.r+=x.r;return o;},{n:0,f:0,r:0});
@@ -559,7 +569,7 @@ h3{font-size:14px;margin:0 0 6px}
         '<td>'+pct(x.pr)+' <span class="sub">('+x.r+'/'+x.n+')</span><div class="barra"><i class="'+cor(x.pr)+'" style="width:'+Math.round(x.pr*100)+'%"></i></div></td>'+
         '<td class="n">'+(x.med!=null?x.med.toFixed(1).replace('.',','):'—')+'</td><td class="esc">'+(x.plano?'<span class="chip c-respondido">registrado</span>':'<span class="chip c-aguardando">pendente</span>')+'</td>'+
         '<td>'+(x.sit?chip(x.sit):'<span class="sub">—</span>')+(x.nota?' <span class="chip c-respondido">'+x.nota+'</span>':'')+'</td><td class="esc">'+(x.gn?x.gf+'/'+x.gn+' feitos':'<span class="sub">—</span>')+'</td></tr>'; }).join('')+
-      '</tbody></table><p class="sub" style="margin:8px 0 0">Ordem: % de PDI feito, depois % respondido. Nota média em 0 a 10. Toque num nome acima para ver só a carteira dele.</p></section>';
+      '</tbody></table><p class="sub" style="margin:8px 0 0">Quem estava de folga ou férias no dia do PDI não entra na conta. Ordem: % de PDI feito, depois % respondido. Nota média em 0 a 10. Toque num nome acima para ver só a carteira dele.</p></section>';
     return h;
   }
 

@@ -484,6 +484,8 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
      }) */
   function montar(el, opts) {
     const P = preparar(opts.base);
+    /* 28/12/2026 (Bruno): revisão que caiu em folga ou férias não é vencida; passa para o 1º dia de volta e mostra o motivo */
+    const vencida = opts.vencida || ((id, p) => !!p && p < hojeIso()), motivo = opts.motivo || (() => '');
     const S = { tab: 'ranking', reg: 'TODAS', pri: 'TODAS', q: '', abertos: new Set(), REG: Object.assign({}, opts.acomp || {}) };
     const regs = [...new Set(P.ALL.map(v => opts.regiaoDe(v.loja_id)))].sort();
     const vPor = id => P.ALL.find(x => x.id === id);
@@ -504,7 +506,7 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
       const pg = progresso(v);
       return `<button type="button" class="pdi-row l-${v.tier}" aria-expanded="${S.abertos.has(v.id)}" data-id="${v.id}">
         <span class="pdi-pos">${v.pos || '·'}</span><span class="pdi-badge b-${v.tier}">${v.tier === 'PI' ? 'Novo' : v.tier}</span>
-        <span class="pdi-quem"><span class="pdi-nm">${esc(v.nome)}</span><br><span class="pdi-meta">${esc(opts.lojaNome(v.loja_id))} · V${v.v} ${NV[v.v]}</span>${pg ? `<span class="pdi-prog">PDI: ${pg.feitas}/${pg.total} ações concluídas${pg.prox ? ` · revisão ${dt(pg.prox)}${pg.prox < hojeIso() ? ' <b class="pdi-venc">(vencida)</b>' : ''}` : ''}</span>` : ''}</span>
+        <span class="pdi-quem"><span class="pdi-nm">${esc(v.nome)}</span><br><span class="pdi-meta">${esc(opts.lojaNome(v.loja_id))} · V${v.v} ${NV[v.v]}</span>${pg ? `<span class="pdi-prog">PDI: ${pg.feitas}/${pg.total} ações concluídas${pg.prox ? ` · revisão ${dt(pg.prox)}${vencida(v.id, pg.prox) ? ' <b class="pdi-venc">(vencida)</b>' : ''}${esc(motivo(v.id, pg.prox))}` : ''}</span>` : ''}</span>
         <span class="pdi-c-num pdi-meta">3 meses <b>${pct(v.a3)}</b> · mês <b>${pct(v.pj)}</b><br>na mesa: <b class="pdi-bad">${brl(v.perda_tot)}</b></span>
         <span class="pdi-c-spark">${spark(v)}</span>
         <span><span class="pdi-score">${Math.round(v.sc.final)}<small>/100</small></span>${stack(v.sc)}</span>
@@ -535,8 +537,8 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
           ${cp.data ? `<p class="pdi-meta">Última observação: ${dt(cp.data)}</p>` : ''}
         </div></div>
         <div class="pdi-box"><h4>Revisões</h4>
-          <label class="pdi-q pdi-inline">Próxima revisão <input type="date" data-prox="${v.id}" value="${esc(r.prox || '')}" ${dis}>${r.prox && r.prox < hojeIso() ? '<span class="pdi-bad pdi-venc">vencida</span>' : ''}</label>
-          ${(r.revisoes || []).length || r.prox ? `<ol class="pdi-linha" aria-label="Linha do tempo do PDI">${(r.revisoes || []).map((x, i) => `<li class="feito" style="--i:${i}"><span class="pdi-no">${i + 1}</span><div><b>${dt(x.d)}</b>${x.por ? ` <span class="pdi-meta">· ${esc(x.por)}</span>` : ''}<p>${esc(x.t)}</p></div></li>`).join('')}${r.prox ? `<li class="futuro ${r.prox < hojeIso() ? 'atrasada' : ''}" style="--i:${(r.revisoes || []).length}"><span class="pdi-no">${r.prox < hojeIso() ? '!' : '→'}</span><div><b>${dt(r.prox)}</b> <span class="pdi-meta">· ${r.prox < hojeIso() ? 'revisão vencida' : 'próxima revisão'}</span></div></li>` : ''}</ol>` : '<p class="pdi-meta">Nenhuma revisão registrada ainda.</p>'}
+          <label class="pdi-q pdi-inline">Próxima revisão <input type="date" data-prox="${v.id}" value="${esc(r.prox || '')}" ${dis}>${vencida(v.id, r.prox) ? '<span class="pdi-bad pdi-venc">vencida</span>' : ''}<span class="pdi-meta">${esc(motivo(v.id, r.prox))}</span></label>
+          ${(r.revisoes || []).length || r.prox ? `<ol class="pdi-linha" aria-label="Linha do tempo do PDI">${(r.revisoes || []).map((x, i) => `<li class="feito" style="--i:${i}"><span class="pdi-no">${i + 1}</span><div><b>${dt(x.d)}</b>${x.por ? ` <span class="pdi-meta">· ${esc(x.por)}</span>` : ''}<p>${esc(x.t)}</p></div></li>`).join('')}${r.prox ? `<li class="futuro ${vencida(v.id, r.prox) ? 'atrasada' : ''}" style="--i:${(r.revisoes || []).length}"><span class="pdi-no">${vencida(v.id, r.prox) ? '!' : '→'}</span><div><b>${dt(r.prox)}</b> <span class="pdi-meta">· ${vencida(v.id, r.prox) ? 'revisão vencida' : 'próxima revisão'}${esc(motivo(v.id, r.prox))}</span></div></li>` : ''}</ol>` : '<p class="pdi-meta">Nenhuma revisão registrada ainda.</p>'}
           <label class="pdi-q">Nova revisão: o que mudou no comportamento e nos números?<textarea id="pdi-rv-${v.id}" ${dis} placeholder="Ex.: pediu CPF antes de cotar em 7 de 10 atendimentos; identificadas subiram de 60% para 74%."></textarea></label>
           <button type="button" class="btn pequeno azul" data-rev="${v.id}" ${dis}>Registrar revisão</button>
         </div>`;
@@ -619,8 +621,8 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
 
     function painelAcomp() {
       const lst = filtra(P.ALL.filter(v => v.tier !== 'P4' || S.REG[v.id]));
-      return `<p class="pdi-meta">Situação de cada PDI: ações concluídas, meta escolhida, observação em campo e revisões. Revisão vencida aparece em vermelho.</p><div class="pdi-tw"><table class="pdi-t"><thead><tr><th>Vendedor</th><th>Faixa</th><th>Loja</th><th>Ações</th><th>Meta escolhida</th><th>Campo</th><th>Última revisão</th><th>Próxima</th></tr></thead><tbody>${lst.map(v => { const r = S.REG[v.id], pg = progresso(v), M = metasDe(v), mm = r && r.auto && M.find(m => m[0] === r.auto.meta), it = r && r.campo && r.campo.itens ? Object.values(r.campo.itens) : [], med = it.length ? it.reduce((a, b) => a + b, 0) / it.length : null;
-        return `<tr><td><button type="button" class="pdi-link" data-abrir="${v.id}">${esc(v.nome)}</button></td><td><span class="pdi-badge b-${v.tier}">${v.tier === 'PI' ? 'Novo' : v.tier}</span></td><td>${esc(opts.lojaNome(v.loja_id))}</td><td>${pg ? `${pg.feitas}/${pg.total}` : '<span class="pdi-meta">não iniciado</span>'}</td><td>${mm ? esc(mm[1]) : '—'}</td><td>${med != null ? n1(med) : '—'}</td><td>${pg && pg.ult ? dt(pg.ult.d) : '—'}</td><td class="${pg && pg.prox && pg.prox < hojeIso() ? 'pdi-bad pdi-venc' : ''}">${pg && pg.prox ? dt(pg.prox) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+      return `<p class="pdi-meta">Situação de cada PDI: ações concluídas, meta escolhida, observação em campo e revisões. Revisão vencida aparece em vermelho; a que caiu em folga ou férias passa para o 1º dia de volta.</p><div class="pdi-tw"><table class="pdi-t"><thead><tr><th>Vendedor</th><th>Faixa</th><th>Loja</th><th>Ações</th><th>Meta escolhida</th><th>Campo</th><th>Última revisão</th><th>Próxima</th></tr></thead><tbody>${lst.map(v => { const r = S.REG[v.id], pg = progresso(v), M = metasDe(v), mm = r && r.auto && M.find(m => m[0] === r.auto.meta), it = r && r.campo && r.campo.itens ? Object.values(r.campo.itens) : [], med = it.length ? it.reduce((a, b) => a + b, 0) / it.length : null;
+        return `<tr><td><button type="button" class="pdi-link" data-abrir="${v.id}">${esc(v.nome)}</button></td><td><span class="pdi-badge b-${v.tier}">${v.tier === 'PI' ? 'Novo' : v.tier}</span></td><td>${esc(opts.lojaNome(v.loja_id))}</td><td>${pg ? `${pg.feitas}/${pg.total}` : '<span class="pdi-meta">não iniciado</span>'}</td><td>${mm ? esc(mm[1]) : '—'}</td><td>${med != null ? n1(med) : '—'}</td><td>${pg && pg.ult ? dt(pg.ult.d) : '—'}</td><td class="${pg && vencida(v.id, pg.prox) ? 'pdi-bad pdi-venc' : ''}">${pg && pg.prox ? dt(pg.prox) + esc(motivo(v.id, pg.prox)) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
     }
     function painelLojas() {
       const ids = [...new Set(P.ALL.map(v => v.c))];
@@ -866,7 +868,7 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
 })(window);
 
 </script>
-<script src="pdi-gestores.js?v=4"></script>
+<script src="pdi-gestores.js?v=5"></script>
 <script>
 (function(){
   /* ====== Dados: Servidor de Dados ST (st-dados.js). O recorte por carteira/loja é feito NO SERVIDOR,
@@ -897,13 +899,18 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
     if(Object.keys(map).length) SUPMAP=map;
   }
 
+  /* ausProx = {chave:{p:data marcada, d:1º dia de volta, txt:motivo}}; se a data for trocada na tela, o motivo antigo deixa de valer */
+  var AUSP={}, hojeP=function(){ var d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  function ausDe(id,p){ var a=AUSP[id]; return a&&a.p===p?a:null; }
+  function revVencida(id,p){ var a=ausDe(id,p); return !!p&&(a?a.d:p)<hojeP(); }
+  function revMotivo(id,p){ var a=ausDe(id,p); return a?' · '+a.txt+', passa para '+a.d.slice(8,10)+'/'+a.d.slice(5,7):''; }
   var BASE=null, ACOMP={}, ATZ=null, ERRO=null, PERFIL=null, GEST=null, NIVEL='vend';
   function carregar(){
     return window.STDados.chamar('pdi').then(function(j){
       if(!j || !j.ok) throw new Error((j&&j.erro)||'resposta inválida do servidor');
-      BASE=j.base||null; ACOMP=j.acomp||{}; ATZ=j.atualizado||null; ERRO=null; PERFIL=window.STDados.perfil();
+      BASE=j.base||null; ACOMP=j.acomp||{}; AUSP=j.ausProx||{}; ATZ=j.atualizado||null; ERRO=null; PERFIL=window.STDados.perfil();
       /* PDI Mensal dos gestores (gerentes e supervisores): base do dia 1º, recortada pelo crachá */
-      return window.STDados.chamar('pdiGestores').then(function(k){ GEST=(k&&k.ok)?k:null; }).catch(function(){ GEST=null; });
+      return window.STDados.chamar('pdiGestores').then(function(k){ GEST=(k&&k.ok)?k:null; Object.assign(AUSP,(GEST&&GEST.ausProx)||{}); }).catch(function(){ GEST=null; });
     });
   }
   function salvarGestor(chave, estado){
@@ -948,7 +955,7 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
     var pf=PERFIL||'', rot = (pf==='coord'||pf==='anl') ? 'Rede Só Tintas' : pf==='ger' ? (lojas.length===1&&BASE?'Loja '+lojaNomeDe(BASE)(lojas[0]):'Suas lojas') : 'Carteira de '+tc(s.nome);
     $('sub').textContent=rot+(BASE&&BASE.rotulo?' · '+BASE.rotulo:'');
     if(!BASE || !BASE.V || !BASE.V.length){ root.innerHTML='<div class="cardx info"><h3>'+(BASE?'Nenhum vendedor do seu escopo na base':'Base do mês ainda não publicada')+'</h3><p class="pdi-meta" style="margin:0">'+(ehCoord()?'Toque em <b>Atualizar base do mês</b> e escolha o arquivo PDI_dados_&lt;mês&gt;.json gerado pela rotina mensal (pasta Downloads).':'A coordenação publica a base do mês. Quando ela publicar, seus vendedores aparecem aqui.')+'</p></div>'; return; }
-    window.PdiUI.montar(root,{ base:BASE, acomp:ACOMP, pode:pf!=='anl'&&!(window.STDados&&STDados.visao()), usuario:s.nome||'', regiaoDe:supDe, lojaNome:lojaNomeDe(BASE), nivel: (pf==='coord'||pf==='anl')?'rede':pf==='ger'?'loja':'regiao', salvar:function(v,estado){ return salvarAcomp(v,estado); } });
+    window.PdiUI.montar(root,{ vencida:revVencida, motivo:revMotivo, base:BASE, acomp:ACOMP, pode:pf!=='anl'&&!(window.STDados&&STDados.visao()), usuario:s.nome||'', regiaoDe:supDe, lojaNome:lojaNomeDe(BASE), nivel: (pf==='coord'||pf==='anl')?'rede':pf==='ger'?'loja':'regiao', salvar:function(v,estado){ return salvarAcomp(v,estado); } });
   }
 
   function montarGestores(root,s){
@@ -961,7 +968,7 @@ html[data-theme="dark"] .pdi-link{color:#8fb0ff}
       return;
     }
     var pode={}; Object.keys(GEST.pode||{}).forEach(function(k){ if(k.charAt(0)===tipo) pode[k]=GEST.pode[k]; });
-    window.PdiGestoresUI.montar(root,{ tipo:tipo, base:b, acomp:GEST.acomp||{}, pode:pode, usuario:s.nome||'', salvar:salvarGestor, gerarBase: ehCoord()&&!(window.STDados&&STDados.visao()) ? gerarBaseGestores : null });
+    window.PdiGestoresUI.montar(root,{ vencida:revVencida, motivo:revMotivo, tipo:tipo, base:b, acomp:GEST.acomp||{}, pode:pode, usuario:s.nome||'', salvar:salvarGestor, gerarBase: ehCoord()&&!(window.STDados&&STDados.visao()) ? gerarBaseGestores : null });
   }
 
   /* ===== Publicar base (só coordenação; o servidor confere pelo crachá) ===== */

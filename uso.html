@@ -218,7 +218,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   function blocoPdi(eq){
     if(!D.semana) return '';
-    var V=eq.filter(function(p){return p.tipo==='vend'&&p.pdi;});
+    var V=eq.filter(function(p){return p.tipo==='vend'&&p.pdi&&p.pdi!=='ausente';});
     if(!V.length) return '';
     var libNaoEntrou=V.filter(function(p){return (p.pdi==='liberado'||p.pdi==='nao_respondeu')&&!p.hoje&&!p.d7;});
     var entrouNaoResp=V.filter(function(p){return (p.pdi==='liberado'||p.pdi==='nao_respondeu')&&p.d7>0;});

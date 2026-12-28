@@ -1,0 +1,43 @@
+/* ==========================================================================
+   28/12/2026 (Bruno): folga ou férias no dia do PDI não é "não feito"; o PDI
+   sai da conta e mostra o motivo. O MESMO arquivo vai nos dois servidores
+   (Servidor PDI e Servidor do Painel - BANCO). Lê a escala por escAus_:
+   no Servidor PDI ela está em escala.gs; no BANCO, em escala-leitura.gs.
+   ========================================================================== */
+function ausDm_(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
+function ausTxt_(loja, nome, o) {
+  if (o.t === 'fer') {
+    var p = ((escAusDados_().C[escLoja_(loja)] || {}).ferias || []).filter(function (e) { return e.i <= o.d && o.d <= e.f && mesmo_(e.n, nome); })[0];
+    return 'Férias' + (p ? ' até ' + ausDm_(p.f) : '');
+  }
+  return ({ f: 'Folga', bh: 'Banco de horas', fc: 'Folga contemplada' })[o.t] + ' em ' + ausDm_(o.d);
+}
+/* PDI semanal: só justifica quem esteve fora em TODOS os dias de trabalho entre a segunda e o prazo.
+   Com o prazo na segunda, é a própria segunda; prazo estendido para um dia trabalhado volta a cobrar. */
+function ausPdi_(loja, nome, seg, prazo) {
+  seg = String(seg); var dia = String(prazo || '').slice(0, 10), re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(seg) || !nome) return null;
+  if (!re.test(dia) || dia < seg) dia = seg;
+  var off = escAus_(loja, nome, seg, dia).off, fora = {}, uteis = 0;
+  off.forEach(function (o) { fora[o.d] = 1; });
+  for (var d = seg; d <= dia; d = escDia_(d, 1)) {
+    if (escDia_(escSeg_(d), 6) === d) continue; /* domingo */
+    uteis++; if (!fora[d]) return null;
+  }
+  return uteis ? { t: off[0].t, d: off[0].d, txt: ausTxt_(loja, nome, off[0]) } : null;
+}
+/* PDI mensal: revisão marcada para um dia fora da loja passa para o primeiro dia de trabalho depois dela */
+function ausProx_(loja, nome, prox) {
+  prox = String(prox || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(prox) || !nome) return null;
+  var d = prox, o = escAus_(loja, nome, d, d).off[0], p = o;
+  for (var i = 0; i < 90 && (o || escDia_(escSeg_(d), 6) === d); i++) { d = escDia_(d, 1); o = escAus_(loja, nome, d, d).off[0]; }
+  return p ? { t: p.t, p: prox, d: d, txt: ausTxt_(loja, nome, p) } : null;
+}
+/* registros do acompanhamento: chave "013-fulano-de-tal" */
+function ausProxChave_(loja, chave, prox) { return ausProx_(loja, String(chave).replace(/^\d+-/, '').replace(/-/g, ' '), prox); }
+/* linha do PDI semanal (vendedor ou gerente) não feita/não respondida porque a pessoa estava fora; erro de leitura = segue como era */
+function ausLinha_(o, sit) {
+  if (sit !== 'aguardando' && sit !== 'nao_feito' && sit !== 'nao_respondeu') return null;
+  var d = o.dados || {};
+  try { return o.vendedor ? ausPdi_(o.loja, o.vendedor, o.semana, d.prazo) : ausPdi_(o.loja, o.gerente, o.semana, d.prazoFeito); } catch (e) { return null; }
+}

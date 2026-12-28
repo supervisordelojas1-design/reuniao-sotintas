@@ -55,7 +55,7 @@ h2{font-family:var(--f-display);font-size:18px;margin:0}
 .placa b{display:block;font-family:var(--f-display);font-size:30px;line-height:1.05}
 .placa span{display:block;font-weight:700;font-size:13px}
 .placa small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.p-faltam{border-left-color:var(--bad)}.p-respondido{border-left-color:var(--ok)}.p-liberado{border-left-color:var(--warn)}.p-aguardando{border-left-color:var(--bad)}.p-perdeu{border-left-color:var(--bad)}.p-sempdi{border-left-color:var(--neutro)}
+.p-faltam{border-left-color:var(--bad)}.p-respondido{border-left-color:var(--ok)}.p-liberado{border-left-color:var(--warn)}.p-aguardando{border-left-color:var(--bad)}.p-perdeu{border-left-color:var(--bad)}.p-sempdi,.p-ausente{border-left-color:var(--neutro)}
 
 /* barras */
 .barra{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--surface2)}
@@ -96,7 +96,7 @@ tr:last-child td{border-bottom:0}
 .c-respondido{background:var(--okbg);color:var(--ok)}
 .c-liberado{background:var(--warnbg);color:var(--warn)}
 .c-aguardando,.c-nao_feito,.c-nao_respondeu{background:var(--badbg);color:var(--bad)}
-.c-sem_pdi{background:var(--neutrobg);color:var(--muted)}
+.c-sem_pdi,.c-ausente{background:var(--neutrobg);color:var(--muted)}
 .nota{display:inline-block;min-width:48px;text-align:center;border-radius:8px;padding:4px 8px;font-weight:800;font-variant-numeric:tabular-nums}
 .n-a{background:var(--okbg);color:var(--ok)}.n-b{background:var(--warnbg);color:var(--warn)}.n-c{background:var(--badbg);color:var(--bad)}
 .traco{color:var(--muted)}
@@ -274,8 +274,8 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
   var dBr=function(iso){var p=String(iso||'').slice(0,10).split('-');return p.length===3?p[2]+'/'+p[1]:'';};
   var virg=function(n){return n.toFixed(1).replace('.',',');};
 
-  var GRUPO={respondido:'respondido',liberado:'liberado',aguardando:'aguardando',nao_feito:'perdeu',nao_respondeu:'perdeu',sem_pdi:'sempdi'};
-  var ORDEM={liberado:1,aguardando:2,nao_respondeu:3,nao_feito:4,sem_pdi:5,respondido:6};
+  var GRUPO={respondido:'respondido',liberado:'liberado',aguardando:'aguardando',nao_feito:'perdeu',nao_respondeu:'perdeu',sem_pdi:'sempdi',ausente:'ausente'};
+  var ORDEM={liberado:1,aguardando:2,nao_respondeu:3,nao_feito:4,sem_pdi:5,ausente:5.5,respondido:6};
 
   var S=null, AC=null, SEM='', F={g:'',sup:'',loja:'',q:'',nota:null}, SORT={c:'sit',d:1}, GESTAO=false, ACMAP=null, ACGER=null, ACSUP=null, ACP=null, GERD=null, SUPD=null, TIPO='vend';
 
@@ -305,8 +305,9 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     ger:{aba:'Gerentes',um:'gerente',plural:'gerentes',cond:'supervisor',aval:'gerente',Cond:'Supervisor',Aval:'Gerente'},
     sup:{aba:'Supervisores',um:'supervisor',plural:'supervisores',cond:'coordenação',aval:'supervisor',Cond:'Coordenação',Aval:'Supervisor'}
   };
-  function rotSit(s,t){ var T=TIPOS[t]; return {respondido:'Fez a prova',liberado:'Prova aberta',aguardando:T.Cond+' não fez o PDI',nao_feito:'PDI não feito no prazo',nao_respondeu:'Não respondeu no prazo',sem_pdi:'Sem PDI gerado'}[s]||s; }
-  function passoSit(s,t){ var T=TIPOS[t]; return {respondido:'Concluído',liberado:T.Aval+' responder a prova',aguardando:T.Cond+' fazer o PDI e liberar',nao_feito:'Prazo perdido ('+T.cond+')',nao_respondeu:'Prazo perdido ('+T.aval+')',sem_pdi:'Conferir o cadastro'}[s]||''; }
+  /* 28/12/2026 (Bruno): folga ou férias no dia do PDI não é "não feito": sai da conta e mostra o motivo (r.aus, do servidor) */
+  function rotSit(s,t,r){ var T=TIPOS[t]; return {ausente:'Sem PDI · '+(r&&r.aus?r.aus.txt:'fora da loja'),respondido:'Fez a prova',liberado:'Prova aberta',aguardando:T.Cond+' não fez o PDI',nao_feito:'PDI não feito no prazo',nao_respondeu:'Não respondeu no prazo',sem_pdi:'Sem PDI gerado'}[s]||s; }
+  function passoSit(s,t){ var T=TIPOS[t]; return {ausente:'Não conta como não feito',respondido:'Concluído',liberado:T.Aval+' responder a prova',aguardando:T.Cond+' fazer o PDI e liberar',nao_feito:'Prazo perdido ('+T.cond+')',nao_respondeu:'Prazo perdido ('+T.aval+')',sem_pdi:'Conferir o cadastro'}[s]||''; }
   function quando(){ return SEM===S.atual?'atual':'anterior'; }
   function fonte(t){ return t==='ger'?GERD:t==='sup'?SUPD:S; }
   function semanaDe(t,q){ var D=fonte(t); return D?(q==='anterior'?D.anterior:D.atual):''; }
@@ -316,10 +317,10 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     var D=fonte(t); if(!D) return [];
     var sem=semanaDe(t,q), L=(D.linhas||[]).filter(function(x){return x.semana===sem;});
     if(t==='ger') return L.map(function(x){ var f=x.ficha||{}, lj=String(x.loja);
-      return {tipo:t,chave:x.chave,nome:nm(x.gerente||f.gerente||'Gerente'),loja:lj,lojaNome:(AC&&AC.lojaNome&&AC.lojaNome[lj])||'',sup:supDe(lj)||nm(f.supervisor||''),sit:x.situacao||'sem_pdi',aval:x.aval||null,prazo:x.situacao==='aguardando'?(x.prazoFeito||''):(x.prazoAval||''),feito:x.feito_em||'',feitoPor:x.feito_por||'',q:x.questoes||null}; });
+      return {tipo:t,chave:x.chave,nome:nm(x.gerente||f.gerente||'Gerente'),loja:lj,lojaNome:(AC&&AC.lojaNome&&AC.lojaNome[lj])||'',sup:supDe(lj)||nm(f.supervisor||''),sit:x.aus?'ausente':(x.situacao||'sem_pdi'),aus:x.aus||null,aval:x.aval||null,prazo:x.situacao==='aguardando'?(x.prazoFeito||''):(x.prazoAval||''),feito:x.feito_em||'',feitoPor:x.feito_por||'',q:x.questoes||null}; });
     if(t==='sup') return L.filter(function(x){return S.perfil!=='sup'||x.meu;}).map(function(x){ var d=x.dados||{};
       return {tipo:t,chave:x.chave,nome:nm(x.supervisor),loja:'',lojaNome:d.carteira?d.carteira.lojas+' lojas na carteira':'',sup:nm(x.supervisor),sit:x.situacao||'sem_pdi',aval:x.aval||null,prazo:x.situacao==='aguardando'?(d.prazoFeito||''):(x.prazoAval||''),feito:x.feito_em||'',feitoPor:x.feito_por||'',q:x.questoes||null,plano:!!x.plano}; });
-    return L.map(function(l){ return {tipo:t,chave:l.chave,nome:nm(l.comp&&l.comp.nome?l.comp.nome:l.vendedor),loja:String(l.loja),lojaNome:(AC&&AC.lojaNome&&AC.lojaNome[String(l.loja)])||'',sup:supDe(l.loja),sit:l.situacao,aval:l.aval||null,prazo:l.prazo,feito:l.feito_em||'',feitoPor:l.feito_por||''}; });
+    return L.map(function(l){ return {tipo:t,chave:l.chave,nome:nm(l.comp&&l.comp.nome?l.comp.nome:l.vendedor),loja:String(l.loja),lojaNome:(AC&&AC.lojaNome&&AC.lojaNome[String(l.loja)])||'',sup:supDe(l.loja),sit:l.aus?'ausente':l.situacao,aus:l.aus||null,aval:l.aval||null,prazo:l.prazo,feito:l.feito_em||'',feitoPor:l.feito_por||''}; });
   }
   function linhasDaSemana(){
     if(ACMAP){ Object.keys(ACMAP).forEach(function(k){ ACMAP[k].forEach(function(x){ x.usado=false; }); }); }
@@ -337,8 +338,8 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
   }
   function notaDe(r){ return r.aval&&r.aval.total?r.aval.nota/r.aval.total*10:null; }
   function media(L){ var a=L.map(notaDe).filter(function(x){return x!=null;}); return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null; }
-  function conta(L){ var o={respondido:0,liberado:0,aguardando:0,perdeu:0,sempdi:0}; L.forEach(function(r){ o[GRUPO[r.sit]||'perdeu']++; }); return o; }
-  function validos(L){ return L.filter(function(r){return r.sit!=='sem_pdi';}); }
+  function conta(L){ var o={respondido:0,liberado:0,aguardando:0,perdeu:0,sempdi:0,ausente:0}; L.forEach(function(r){ o[GRUPO[r.sit]||'perdeu']++; }); return o; }
+  function validos(L){ return L.filter(function(r){return r.sit!=='sem_pdi'&&r.sit!=='ausente';}); }
 
   var REDUZ=false; try{ REDUZ=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
   var ENTRA=true;
@@ -410,6 +411,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     var base=comPdi.filter(function(r){return (!F.sup||r.sup===F.sup)&&(!F.loja||r.loja===F.loja);});
     var cBase=conta(base), n=base.length, pct=n?Math.round(cBase.respondido/n*100):0, med=media(base);
     var sem=TUDO.filter(function(r){return r.sit==='sem_pdi'&&(!F.sup||r.sup===F.sup)&&(!F.loja||r.loja===F.loja);}).length;
+    var fora=TUDO.filter(function(r){return r.sit==='ausente'&&(!F.sup||r.sup===F.sup)&&(!F.loja||r.loja===F.loja);}).length;
     var h=abas();
     var titulo=F.loja?'Loja '+F.loja:F.sup?'Carteira de '+F.sup:S.perfil==='sup'?'Sua carteira':S.perfil==='ger'?'Sua loja':'Rede Só Tintas';
     $('sub').textContent=titulo+' · semana de '+dBr(semanaDe(TIPO,quando()))+(S.agora?' · posição das '+String(S.agora).slice(11,16):'');
@@ -428,6 +430,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       ((((cBase.liberado?1:0)+(cBase.aguardando?1:0)+(cBase.perdeu?1:0))>1)?placa('faltam',cBase.liberado+cBase.aguardando+cBase.perdeu,'Ainda não fez','todos os pendentes juntos'):'')+
       (SEM===S.atual?placa('liberado',cBase.liberado,'Prova aberta','falta o '+T.aval+' responder')+placa('aguardando',cBase.aguardando,T.Cond+' não fez o PDI','a prova nem abriu'):'')+
       (cBase.perdeu||SEM!==S.atual?placa('perdeu',cBase.perdeu,'Perderam o prazo','não fizeram a tempo'):'')+
+      (fora?placa('ausente',fora,'De folga ou férias','não contam como não feito'):'')+
       (sem?placa('sempdi',sem,'Sem PDI gerado','conferir o cadastro'):'')+'</section>';
     h+=histograma(base)+destaques(base);
 
@@ -474,7 +477,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     if(TIPO==='hist'){ listaHist(); return; }
     var bl=$('limpar'); if(bl) bl.hidden=!(F.g||F.sup||F.loja||F.q||F.nota!=null);
     var T=TIPOS[TIPO], q=norm(F.q), L=TUDO_ATUAL.filter(function(r){
-      return (F.g?(F.g==='faltam'?(r.sit!=='respondido'&&r.sit!=='sem_pdi'):GRUPO[r.sit]===F.g):(q||r.sit!=='sem_pdi'))&&(!F.sup||r.sup===F.sup)&&(!F.loja||r.loja===F.loja)&&(F.nota==null||(notaDe(r)!=null&&Math.round(notaDe(r))===F.nota))&&(!q||norm(r.nome+' '+r.loja+' '+r.lojaNome).indexOf(q)>=0);
+      return (F.g?(F.g==='faltam'?(r.sit!=='respondido'&&r.sit!=='sem_pdi'&&r.sit!=='ausente'):GRUPO[r.sit]===F.g):(q||r.sit!=='sem_pdi'))&&(!F.sup||r.sup===F.sup)&&(!F.loja||r.loja===F.loja)&&(F.nota==null||(notaDe(r)!=null&&Math.round(notaDe(r))===F.nota))&&(!q||norm(r.nome+' '+r.loja+' '+r.lojaNome).indexOf(q)>=0);
     });
     var d=SORT.d, cmp={
       sit:function(a,b){return (ORDEM[a.sit]-ORDEM[b.sit])*d||(a.loja<b.loja?-1:1)||0;},
@@ -493,7 +496,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       L.map(function(r){ var nt=notaDe(r), sub=r.loja?'Loja '+r.loja+(r.lojaNome?' · '+r.lojaNome:''):r.lojaNome;
         return '<tr data-ficha="'+r.i+'"><td class="nome"><button type="button" class="nomeb" data-ficha="'+r.i+'"><b>'+esc(r.nome)+'</b></button><small>'+esc(sub)+'</small></td>'+
           (temSup?'<td class="csup">'+esc(r.sup)+'</td>':'')+
-          '<td class="csit"><span class="chip c-'+r.sit+'">'+esc(rotSit(r.sit,TIPO))+'</span></td>'+
+          '<td class="csit"><span class="chip c-'+r.sit+'">'+esc(rotSit(r.sit,TIPO,r))+'</span></td>'+
           '<td class="cpasso">'+esc(passoSit(r.sit,TIPO))+(r.prazo&&r.sit!=='respondido'?'<span class="prazo-l">prazo '+esc(prazoCurto(r.prazo))+'</span>':'')+'</td>'+
           '<td class="cnota">'+(nt!=null?'<span class="nota '+(nt>=8?'n-a':nt>=6?'n-b':'n-c')+'">'+r.aval.nota+'/'+r.aval.total+'</span>':'<span class="traco">—</span>')+'</td>'+
           (temApp?'<td class="capp" data-r="App">'+(r.app?'<span class="'+r.app.c+'">'+r.app.t+'</span>':'<span class="traco">—</span>')+'</td>':'')+'</tr>';
@@ -512,15 +515,15 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     if(nt!=null) h+='<div class="f-nota"><span class="nota grande '+(nt>=8?'n-a':nt>=6?'n-b':'n-c')+'">'+r.aval.nota+'/'+r.aval.total+'</span>'+(r.aval.mentor?'<span class="sub">Mentor '+r.aval.mentor.acertos+'/'+r.aval.mentor.total+(r.aval.mentor.titulo?' · '+esc(r.aval.mentor.titulo):'')+'</span>':'')+'</div>';
     h+='<ol class="tempo">'+
       et(r.chave?'ok':'',r.chave?'PDI gerado':'PDI não gerado','')+
-      et(feito?'ok':r.sit==='nao_feito'?'mal':'agora',feito?'PDI feito com '+(r.tipo==='sup'?'a ':'o ')+T.cond:r.sit==='nao_feito'?'PDI não feito no prazo':'Aguardando '+(r.tipo==='sup'?'a ':'o ')+T.cond,r.feito?(prazoCurto(r.feito)+(r.feitoPor?' · '+r.feitoPor:'')):'')+
+      et(r.aus?'':feito?'ok':r.sit==='nao_feito'?'mal':'agora',r.aus?rotSit(r.sit,r.tipo,r)+' (não conta como não feito)':feito?'PDI feito com '+(r.tipo==='sup'?'a ':'o ')+T.cond:r.sit==='nao_feito'?'PDI não feito no prazo':'Aguardando '+(r.tipo==='sup'?'a ':'o ')+T.cond,r.feito?(prazoCurto(r.feito)+(r.feitoPor?' · '+r.feitoPor:'')):'')+
       et(resp?'ok':r.sit==='nao_respondeu'?'mal':r.sit==='liberado'?'agora':'',resp?'Prova respondida':r.sit==='nao_respondeu'?'Não respondeu no prazo':'Responder a prova',r.prazo&&!resp?'prazo '+prazoCurto(r.prazo):'')+
     '</ol>';
-    if(!resp&&!perdeu&&r.sit!=='sem_pdi') h+='<div class="alerta">Próximo passo: '+esc(passoSit(r.sit,r.tipo))+'.</div>';
+    if(!resp&&!perdeu&&!r.aus&&r.sit!=='sem_pdi') h+='<div class="alerta">Próximo passo: '+esc(passoSit(r.sit,r.tipo))+'.</div>';
     if(r.app) h+='<p class="sub" style="margin:0">App: <span class="'+r.app.c+'">'+r.app.t+'</span></p>';
     var pe=(temProva(r)?'<button type="button" class="btn" data-'+(r.tipo==='vend'?'prova="'+esc(r.chave)+'"':'revisao="'+r.i+'"')+'>Ver prova</button>':'')+
            (r.chave&&podePrazo()&&!resp&&r.sit!=='sem_pdi'?'<button type="button" class="btn2" data-prazotipo="'+r.tipo+'" data-prazochave="'+esc(r.chave)+'">Ajustar prazo</button>':'');
     if(pe) h+='<div class="m-pe">'+pe+'</div>';
-    abrirDlg(r.nome,(r.loja?'Loja '+r.loja+(r.lojaNome?' · '+r.lojaNome:''):r.lojaNome)+' · '+rotSit(r.sit,r.tipo),h);
+    abrirDlg(r.nome,(r.loja?'Loja '+r.loja+(r.lojaNome?' · '+r.lojaNome:''):r.lojaNome)+' · '+rotSit(r.sit,r.tipo,r),h);
   }
   /* gerente e supervisor: o servidor já devolve a correção depois que a pessoa responde */
   function verRevisao(i){
@@ -553,7 +556,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     if(!L.length){ toast('Ninguém pendente nesse filtro.'); return; }
     L.sort(function(a,b){return (a.loja<b.loja?-1:a.loja>b.loja?1:0)||(norm(a.nome)<norm(b.nome)?-1:1);});
     var pz=textoPrazo(prazoMax(L)).t, tx='*Provas pendentes · '+TIPOS[TIPO].aba+' · semana de '+dBr(semanaDe(TIPO,'atual'))+'*\n'+(pz?pz+'\n':'')+'\n'+
-      L.map(function(r){return '• '+(r.loja?r.loja+' · ':'')+r.nome+' — '+rotSit(r.sit,TIPO);}).join('\n');
+      L.map(function(r){return '• '+(r.loja?r.loja+' · ':'')+r.nome+' — '+rotSit(r.sit,TIPO,r);}).join('\n');
     var ok=function(){ toast(L.length+(L.length===1?' pendência copiada.':' pendências copiadas.')+' Cole no WhatsApp.'); };
     var alt=function(){ var a=document.createElement('textarea'); a.value=tx; document.body.appendChild(a); a.select(); var f=false; try{f=document.execCommand('copy');}catch(e){} a.remove(); if(f) ok(); else toast('Não consegui copiar neste aparelho.'); };
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(tx).then(ok,alt); else alt();
@@ -761,7 +764,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     $('lista').innerHTML='<table><thead><tr>'+th('nome','Pessoa')+th('sit','Fez')+th('nota','Média')+'<th style="padding:8px">Semana a semana</th></tr></thead><tbody>'+L.map(function(p){ return '<tr data-ficha="'+p.i+'"><td class="nome"><button type="button" class="nomeb" data-ficha="'+p.i+'"><b>'+esc(p.nome)+'</b></button><small>'+(p.loja?'Loja '+esc(p.loja)+(p.ln?' · '+esc(p.ln):''):'')+'</small></td><td class="cpasso"><b>'+p.f+'</b> de '+p.n+'</td><td class="cnota">'+(p.m!=null?'<span class="nota '+(p.m>=8?'n-a':p.m>=6?'n-b':'n-c')+'">'+virg(p.m)+'</span>':'<span class="traco">—</span>')+'</td><td class="capp"><span class="spark" aria-hidden="true">'+H.semanas.map(function(s){ var x=p.sem[s]; return '<i class="'+(!x?'nd':!x.f?'nf':x.a>=8?'a':x.a>=6?'b':'c')+'" style="height:'+(x&&x.f?Math.max(18,x.a*10):x?12:6)+'%" title="'+dBr(s)+'"></i>'; }).join('')+'</span></td></tr>'; }).join('')+'</tbody></table>';
   }
   function fichaHist(p){
-    abrirDlg(p.nome,(p.loja?'Loja '+p.loja+(p.ln?' · '+p.ln+' · ':' · '):'')+p.f+' de '+p.n+' provas feitas'+(p.m!=null?' · média '+virg(p.m):''),'<ol class="tempo">'+H.semanas.filter(function(s){return p.sem[s];}).slice().reverse().map(function(s){ var x=p.sem[s]; return '<li class="'+(x.f?(x.a>=6?'ok':'mal'):'')+'"><b>Semana de '+dBr(s)+'</b><small>'+(x.f?'Nota '+virg(x.a):'Não respondida')+'</small></li>'; }).join('')+'</ol>');
+    abrirDlg(p.nome,(p.loja?'Loja '+p.loja+(p.ln?' · '+p.ln+' · ':' · '):'')+p.f+' de '+p.n+' provas feitas'+(p.m!=null?' · média '+virg(p.m):''),'<ol class="tempo">'+H.semanas.filter(function(s){return p.sem[s];}).slice().reverse().map(function(s){ var x=p.sem[s]; return '<li class="'+(x.f?(x.a>=6?'ok':'mal'):'')+'"><b>Semana de '+dBr(s)+'</b><small>'+(x.f?'Nota '+virg(x.a):'Não respondida')+'</small></li>'; }).join('')+H.fora.filter(function(x){return x.t===HT&&x.lj===p.loja&&norm(x.nome)===norm(p.nome);}).map(function(x){return '<li><b>Semana de '+dBr(x.s)+'</b><small>'+esc(x.aus.txt)+' · não conta</small></li>';}).join('')+'</ol>');
   }
 
   /* ═══ RELATÓRIO — PDF da Central de Provas: geral, por supervisor ou por loja, no recorte do crachá ═══ */
@@ -769,7 +772,8 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
   function rCarrega(src){ if(src===R_LIB_H2C&&typeof html2canvas!=='undefined') return Promise.resolve(); if(src===R_LIB_PDF&&window.jspdf&&window.jspdf.jsPDF) return Promise.resolve();
     return R_LIBS[src]||(R_LIBS[src]=new Promise(function(ok,erro){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ delete R_LIBS[src]; erro(new Error('sem internet para carregar o gerador de PDF')); }; document.head.appendChild(s); })); }
   function prepH(j){ var ORG={}; (ACP||[]).forEach(function(p){ var k=cod3(p.loja); if(p.loja&&!ORG[k]) ORG[k]={sup:p.sup||'',nome:p.lojaNome||''}; });
-    (j.linhas||[]).forEach(function(x){ x.lj=x.l?cod3(x.l):''; x.sp=x.t==='sup'?nm(x.n):((ORG[x.lj]||{}).sup||''); x.ln=(ORG[x.lj]||{}).nome||''; x.nome=nm(x.n); }); return j; }
+    (j.linhas||[]).forEach(function(x){ x.lj=x.l?cod3(x.l):''; x.sp=x.t==='sup'?nm(x.n):((ORG[x.lj]||{}).sup||''); x.ln=(ORG[x.lj]||{}).nome||''; x.nome=nm(x.n); });
+    j.fora=(j.linhas||[]).filter(function(x){return x.aus&&!x.f;}); j.linhas=(j.linhas||[]).filter(function(x){return !x.aus||x.f;}); return j; }
   function rGarantir(op){ var P=[];
     if((op.trilha||op.gerFicha)&&!MT) P.push(Promise.all([STDados.chamar('mentorLer'),STDados.chamar('conteudoLer').catch(function(){return null;}),carregaBase()]).then(function(rs){ if(rs[0]&&rs[0].ok&&!MT) MT=montarDadosTrilha(rs[0],rs[1]); }).catch(function(){}));
     if(op.avulsas&&!AV) P.push(STDados.chamar('avulsaResultados').then(function(j){ if(j&&j.ok&&!AV){ AV=j; if(!AV_SEL&&AV.provas.length) AV_SEL=AV.provas[AV.provas.length-1].id; } }).catch(function(){}));
@@ -796,7 +800,8 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     var usados=[], SEM=[]; cru('vend','atual').forEach(function(r){ var p=acharPessoa(r.loja,r.nome); if(p) usados.push(p); });
     if(ACMAP) Object.keys(ACMAP).forEach(function(k){ ACMAP[k].forEach(function(x){ if(usados.indexOf(x)<0&&x.p) SEM.push({tipo:'vend',nome:nm(x.p.nome),loja:String(x.p.loja),lojaNome:x.p.lojaNome||'',sup:x.p.sup||'',sit:'sem_pdi',aval:null}); }); });
     SEM=SEM.filter(ok);
-    return {V:V,G:G,SP:SP,SEM:SEM,T:T,HH:HH,HG:HG,AVL:AVL,cV:conta(V),cG:conta(G),cS:conta(SP),mV:media(V),mG:media(G)}; }
+    var AUS=V.concat(G).filter(function(r){return r.sit==='ausente';}); V=validos(V); G=G.filter(function(r){return r.sit!=='ausente';});
+    return {V:V,G:G,SP:SP,SEM:SEM,AUS:AUS,T:T,HH:HH,HG:HG,AVL:AVL,cV:conta(V),cG:conta(G),cS:conta(SP),mV:media(V),mG:media(G)}; }
   /* 16/11/2026 (Bruno): o relatório escolhe os cargos. Prova da semana existe para
      vendedor, gerente e supervisor; assistente comercial e auxiliar aparecem
      onde têm prova — a Trilha Mentor. "Operador de caixa" é assistente comercial. */
@@ -804,14 +809,15 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     if(/supervis/.test(c)) return 'sup'; if(/gerente/.test(c)) return 'ger'; if(/assist|caixa/.test(c)) return 'ass'; if(/auxil/.test(c)) return 'aux'; return 'vend'; }
   function rDados(E,op){ var D=rDados0(E), cg=(op&&op.cg)||null; D.cg=cg; if(!cg) return D;
     var f=function(r){ return cg[rFam(r)]!==false; };
-    if(cg.vend===false){ D.V=[]; D.SEM=[]; D.HH=[]; } if(cg.ger===false){ D.G=[]; D.HG=[]; } if(cg.sup===false) D.SP=[];
+    if(cg.vend===false){ D.V=[]; D.SEM=[]; D.HH=[]; } if(cg.ger===false){ D.G=[]; D.HG=[]; } if(cg.sup===false) D.SP=[]; D.AUS=D.AUS.filter(f);
     D.T=D.T.filter(f); D.AVL=D.AVL.map(function(x){ var L=x.L.filter(f); return {P:x.P,L:L,c:ctAv(L)}; }).filter(function(x){return x.L.length;});
     D.cV=conta(D.V); D.cG=conta(D.G); D.cS=conta(D.SP); D.mV=media(D.V); D.mG=media(D.G); return D; }
   function rCargo(r){ var T=TIPOS[r.tipo||'vend']||TIPOS.vend; return T.Aval; }
   function rNomes(D,op){
-    var todos=D.V.concat(D.G).concat(D.SP).concat(D.SEM||[]), ord=function(a,b){ var la=a.loja||'zzz', lb=b.loja||'zzz'; return (la<lb?-1:la>lb?1:0)||(norm(a.nome)<norm(b.nome)?-1:1); };
+    var todos=D.V.concat(D.G).concat(D.SP).concat(D.SEM||[]).concat(D.AUS||[]), ord=function(a,b){ var la=a.loja||'zzz', lb=b.loja||'zzz'; return (la<lb?-1:la>lb?1:0)||(norm(a.nome)<norm(b.nome)?-1:1); };
     return [['respondido','Quem fez a prova','fizeram','ok','✅'],['liberado','Prova aberta: falta responder','com a prova aberta','wn','📝'],
             ['aguardando','Esperando o PDI: a prova nem abriu','esperando o PDI','bd','⏳'],['perdeu','Perdeu o prazo','perderam o prazo','bd','❌'],
+            ['ausente','De folga ou férias no dia do PDI: não conta como não feito','de folga ou férias','','📅'],
             ['sempdi','Sem PDI gerado: conferir o cadastro','sem PDI gerado','','⚠️']]
       .map(function(g){ return {k:g[0],tit:g[1],curto:g[2],cor:g[3],ic:g[4],L:todos.filter(function(r){ return (GRUPO[r.sit]||'perdeu')===g[0]; }).sort(ord)}; }).filter(function(g){ return !op||!op.sit||op.sit[g.k]!==false; }); }
   function rLeitura(E,D){ var L=[], c=D.cV, n=D.V.length;
@@ -844,7 +850,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       b('<h3>Nomes por situação</h3><p class="r-p">'+(tot?NM.filter(function(g){return g.L.length;}).map(function(g){return g.L.length+' '+g.curto;}).join(' · ')+'. Vendedores, gerentes e supervisores, na ordem das lojas.':'Nenhuma prova gerada neste recorte nesta semana.')+'</p>');
       NM.forEach(function(g){
         if(g.k==='respondido') t(g.tit+' ('+g.L.length+')',['Pessoa','Cargo','Loja','Nota'],g.L.map(function(r){ var n2=notaDe(r); return [{v:r.nome,b:1},rCargo(r),r.loja||'—',n2!=null?{v:r.aval.nota+'/'+r.aval.total,c:n2>=8?'ok':n2>=6?'wn':'bd'}:'—']; }));
-        else t(g.tit+' ('+g.L.length+')',['Pessoa','Cargo','Loja','Situação','Próximo passo'],g.L.map(function(r){ var tp=r.tipo||'vend'; return [{v:r.nome,b:1},rCargo(r),r.loja||'—',{v:rotSit(r.sit,tp),c:g.cor},passoSit(r.sit,tp)]; }));
+        else t(g.tit+' ('+g.L.length+')',['Pessoa','Cargo','Loja','Situação','Próximo passo'],g.L.map(function(r){ var tp=r.tipo||'vend'; return [{v:r.nome,b:1},rCargo(r),r.loja||'—',{v:rotSit(r.sit,tp,r),c:g.cor},passoSit(r.sit,tp)]; }));
       });
     }
     if(E.tipo==='ger'){
@@ -853,7 +859,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       t('Ficha do gerente: '+E.g,['Ponto','Resultado','Leitura'],[
         [{v:'Conduziu o PDI semanal dos vendedores',b:1},{v:feitosG+' de '+D.V.length,c:sitC(D.V.length?feitosG/D.V.length>=.8:null)},D.V.length?(feitosG===D.V.length?'Ritual completo nesta semana.':(D.V.length-feitosG)+' vendedor(es) ainda esperam o PDI.'):'Sem PDI de vendedor gerado.'],
         [{v:'Vendedores que fizeram a prova',b:1},{v:D.cV.respondido+' de '+D.V.length+(D.mV!=null?' · média '+virg(D.mV):''),c:sitC(D.V.length?D.cV.respondido/D.V.length>=.7:null)},D.mV!=null&&D.mV<7?'Notas baixas: o PDI foi feito, mas não ficou claro para a equipe.':''],
-        [{v:'Prova do próprio gerente (semana)',b:1},{v:g?(g.aval?g.aval.nota+'/'+g.aval.total:rotSit(g.sit,'ger')):'—',c:g?(g.aval?(notaDe(g)>=7?'ok':'wn'):'bd'):''},g&&!g.aval?passoSit(g.sit,'ger')+'.':''],
+        [{v:'Prova do próprio gerente (semana)',b:1},{v:g?(g.aval?g.aval.nota+'/'+g.aval.total:rotSit(g.sit,'ger',g)):'—',c:g?(g.aval?(notaDe(g)>=7?'ok':'wn'):'bd'):''},g&&!g.aval?passoSit(g.sit,'ger')+'.':''],
         [{v:'Provas do gerente no histórico',b:1},{v:H?hgF.length+' de '+D.HG.length+(hgF.length?' · média '+virg(hgF.reduce(function(a,x){return a+x.a;},0)/hgF.length):''):'—',c:H&&D.HG.length?sitC(hgF.length/D.HG.length>=.7):''},H&&D.HG.length&&!hgF.length?'Nenhuma prova respondida: conferir se o supervisor marca o "Fiz o PDI com o gerente".':''],
         [{v:'Trilha Mentor do gerente',b:1},{v:mt?MT_ROT[mt.sit]+' · '+mt.feitos+'/'+mt.total+' módulos':'—',c:mt?(mt.sit==='aprovado'?'ok':mt.sit==='andamento'?'wn':'bd'):''},mt&&mt.sit==='nao_iniciou'?'O exemplo vem de cima: o gerente que não estuda não cobra a equipe.':''],
         [{v:'Trilha Mentor da equipe',b:1},{v:tq?tq.aprovado+(tq.aprovado===1?' aprovado de ':' aprovados de ')+D.T.length:'—',c:tq?sitC(tq.aprovado/D.T.length>=.5):''},tq&&tq.nao_iniciou?tq.nao_iniciou+(tq.nao_iniciou===1?' não iniciou.':' não iniciaram.'):'']]);
@@ -868,23 +874,23 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       if(E.tipo!=='loja'){ var LJ={}; D.V.concat(D.G).forEach(function(r){ var k=cod3(r.loja); (LJ[k]=LJ[k]||{v:[],g:[],nome:r.lojaNome,sup:r.sup})[r.tipo==='ger'?'g':'v'].push(r); if(!LJ[k].nome) LJ[k].nome=r.lojaNome; });
         t('Provas semanais por loja (mais atrasadas primeiro)',['Loja'].concat(E.tipo==='geral'?['Supervisor']:[]).concat(['Vendedores fizeram','Média','Esperando o gerente','Prova do gerente']).concat(ct?['Trilha aprovados']:[]),
           Object.keys(LJ).map(function(k){ var x=LJ[k], c=conta(x.v), m=media(x.v), g=x.g[0], tt=D.T.filter(function(r){return r.loja===k;});
-            return {p:x.v.length?c.respondido/x.v.length:1,r:[{v:k+(x.nome?' · '+x.nome:''),b:1}].concat(E.tipo==='geral'?[x.sup||'—']:[]).concat([c.respondido+' de '+x.v.length,m!=null?virg(m):'—',c.aguardando||'—',g?(g.aval?g.aval.nota+'/'+g.aval.total:rotSit(g.sit,'ger')):'—']).concat(ct?[ctMT(tt).aprovado+' de '+tt.length]:[])}; })
+            return {p:x.v.length?c.respondido/x.v.length:1,r:[{v:k+(x.nome?' · '+x.nome:''),b:1}].concat(E.tipo==='geral'?[x.sup||'—']:[]).concat([c.respondido+' de '+x.v.length,m!=null?virg(m):'—',c.aguardando||'—',g?(g.aval?g.aval.nota+'/'+g.aval.total:rotSit(g.sit,'ger',g)):'—']).concat(ct?[ctMT(tt).aprovado+' de '+tt.length]:[])}; })
           .sort(function(a,b){return a.p-b.p;}).map(function(x){return x.r;})); }
       var pend=D.V.filter(function(r){return r.sit==='aguardando'||r.sit==='liberado'||r.sit==='nao_feito'||r.sit==='nao_respondeu';}).sort(function(a,b){return (a.loja<b.loja?-1:a.loja>b.loja?1:0)||(ORDEM[a.sit]-ORDEM[b.sit]);});
-      t('Pendências desta semana: vendedores ('+pend.length+')',['Vendedor','Loja','Situação','Próximo passo'],pend.map(function(r){ return [{v:r.nome,b:1},r.loja,{v:rotSit(r.sit,'vend'),c:r.sit==='liberado'?'wn':'bd'},passoSit(r.sit,'vend')]; }));
+      t('Pendências desta semana: vendedores ('+pend.length+')',['Vendedor','Loja','Situação','Próximo passo'],pend.map(function(r){ return [{v:r.nome,b:1},r.loja,{v:rotSit(r.sit,'vend',r),c:r.sit==='liberado'?'wn':'bd'},passoSit(r.sit,'vend')]; }));
       var gp=D.G.concat(D.SP).filter(function(r){return r.sit!=='respondido';});
-      t('Pendências desta semana: gestores ('+gp.length+')',['Gestor','Cargo','Situação','Próximo passo'],gp.map(function(r){ return [{v:r.nome+(r.loja?' ('+r.loja+')':''),b:1},TIPOS[r.tipo].Aval,{v:rotSit(r.sit,r.tipo),c:r.sit==='liberado'?'wn':'bd'},passoSit(r.sit,r.tipo)]; }));
+      t('Pendências desta semana: gestores ('+gp.length+')',['Gestor','Cargo','Situação','Próximo passo'],gp.map(function(r){ return [{v:r.nome+(r.loja?' ('+r.loja+')':''),b:1},TIPOS[r.tipo].Aval,{v:rotSit(r.sit,r.tipo,r),c:r.sit==='liberado'?'wn':'bd'},passoSit(r.sit,r.tipo)]; }));
       var nt=D.V.filter(function(r){return notaDe(r)!=null;}), alta=nt.filter(function(r){return notaDe(r)>=9;}), baixa=nt.filter(function(r){return notaDe(r)<6;});
       if(alta.length||baixa.length) b('<h3>Destaques da semana</h3><div class="r-duo"><div><b class="ok">Quadro de honra (nota 9 ou mais)</b><p>'+(alta.map(function(r){return esc(r.nome)+' ('+r.loja+') '+r.aval.nota+'/'+r.aval.total;}).join(' · ')||'ninguém ainda')+'</p></div><div><b class="bd">Para reforçar (abaixo de 6)</b><p>'+(baixa.map(function(r){return esc(r.nome)+' ('+r.loja+') '+r.aval.nota+'/'+r.aval.total;}).join(' · ')||'ninguém')+'</p></div></div>');
-      if(op.nominal) t('Todos os vendedores',['Vendedor','Loja','Situação','Nota','App'],D.V.slice().sort(function(a,b){return (a.loja<b.loja?-1:a.loja>b.loja?1:0)||(norm(a.nome)<norm(b.nome)?-1:1);}).map(function(r){ var n2=notaDe(r); return [{v:r.nome,b:1},r.loja,rotSit(r.sit,'vend'),n2!=null?{v:r.aval.nota+'/'+r.aval.total,c:n2>=8?'ok':n2>=6?'wn':'bd'}:'—',r.app?r.app.t:'—']; }));
+      if(op.nominal) t('Todos os vendedores',['Vendedor','Loja','Situação','Nota','App'],D.V.concat(D.AUS.filter(function(r){return r.tipo==='vend';})).sort(function(a,b){return (a.loja<b.loja?-1:a.loja>b.loja?1:0)||(norm(a.nome)<norm(b.nome)?-1:1);}).map(function(r){ var n2=notaDe(r); return [{v:r.nome,b:1},r.loja,rotSit(r.sit,'vend',r),n2!=null?{v:r.aval.nota+'/'+r.aval.total,c:n2>=8?'ok':n2>=6?'wn':'bd'}:'—',r.app?r.app.t:'—']; }));
     }
     /* Quem ainda não fez: um corte só, por loja, juntando prova da semana,
        Trilha Mentor e avulsas. Serve sozinho — dá para desmarcar todo o resto
        e sair só com a lista de cobrança. */
     if(op.faltam){
       var FX=[], addFX=function(r,oq,sit,passo){ FX.push({loja:r.loja||'',nome:r.nome,cargo:r.cargo||(TIPOS[r.tipo]?TIPOS[r.tipo].Aval:''),o:oq,s:sit,p:passo}); };
-      D.V.filter(function(r){return r.sit!=='respondido'&&r.sit!=='sem_pdi';}).forEach(function(r){ addFX(r,'Prova da semana',rotSit(r.sit,'vend'),passoSit(r.sit,'vend')); });
-      D.G.concat(D.SP).filter(function(r){return r.sit!=='respondido'&&r.sit!=='sem_pdi';}).forEach(function(r){ addFX(r,'Prova da semana',rotSit(r.sit,r.tipo),passoSit(r.sit,r.tipo)); });
+      D.V.filter(function(r){return r.sit!=='respondido'&&r.sit!=='sem_pdi';}).forEach(function(r){ addFX(r,'Prova da semana',rotSit(r.sit,'vend',r),passoSit(r.sit,'vend')); });
+      D.G.concat(D.SP).filter(function(r){return r.sit!=='respondido'&&r.sit!=='sem_pdi';}).forEach(function(r){ addFX(r,'Prova da semana',rotSit(r.sit,r.tipo,r),passoSit(r.sit,r.tipo)); });
       D.T.filter(function(r){return r.sit==='nao_iniciou'||r.sit==='refazer';}).forEach(function(r){ addFX(r,'Trilha Mentor',MT_ROT[r.sit],r.sit==='nao_iniciou'?'Abrir a trilha e fazer o primeiro módulo':'Refazer o módulo que travou'); });
       D.AVL.forEach(function(x){ x.L.filter(function(r){return r.sit==='pendente'||r.sit==='perdeu';}).forEach(function(r){ addFX(r,'Avulsa: '+x.P.titulo,AV_ROT[r.sit],r.sit==='pendente'?('Responder até '+pzAv(x.P.prazo)):'Prazo vencido: reabrir ou justificar'); }); });
       /* A mesma pessoa pode cair aqui duas vezes (semana e trilha) e o cargo vem
@@ -986,7 +992,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
       '<div class="campo"><label for="rEsc">Abrangência</label><select id="rEsc">'+EE.map(function(e,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(e.t)+'</option>';}).join('')+'</select></div>'+
       '<fieldset class="campo"><legend>Cargos '+mk('rc')+'</legend>'+cx('rc','sup','Supervisão')+cx('rc','ger','Gerente')+cx('rc','vend','Vendedor')+cx('rc','ass','Assistente Comercial')+cx('rc','aux','Auxiliar')+
         '<p class="sub" style="margin:2px 0 0">Assistente e Auxiliar não têm prova da semana: entram na Trilha Mentor.</p></fieldset>'+
-      '<fieldset class="campo"><legend>Nomes por situação '+mk('rn')+'</legend>'+cx('rn','respondido','Quem fez a prova (com a nota)')+cx('rn','liberado','Prova aberta: falta responder')+cx('rn','aguardando','Esperando o PDI: a prova nem abriu')+cx('rn','perdeu','Perdeu o prazo')+cx('rn','sempdi','Sem PDI gerado')+'</fieldset>'+
+      '<fieldset class="campo"><legend>Nomes por situação '+mk('rn')+'</legend>'+cx('rn','respondido','Quem fez a prova (com a nota)')+cx('rn','liberado','Prova aberta: falta responder')+cx('rn','aguardando','Esperando o PDI: a prova nem abriu')+cx('rn','perdeu','Perdeu o prazo')+cx('rn','ausente','De folga ou férias no dia do PDI')+cx('rn','sempdi','Sem PDI gerado')+'</fieldset>'+
       '<fieldset class="campo"><legend>Outros blocos '+mk('ro')+'</legend>'+ck('cons','Leitura do consultor (dos números às ações)',1)+ck('sem','Provas da semana: situação, pendências e destaques',1)+ck('trilha','Trilha Mentor',1)+ck('avulsas','Provas avulsas',1)+ck('hist','Histórico e acerto por tema',1)+ck('tema','Acerto por tema detalhado (por grupo e quem mais erra)',1)+ck('faltam','Quem ainda não fez (lista para cobrança)',0)+ck('nominal','Lista nominal completa (todas as pessoas)',0)+'</fieldset>'+
       '<p class="sub" id="rSt" role="status" style="margin:0"></p><div class="m-pe"><button type="button" class="btn2" data-rtexto="1">Texto para WhatsApp</button><button type="button" class="btn2" data-rbaixar="1">Salvar PDF</button><button type="button" class="btn" data-rzap="1">Enviar PDF</button></div><div id="rPrev" class="r-prev"></div>');
     Array.prototype.forEach.call(document.querySelectorAll('[data-rgrupo]'),function(bt){ bt.onclick=function(){ var on=bt.getAttribute('data-rv')==='1';
@@ -1029,7 +1035,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
   /* ── prova completa: perguntas, resposta do vendedor e gabarito (coordenação, supervisor e, depois da resposta ou do prazo, o gerente da loja) ── */
   function verProva(chave){
     var r=TUDO_ATUAL.filter(function(x){return x.chave===chave;})[0]; if(!r) return;
-    abrirDlg(r.nome,'Loja '+r.loja+(r.lojaNome?' · '+r.lojaNome:'')+' · '+rotSit(r.sit,'vend'),'<p class="sub">Carregando a prova…</p>');
+    abrirDlg(r.nome,'Loja '+r.loja+(r.lojaNome?' · '+r.lojaNome:'')+' · '+rotSit(r.sit,'vend',r),'<p class="sub">Carregando a prova…</p>');
     STDados.chamar('semanaProva',{chave:chave}).then(function(j){
       if(!j||!j.ok) throw new Error((j&&j.erro)||'O servidor não respondeu.');
       if(!$('dlg').open) return;
@@ -1058,7 +1064,7 @@ circle.arco{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
     var lista=function(t){ var L=ord(A[t]);
       return '<div class="campo" id="c_'+t+'" hidden><div class="pz-top"><label>Marque os '+PZ_T[t][1]+'</label><span><button type="button" class="pzlk" data-pzmarca="'+t+'">Marcar todos</button><button type="button" class="pzlk" data-pzlimpa="'+t+'">Limpar</button></span></div>'+
         (L.length>12?'<input type="search" class="pzbusca" data-pzbusca="'+t+'" placeholder="Buscar por nome ou loja" aria-label="Buscar '+PZ_T[t][1]+'">':'')+
-        '<div class="pzlista">'+(L.length?L.map(function(x){ return '<label class="opc" data-b="'+esc(norm((x.loja||'')+' '+x.nome+' '+(x.lojaNome||'')))+'"><input type="checkbox" name="pzk" data-t="'+t+'" value="'+esc(x.chave)+'"'+(r&&x.chave===chave?' checked':'')+'> <span>'+(x.loja?esc(x.loja)+' · ':'')+esc(x.nome)+'</span><small class="pzn">'+esc(rotSit(x.sit,t))+'</small></label>'; }).join(''):'<p class="sub" style="margin:0">Ninguém com prova pendente.</p>')+'</div></div>'; };
+        '<div class="pzlista">'+(L.length?L.map(function(x){ return '<label class="opc" data-b="'+esc(norm((x.loja||'')+' '+x.nome+' '+(x.lojaNome||'')))+'"><input type="checkbox" name="pzk" data-t="'+t+'" value="'+esc(x.chave)+'"'+(r&&x.chave===chave?' checked':'')+'> <span>'+(x.loja?esc(x.loja)+' · ':'')+esc(x.nome)+'</span><small class="pzn">'+esc(rotSit(x.sit,t,x))+'</small></label>'; }).join(''):'<p class="sub" style="margin:0">Ninguém com prova pendente.</p>')+'</div></div>'; };
     var tot=A.sup.length+A.ger.length+A.vend.length;
     abrirDlg('Ajustar prazo da avaliação','Semana de '+dBr(SEM),
       '<div class="campo"><label for="pzData">Novo prazo</label><input id="pzData" type="datetime-local" value="'+valorPadrao()+'"></div>'+

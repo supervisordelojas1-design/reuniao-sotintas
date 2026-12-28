@@ -11149,7 +11149,7 @@ button[id^="ov"][id$="Fechar"]:hover{transform:translateY(-1px);box-shadow:0 6px
       STDados.chamar('pdi').then(function(j){
         if(!j||!j.ok) return; var hoje=new Date(); hoje=new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().slice(0,10);
         var em7=new Date(Date.now()+7*864e5); em7=new Date(em7.getTime()-em7.getTimezoneOffset()*60000).toISOString().slice(0,10);
-        var R=Object.keys(j.acomp||{}).map(function(ch){ return j.acomp[ch]; }).filter(function(r){ return r&&r.prox; });
+        var R=Object.keys(j.acomp||{}).map(function(ch){ var r=j.acomp[ch], a=(j.ausProx||{})[ch]; return r&&{prox:a?a.d:r.prox}; }).filter(function(r){ return r&&r.prox; });   /* 28/12/2026: revisão em folga/férias vale no 1º dia de volta */
         var n=R.filter(function(r){ return r.prox<hoje; }).length, sem=R.filter(function(r){ return r.prox>=hoje&&r.prox<=em7; }).length;
         try{ sessionStorage.setItem(k,JSON.stringify({n:n,em:Date.now()})); }catch(e){}
         marcar(n); alertaPdi(n,sem);

@@ -1,0 +1,62 @@
+/* ==========================================================================
+   28/12/2026: leitura da escala no Servidor do Painel - BANCO, para o PDI.
+   Cópia das funções de escala.gs (Servidor PDI) que dizem quem está fora em
+   cada dia; aqui a planilha PDI_SOTINTAS é aberta pelo id. Mudou lá, mude aqui.
+   ========================================================================== */
+var ESC_ABA = 'ESCALA', ESC_ABA_CFG = 'ESCALA_CFG';
+var ESC_AUS_ = null, ESC_D6_ = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+function escAusDados_() {
+  if (ESC_AUS_) return ESC_AUS_;
+  var ss = SpreadsheetApp.openById(RS_PDI_ID), S = {}, C = {};
+  var a = ss.getSheetByName(ESC_ABA);
+  if (a && a.getLastRow() > 1) a.getRange(2, 1, a.getLastRow() - 1, 3).getValues().forEach(function (l) {
+    try { var sem = l[1] instanceof Date ? Utilities.formatDate(l[1], 'America/Sao_Paulo', 'yyyy-MM-dd') : String(l[1]); S[escLoja_(l[0]) + '|' + sem] = JSON.parse(l[2]).folga || {}; } catch (e) {}
+  });
+  var g = ss.getSheetByName(ESC_ABA_CFG);
+  if (g && g.getLastRow() > 1) g.getRange(2, 1, g.getLastRow() - 1, 2).getValues().forEach(function (l) {
+    if (String(l[0]) === '_perfis') return;
+    try { C[escLoja_(l[0])] = JSON.parse(l[1]); } catch (e) {}
+  });
+  return (ESC_AUS_ = { S: S, C: C });
+}
+function escLoja_(c) { var m = String(c == null ? '' : c).match(/\d+/); return ('00' + (m ? Number(m[0]) : '')).slice(-3); }
+function escDia_(iso, n) { var p = String(iso).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function escSeg_(iso) { var p = String(iso).split('-'), w = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); return escDia_(iso, -((w + 6) % 7)); }
+function escAus_(loja, nome, de, ate) {
+  var D = escAusDados_(), lj = escLoja_(loja), cfg = D.C[lj] || {}, off = [], sem = [], sabs = [], eu = function (e) { return mesmo_(e.n, nome); };
+  var fer = (cfg.ferias || []).filter(eu), ban = (cfg.banco || []).filter(eu), rem = (cfg.rem || []).filter(eu);
+  for (var s = escSeg_(de); s <= ate; s = escDia_(s, 7)) {
+    var f = D.S[lj + '|' + s], fg = '', dias = ESC_D6_.map(function (x, i) { return escDia_(s, i); });
+    if (!f) sem.push(s);
+    else if (f[nome]) fg = f[nome];
+    else Object.keys(f).forEach(function (n) { if (!fg && mesmo_(n, nome)) fg = f[n]; });
+    if (rem.some(function (e) { return dias.indexOf(e.d) >= 0; })) fg = '';
+    dias.forEach(function (d, i) {
+      if (d < de || d > ate) return;
+      if (i === 5) sabs.push(d);
+      var t = fer.some(function (e) { return e.i <= d && d <= e.f; }) ? 'fer' : ban.some(function (e) { return e.d === d; }) ? 'bh' : rem.some(function (e) { return e.c === d; }) ? 'fc' : ESC_D6_[i] === fg ? 'f' : '';
+      if (t) off.push({ d: d, t: t });
+    });
+  }
+  return { off: off, sem: sem, sabs: sabs };
+}
+function semAc_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function chaveNome_(n) { return semAc_(n).toUpperCase().replace(/\s*-?\s*N\s*\d+\s*$/, '').replace(/\s+\d+\s*$/, '').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function mesmo_(a, b) {
+  a = chaveNome_(a); b = chaveNome_(b); if (!a || !b) return false; if (a === b) return true;
+  var x = a.split(' '), y = b.split(' ');
+  if (x.length > 1 && y.length > 1 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]) return true;
+  var curto = x.length <= y.length ? x : y, longo = x.length <= y.length ? y : x;
+  return curto.length > 1 && curto.every(function (p, i) { return longo[i] === p; });
+}
+/* linha do PDI semanal que não conta como não feita (folga ou férias no dia do PDI) */
+function rsFora_(o) { return ausLinha_(o, o.vendedor ? rsSituacao_(o) : rsSitLider_(o)); }
+/* conferência no editor (só leitura, não envia nem grava): Executar > rsForaTeste */
+function rsForaTeste() {
+  var P = rsPlacarSegunda_(), d = montarDados(), l0 = d.L[0], K = lerCarteira(), O = lerOrcamentos();
+  P.R.forEach(function (s) { s.lojas.forEach(function (l) { if (l.fora.length || l.ausGer) Logger.log(l.cod + ' feitos ' + l.feitos + '/' + l.nV + ' fora: ' + l.fora.join(', ') + ' ger: ' + l.ausGer); }); });
+  Logger.log('placar html ' + rsPlacarHtml_(P, P.R, true).length);
+  var M = rsMontarSup_(l0[2], d.L.filter(function (l) { return l[2] === l0[2]; }), d.p, K, O, rsGerentes_(), rsSemanaLinhas_(), rsPdi_());
+  M.lojas.forEach(function (o) { var f = rsFichaGer_(o, l0[2], 1); Logger.log('ficha ' + f.cod + ' ' + f.feitos + '/' + f.nV + ' fora: ' + f.fora.join(', ')); });
+  var B = rsBaseGestores_(); Logger.log('base ' + B.rotulo + ' ' + JSON.stringify((B.G || []).filter(function (g) { return g.fora.length; }).map(function (g) { return [g.c, g.ritual.feitos + '/' + g.ritual.n, g.fora]; })));
+}
