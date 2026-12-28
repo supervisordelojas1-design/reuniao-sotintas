@@ -1,0 +1,19 @@
+/* 28/12/2026 (Bruno): trocar o cargo do login em "Acesso de usuários" (Servidor do App, Código.gs, antes de liberarVendedor).
+   Só quem edita a equipe (coordenação) e só entre os cargos de loja abaixo de gerente. O PIN não muda.
+   d = { eu, pinEu, nome, loja, cargo } */
+function mudarCargo(d) {
+  try {
+    var q = adminQuemPede_({ login: d.eu, pin: d.pinEu });
+    if (q.erro) return json({ ok: false, erro: q.erro });
+    var cargo = String(d.cargo || '').trim(), loja = String(d.loja || '').trim();
+    if (!/^(vendedor|assistente|auxiliar)/i.test(cargo)) return json({ ok: false, erro: 'Escolha Vendedor, Assistente Comercial ou Auxiliar.' });
+    if (!codigoLojaGs(loja)) return json({ ok: false, erro: 'Escolha a loja.' });
+    var k = linhaUsuarioExata(q.dados, d.nome); /* q.dados traz o cabeçalho: índice k = linha k + 1 */
+    if (k < 1) return json({ ok: false, erro: 'Essa pessoa ainda não tem login. Use Liberar.' });
+    var antes = String(q.dados[k][2] || '').trim();
+    if (!/^(vendedor|assistente|auxiliar|operador)/i.test(antes)) return json({ ok: false, erro: 'O cargo "' + antes + '" não é trocado por aqui.' });
+    q.aba.getRange(k + 1, 3).setValue(cargo);
+    q.aba.getRange(k + 1, 9).setValue(loja);
+    return json({ ok: true, nome: String(q.dados[k][0]).trim(), antes: antes, cargo: cargo, por: q.quem });
+  } catch (err) { return json({ ok: false, erro: String(err) }); }
+}

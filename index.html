@@ -10148,21 +10148,63 @@ body.foco .wrap{padding-bottom:40px}
     var loja=acEl('acLoja').value, cod=(String(loja).match(/^\s*(\d+)/)||[])[1]; cod=cod?('00'+cod).slice(-3):'';
     var vs=(d.vendedores||[]).filter(function(v){ return v.cod===cod; }).sort(function(a,b){ return (b.ger?1:0)-(a.ger?1:0); });
     if(!vs.length){ box.innerHTML='<p class="sub">Nenhum vendedor desta loja no Níveis. Use o campo abaixo para liberar pelo nome.</p>'; return; }
-    box.innerHTML='<div class="rolar"><table class="pnl"><tr><th>Vendedor</th><th>Situação</th><th style="min-width:220px">Ação</th></tr>'+
+    box.innerHTML='<div class="rolar"><table class="pnl"><tr><th>Pessoa</th><th>Cargo</th><th>Situação</th><th style="min-width:220px">Ação</th></tr>'+
       vs.map(function(v,i){
         var sit=!v.liberado?'<span style="color:var(--muted)">sem acesso</span>':!v.ativo?'<b style="color:#D32027">desativado</b>':v.trocarPin?'<b style="color:#B7791F">liberado · falta trocar o PIN</b>':'<b style="color:var(--ok,#177a4d)">com acesso</b>';
         var acoes=(!v.liberado||!v.ativo)?'<input data-pin="'+i+'" placeholder="PIN inicial" inputmode="numeric" maxlength="6" style="width:96px"> <button type="button" class="btn btn-primary btn-sm" data-lib="'+i+'">Liberar</button>'
           :'<input data-pin="'+i+'" placeholder="PIN novo" inputmode="numeric" maxlength="6" style="width:90px"> <button type="button" class="btn btn-ghost btn-sm" data-lib="'+i+'">Novo PIN</button> <button type="button" class="btn btn-ghost btn-sm" data-des="'+i+'">Desativar</button>';
         if(v.ger) acoes='<input data-pin="'+i+'" placeholder="PIN novo" inputmode="numeric" maxlength="6" style="width:90px"> <button type="button" class="btn btn-ghost btn-sm" data-lib="'+i+'">Novo PIN</button>';
-        return '<tr><td>'+acCod(v.autcom)+'<b>'+acEsc(v.nome)+'</b>'+(v.ger?' <span style="font-size:11px;font-weight:700;color:#FFD100;border:1px solid #FFD100;border-radius:6px;padding:1px 6px;margin-left:4px">GERENTE</span>':'')+'</td><td>'+sit+'</td><td>'+acoes+'</td></tr>';
+        return '<tr><td>'+acCod(v.autcom)+'<b>'+acEsc(v.nome)+'</b>'+(v.ger?' <span style="font-size:11px;font-weight:700;color:#FFD100;border:1px solid #FFD100;border-radius:6px;padding:1px 6px;margin-left:4px">GERENTE</span>':'')+'</td><td>'+acCargoCel(v,i,d.podeCargo)+'</td><td>'+sit+'</td><td>'+acoes+'</td></tr>';
       }).join('')+'</table></div>';
     Array.prototype.forEach.call(box.querySelectorAll('[data-lib]'),function(b){ b.onclick=function(){
       var v=vs[+b.getAttribute('data-lib')], pin=(box.querySelector('[data-pin="'+b.getAttribute('data-lib')+'"]')||{}).value||'';
-      acEnviar({nome:v.nome, loja:loja, pin:pin.trim(), acao:'liberar', cargo:v.cargo||'', autcom:v.autcom||''}); }; });
+      var sc=box.querySelector('[data-cargo="'+b.getAttribute('data-lib')+'"]'), novo=!v.liberado&&sc?sc.value:'';
+      acEnviar({nome:v.nome, loja:loja, pin:pin.trim(), acao:'liberar', cargo:novo?AC_CARGO[novo]:(v.cargo||''), autcom:v.autcom||'', cadastro:novo}); }; });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-mudar]'),function(b){ b.onclick=function(){
+      var i=b.getAttribute('data-mudar'), v=vs[+i], novo=box.querySelector('[data-cargo="'+i+'"]').value;
+      if(novo===acCodCargo(v.cargo)){ acStatus('Escolha outro cargo para '+acEsc(v.nome)+' antes de clicar em Mudar cargo.','#D32027'); return; }
+      acMudarCargo(v,loja,novo); }; });
     Array.prototype.forEach.call(box.querySelectorAll('[data-des]'),function(b){ b.onclick=function(){
       var v=vs[+b.getAttribute('data-des')];
       if(!window.confirm('Desativar o acesso de '+v.nome+'?')) return;
       acEnviar({nome:v.nome, loja:loja, acao:'desativar'}); }; });
+  }
+  /* 28/12/2026 (Bruno): cargo na área de liberação. Sem acesso: o cargo escolhido vai no Liberar.
+     Com acesso: "Mudar cargo" troca no login (USUARIOS) e no Cadastro da Equipe, sem mexer no PIN. */
+  function acCodCargo(c){ c=acChave(c); return /^(assist|operador)/.test(c)?'asc':/^aux/.test(c)?'aux':'vend'; }
+  function acCargoCel(v,i,pode){
+    if(v.ger) return 'Gerente';
+    var k=acCodCargo(v.cargo); if(!pode) return acEsc(AC_CARGO[k]);
+    return '<select data-cargo="'+i+'" aria-label="Cargo de '+acEsc(v.nome)+'" style="max-width:170px">'+Object.keys(AC_CARGO).map(function(c){ return '<option value="'+c+'" style="background:#fff;color:#16233d"'+(c===k?' selected':'')+'>'+AC_CARGO[c]+'</option>'; }).join('')+'</select>'+
+      (v.liberado?' <button type="button" class="btn btn-ghost btn-sm" data-mudar="'+i+'">Mudar cargo</button>':'');
+  }
+  /* o mesmo cargo no Cadastro da Equipe; devolve '' ou o motivo de não ter gravado */
+  function acCargoNoCadastro(nome,loja,novo){
+    var cod=('00'+(String(loja).match(/^\s*(\d+)/)||[])[1]).slice(-3);
+    return STDados.chamar('pessoas').then(function(j){
+      if(!j||!j.ok) throw new Error((j&&j.erro)||'não consegui ler o cadastro');
+      var L=j.pessoas.filter(function(p){ return p.ativo&&AC_CARGO[p.cargo]&&(p.lojas||[]).indexOf(cod)>=0&&acChave(p.nome)===acChave(nome); });
+      if(L.length!==1) throw new Error(L.length?'há '+L.length+' cadastros ativos com esse nome; junte-os no Cadastro da Equipe':'não achei esse nome no cadastro da loja');
+      var p=L[0]; if(p.cargo===novo) return '';
+      return STDados.chamar('pessoaSalvar',{codigo:p.codigo,nome:p.nome,cargo:novo,lojas:p.lojas,supervisor:p.supervisor,ativo:p.ativo,apelidos:p.apelidos}).then(function(r){ if(!r||!r.ok) throw new Error((r&&r.erro)||'não salvou'); return ''; });
+    }).catch(function(e){ return e.message||String(e); });
+  }
+  function acMudarCargo(v,loja,novo){
+    var s=sessao(); if(!s) return;
+    var meu=(acEl('acMeuPin').value||'').trim(), cg=AC_CARGO[novo];
+    if(!/^\d{4,6}$/.test(meu)){ acStatus('Digite <b>o seu PIN</b> no campo "Seu PIN (confirma)".','#D32027'); acEl('acMeuPin').focus(); return; }
+    if(!window.confirm('Mudar o cargo de '+v.nome+' para '+cg+'? As telas que ele vê no app mudam junto.')) return;
+    acStatus('Gravando…','');
+    fetch(ENVIO_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tipo:'mudarCargo',eu:s.nome,pinEu:meu,nome:v.nome,loja:loja,cargo:cg})})
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if(!res||!res.ok) throw new Error((res&&res.erro)||'Não consegui gravar.');
+        return acCargoNoCadastro(v.nome,loja,novo).then(function(er){
+          acStatus('✓ '+acEsc(res.nome)+' agora é <b>'+cg+'</b>, com o mesmo PIN. Peça para <b>sair do app e entrar de novo</b>.'+(er?'<br><b style="color:#D32027">O Cadastro da Equipe não mudou: '+acEsc(er)+'.</b>':''),'var(--ok,#177a4d)');
+          acCarregar(true);
+        });
+      })
+      .catch(function(e){ acStatus('✕ '+acEsc(e.message||String(e)),'#D32027'); });
   }
   function acRenderAdmin(){
     var box=acEl('acLista'); if(!box) return;
@@ -10237,7 +10279,10 @@ body.foco .wrap{padding-bottom:40px}
         if(!res||!res.ok){ acStatus('✕ '+acEsc((res&&res.erro)||'Não consegui gravar.'),'#D32027'); return; }
         acStatus(o.acao==='desativar' ? '✓ Acesso de '+acEsc(res.nome)+' desativado.'
           : '✓ '+acEsc(res.nome)+' liberado. Passe para ele: entrar no Assistente ST com o Login do Autcom <b>'+acEsc(o.autcom||res.autcom||res.nome)+'</b> e o PIN <b>'+acEsc(o.pin)+'</b> — no primeiro acesso o app pede para trocar.','var(--ok,#177a4d)');
-        acEl('acNovoNome').value=''; if(acEl('acNovoAut')) acEl('acNovoAut').value=''; acCarregar(true);
+        acEl('acNovoNome').value=''; if(acEl('acNovoAut')) acEl('acNovoAut').value='';
+        (o.cadastro?acCargoNoCadastro(o.nome,o.loja,o.cadastro):Promise.resolve('')).then(function(er){
+          if(er) acEl('acStatus').insertAdjacentHTML('beforeend','<br><b style="color:#D32027">O Cadastro da Equipe não mudou: '+acEsc(er)+'.</b>');
+          acCarregar(true); });
       })
       .catch(function(){ acStatus('Sem conexão — nada foi gravado.','#D32027'); });
   }
@@ -10249,6 +10294,8 @@ body.foco .wrap{padding-bottom:40px}
       .then(function(d){
         if(!d||!d.ok){ acEl('acLista').innerHTML='<p class="sub">'+acEsc((d&&d.erro)||'Não consegui buscar.')+'</p>'; return; }
         if(!d.pode||!d.lojas.length){ acEl('acLista').innerHTML='<p class="sub">Seu cadastro não responde por nenhuma loja. Fale com a coordenação.</p>'; return; }
+        /* logins de assistente e auxiliar: os sem loja no login casam pelo nome com o Cadastro (acDoCadastro) */
+        (d.equipe||[]).forEach(function(v){ if(v.cod) d.vendedores.push(v); });
         AC.dados=d;
         /* o Níveis ainda não foi publicado pelo servidor: as sugestões vêm da base do Mentor */
         if(!d.sugestoesDoNiveis) acSugestoesMentor(d);
@@ -10282,7 +10329,8 @@ body.foco .wrap{padding-bottom:40px}
     if(!window.STDados||!STDados.chamar) return;
     STDados.chamar('pessoas').then(function(j){
       if(!j||!j.ok||!j.pessoas) return;
-      var cods={}, ja={};
+      var cods={}, ja={}, semLoja={};
+      (d.equipe||[]).forEach(function(v){ if(!v.cod) semLoja[acChave(v.nome)]=v; });
       (d.lojas||[]).forEach(function(l){ var c=(String(l).match(/^\s*(\d+)/)||[])[1]; if(c) cods[('00'+c).slice(-3)]=l; });
       (d.vendedores||[]).forEach(function(v){ ja[acChave(v.nome)]=1; });
       j.pessoas.forEach(function(p){
@@ -10290,8 +10338,9 @@ body.foco .wrap{padding-bottom:40px}
         var c=('00'+String((p.lojas||[])[0]||'').replace(/\D/g,'')).slice(-3);
         if(!cods[c]||!p.nome||ja[acChave(p.nome)]) return; ja[acChave(p.nome)]=1;
         var m=/^V([A-Z]?\d{2,3})$/.exec(String(p.codigo||''));
-        d.vendedores.push({nome:p.nome, loja:cods[c], cod:c, liberado:false, ativo:false, trocarPin:false,
-          cargo:AC_CARGO[p.cargo], autcom:m?m[1]:''});
+        var lg=semLoja[acChave(p.nome)]||{};
+        d.vendedores.push({nome:p.nome, loja:cods[c], cod:c, liberado:!!lg.liberado, ativo:!!lg.ativo, trocarPin:!!lg.trocarPin,
+          cargo:lg.cargo||AC_CARGO[p.cargo], autcom:lg.autcom||(m?m[1]:'')});
       });
       d.vendedores.sort(function(a,b){ return a.nome<b.nome?-1:1; });
       if(AC.dados===d) acRender();
