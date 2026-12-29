@@ -1,0 +1,93 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Pesquisa de Ventiladores · Só Tintas</title>
+<style>
+:root{--bg:#f5f7fb;--ink:#16233d;--muted:#5a677f;--line:#cfd7e6;--red:#d0181f;--navy:#1C3F8F;--navybg:#e7edf9;--bad:#b3211a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;border-bottom:6px solid #FFD200;padding:22px 16px}
+header>div,main{max-width:600px;margin:0 auto}
+header p{margin:6px 0 0}h1{font-size:26px;line-height:1.15;margin:0}
+main{padding:20px 16px 48px}
+.campo{margin:0 0 18px;border:0;padding:0;min-width:0}
+label,legend{display:block;font-weight:700;margin-bottom:6px;padding:0}
+.dica{color:var(--muted);font-size:14px;margin:6px 0 0}
+input:not([type=checkbox]),select{width:100%;min-height:48px;padding:10px 12px;font:inherit;color:inherit;background:#fff;border:1px solid #8591a8;border-radius:8px}
+:focus-visible{outline:3px solid #6f95f5;outline-offset:2px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.marcas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.marcas label{display:flex;gap:10px;align-items:center;font-weight:500;margin:0;min-height:46px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.marcas label:has(:checked){border-color:var(--navy);background:var(--navybg)}
+.marcas input{width:20px;height:20px;flex:none;accent-color:var(--navy)}
+#outra{margin-top:8px}
+.repor{background:var(--navybg);border-radius:10px;padding:16px}
+.repor input{font-size:24px;font-weight:700}
+.aviso{background:#fff3cf;color:#5c4300;border-radius:8px;padding:12px;margin:0 0 18px}
+.erro{color:var(--bad);font-weight:700;margin:0 0 12px}
+button{width:100%;min-height:54px;border:0;border-radius:10px;background:var(--red);color:#fff;font:700 18px system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#fim h2{font-size:24px;margin:12px 0 8px}
+#fim button{background:var(--navy);margin-top:16px}
+</style></head><body>
+<header><div><h1>Pesquisa de Ventiladores</h1><p>Só Tintas · uma resposta por loja, preenchida pelo gerente</p></div></header>
+<main>
+<form id="f" novalidate>
+ <div class="campo"><label for="gerente">Nome do gerente</label><input id="gerente" autocomplete="name" maxlength="80" required></div>
+ <div class="campo"><label for="filial">Número e nome da filial</label><select id="filial" required><option value="">Escolha a sua loja</option></select></div>
+ <div class="campo"><label for="cidade">Cidade da filial</label><input id="cidade" maxlength="60" required><p class="dica">Aparece sozinha ao escolher a loja. Corrija se precisar.</p></div>
+ <div class="campo"><label for="pontos">Quantos pontos de ventilador a loja tem?</label><input id="pontos" type="number" inputmode="numeric" min="0" max="200" step="1" required><p class="dica">Conte todos os lugares preparados para ventilador, mesmo os vazios.</p></div>
+ <div class="duas">
+  <div class="campo"><label for="funcionando">Quantos estão funcionando?</label><input id="funcionando" type="number" inputmode="numeric" min="0" max="200" step="1" required></div>
+  <div class="campo"><label for="problema">Quantos estão com problema?</label><input id="problema" type="number" inputmode="numeric" min="0" max="200" step="1" required></div>
+ </div>
+ <p class="aviso" id="aviso" role="status" hidden></p>
+ <fieldset class="campo"><legend>Quais as marcas dos ventiladores?</legend><div class="marcas" id="marcas"></div>
+  <input id="outra" maxlength="80" aria-label="Qual outra marca?" placeholder="Qual outra marca?" hidden></fieldset>
+ <div class="campo repor"><label for="repor">Quantos ventiladores precisa repor?</label><input id="repor" type="number" inputmode="numeric" min="0" max="200" step="1" required><p class="dica">Sugestão: pontos menos os que funcionam. Altere se a necessidade for outra.</p></div>
+ <p class="erro" id="erro" role="alert" hidden></p>
+ <button id="enviar">Enviar resposta</button>
+</form>
+<section id="fim" tabindex="-1" hidden><h2>Resposta enviada</h2><p id="resumo"></p><p class="dica">Errou alguma informação? Envie de novo: vale sempre a última resposta da loja.</p><button id="novo" type="button">Corrigir resposta</button></section>
+</main>
+<script>
+var SERVIDOR='https://script.google.com/macros/s/AKfycbw_wIq3DVh4kUe0H1xRyp8dK7IypExg4wEC6tS8oEt1XgXAZRvO_17W04sQvH7R2M-H/exec'; // URL /exec do Apps Script (ventiladores.gs)
+var LOJAS=[['002','Mais Tintas','Teresópolis'],['004','Petrópolis 2','Petrópolis'],['006','Itaipava','Petrópolis'],['007','Matriz','Teresópolis'],['008','Friburgo','Nova Friburgo'],['009','Magé','Magé'],['010','Petrópolis 1','Petrópolis'],['012','Piabetá','Magé'],['013','Saracuruna','Duque de Caxias'],['015','Três Rios','Três Rios'],['016','Maricá','Maricá'],['017','Santa Cruz','Rio de Janeiro'],['018','Nova Iguaçu 1','Nova Iguaçu'],['019','Nilópolis','Nilópolis'],['021','Queimados','Queimados'],['022','Dep. Alto','Teresópolis'],['023','Dep. Várzea','Teresópolis'],['024','Nova Iguaçu 2','Nova Iguaçu'],['025','Belford Roxo','Belford Roxo'],['026','São Cristóvão','Rio de Janeiro'],['027','Araruama','Araruama'],['028','Angra dos Reis','Angra dos Reis'],['029','Itaipu','Niterói'],['030','Barão','Niterói'],['032','Paraíso','São Gonçalo'],['033','Macaé 2','Macaé'],['034','Cabo Frio','Cabo Frio'],['035','Taquara','Rio de Janeiro'],['036','São João de Meriti','São João de Meriti'],['037','Macaé 3','Macaé'],['038','Itaguaí','Itaguaí']];
+var MARCAS=['Ventisol','Loren Sid','Tron','Venti-Delta','Arno','Mondial','Britânia','Sem marca visível','Outra'];
+var $=function(i){return document.getElementById(i)},NUM=['pontos','funcionando','problema','repor'],mexeu=false;
+LOJAS.forEach(function(l){$('filial').add(new Option(l[0]+' - '+l[1],l[0]))});
+MARCAS.forEach(function(m){var l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=m;l.append(c,m);$('marcas').append(l)});
+function n(i){var v=$(i).value;return /^\d+$/.test(v)&&+v<=200?+v:null}
+function erro(t,alvo){$('erro').textContent=t;$('erro').hidden=!t;if(alvo)alvo.focus()}
+$('filial').onchange=function(){var v=this.value,l=LOJAS.find(function(x){return x[0]===v});$('cidade').value=l?l[2]:''};
+$('marcas').onchange=function(){$('outra').hidden=!document.querySelector('#marcas [value=Outra]').checked};
+$('repor').oninput=function(){mexeu=this.value!==''};
+['pontos','funcionando','problema'].forEach(function(i){$(i).addEventListener('input',function(){
+ var p=n('pontos'),f=n('funcionando'),q=n('problema');
+ if(!mexeu)$('repor').value=p!==null&&f!==null?Math.max(0,p-f):'';
+ var passa=p!==null&&f!==null&&q!==null&&f+q>p;
+ $('aviso').hidden=!passa;
+ $('aviso').textContent=passa?'Confira: são '+(f+q)+' ventiladores para '+p+' pontos. Se estiver certo, pode enviar assim.':'';
+})});
+$('f').onsubmit=async function(e){
+ e.preventDefault();erro('');
+ var faltou=['gerente','filial','cidade'].find(function(i){return !$(i).value.trim()});
+ if(faltou)return erro('Preencha: '+document.querySelector('label[for='+faltou+']').textContent+'.',$(faltou));
+ var ruim=NUM.find(function(i){return n(i)===null});
+ if(ruim)return erro('Informe um número inteiro de 0 a 200 em: '+document.querySelector('label[for='+ruim+']').textContent,$(ruim));
+ var marcas=[].map.call(document.querySelectorAll('#marcas :checked'),function(c){return c.value==='Outra'?$('outra').value.trim():c.value});
+ if(marcas.includes(''))return erro('Escreva qual é a outra marca.',$('outra'));
+ if(!marcas.length&&n('funcionando')+n('problema')>0)return erro('Marque pelo menos uma marca de ventilador.',document.querySelector('#marcas input'));
+ var d={gerente:$('gerente').value.trim(),filial:$('filial').value,cidade:$('cidade').value.trim(),marcas:marcas.join(', ')};
+ NUM.forEach(function(i){d[i]=n(i)});
+ if(!SERVIDOR)return erro('Este é um modelo para aprovação: ainda não está ligado à planilha, e nada foi gravado.');
+ var b=$('enviar');b.disabled=true;b.textContent='Enviando…';
+ try{
+  // Sem Content-Type JSON: o Apps Script não responde ao preflight do CORS.
+  var r=await(await fetch(SERVIDOR,{method:'POST',body:JSON.stringify(d),signal:AbortSignal.timeout(45000)})).json();
+  if(!r.ok)throw new Error(r.erro);
+  $('resumo').textContent=$('filial').selectedOptions[0].text+': '+d.repor+(d.repor===1?' ventilador':' ventiladores')+' para repor.';
+  $('f').hidden=true;$('fim').hidden=false;$('fim').focus();
+ }catch(x){erro('Não foi possível confirmar o envio. Seus dados continuam na tela: confira a internet e envie de novo.')}
+ b.disabled=false;b.textContent='Enviar resposta';
+};
+$('novo').onclick=function(){$('fim').hidden=true;$('f').hidden=false;$('gerente').focus()};
+</script></body></html>
