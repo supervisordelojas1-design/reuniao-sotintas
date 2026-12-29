@@ -538,7 +538,7 @@ function render(){
  $('btnVoltar').hidden=!volta; $('btnVoltar').textContent='← '+(ST.tab==='sup'?'Todos os supervisores':ST.tab==='ger'?'Todas as lojas':'Todos os vendedores'); $('btnZap').hidden=!ATUAL;
  $('sub').textContent=rotBase();
  $('app').innerHTML=h;
- $('rodape').innerHTML='<b>Garantido</b> é o que os números de hoje já travaram; <b>no ritmo</b> projeta o mês pelos dias úteis; <b>em 100%</b> é fechar as metas e os indicadores. Os níveis vêm da base de Níveis (média de 90 dias do último mês fechado). O valor pago é o do fechamento oficial. Fonte: parâmetros do fechamento Só Tintas.';
+ $('rodape').innerHTML='<b>Garantido</b> é o que os números de hoje já travaram; <b>no ritmo</b> projeta o faturamento pelo ritmo do BI (CNPJ e Eucatex, pelos dias úteis); <b>em 100%</b> é fechar as metas e os indicadores. Os níveis vêm da base de Níveis (média de 90 dias do último mês fechado). O valor pago é o do fechamento oficial. Fonte: parâmetros do fechamento Só Tintas.';
  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){ST.tab=b.dataset.tab;render()}});
  Array.prototype.forEach.call(document.querySelectorAll('tr.lk'),function(tr){var go=function(){ST[tr.dataset.go]=tr.dataset.id;render();window.scrollTo(0,0)};tr.onclick=go;tr.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
  Array.prototype.forEach.call(document.querySelectorAll('[data-sn]'),function(b){b.onclick=function(){marcar(ATUAL&&ATUAL._a,b.dataset.sn,+b.dataset.v)}});

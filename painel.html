@@ -1337,7 +1337,7 @@ function projBar(pct,pj){
  return (b>a?`<span class="pj" style="left:${a.toFixed(2)}%;width:${(b-a).toFixed(2)}%"></span>`:'')
   +`<span class="pjk" style="left:${b.toFixed(2)}%"></span>`;
 }
-function projTxt(pj,c){return `<span class="pjt" style="color:${c||corProj(pj)}" title="Projeção de fechamento no ritmo atual (dias úteis)"><em>${bmFig(pj)}</em><small>proj.</small>${PC(pj)}</span>`}
+function projTxt(pj,c){return `<span class="pjt" style="color:${c||corProj(pj)}" title="Projeção de fechamento no ritmo do projetado da loja no BI"><em>${bmFig(pj)}</em><small>proj.</small>${PC(pj)}</span>`}
 function barras(o){
  const fL=farol(o.pctLoja), fT=farol(o.pctTime);
  const pjL=o.metaLoja?o.proj/o.metaLoja:null, pjT=o.metaTime?o.proj/o.metaTime:null;
@@ -1491,7 +1491,7 @@ function painelPrincipal(){
   ${wkRuler(g.metaLoja,g.metaTime)}
   <div class="bl"><span class="tag">LOJA</span><span class="bar" style="--pjc:${corPjNavy(g.metaLoja?g.proj/g.metaLoja:null)}">${barIn(g.pctLoja,g.metaLoja?g.proj/g.metaLoja:null,g.pctLoja>=RE?'#2FD08E':'#FF6B70')}</span><span class="pc">${PPCT(g.pctLoja)}</span>${projTxt(g.metaLoja?g.proj/g.metaLoja:null,corPjNavy(g.metaLoja?g.proj/g.metaLoja:null))}</div>
   <div class="bl"><span class="tag">TIME</span><span class="bar" style="--pjc:${corPjNavy(g.metaTime?g.proj/g.metaTime:null)}">${barIn(g.pctTime,g.metaTime?g.proj/g.metaTime:null,g.pctTime>=RE?'#2FD08E':'#FF6B70',.65)}</span><span class="pc">${PPCT(g.pctTime)}</span>${projTxt(g.metaTime?g.proj/g.metaTime:null,corPjNavy(g.metaTime?g.proj/g.metaTime:null))}</div>
-  <div class="ppleg">Cada bloco é uma semana do mês (seg–sáb). Passe o mouse em uma semana para ver a meta da semana e a meta/dia. A faixa amarela é a semana atual (<b>S${SEMATUAL}</b>); a linha branca em <b>${PPCT(RE)}</b> marca o quanto do mês já passou (${DUF(UD)} de ${DUF(UT)} dias úteis). Barra além da linha = no ritmo. O trecho listrado e o <b>proj.</b> mostram onde o mês fecha se o ritmo de hoje continuar (dias úteis). Depois dos <b>100%</b> ficam as faixas <b>110 · 115 · 120 · 130</b>, trancadas até a meta ser batida; acima de 130%, \ud83d\udca5.</div>
+  <div class="ppleg">Cada bloco é uma semana do mês (seg–sáb). Passe o mouse em uma semana para ver a meta da semana e a meta/dia. A faixa amarela é a semana atual (<b>S${SEMATUAL}</b>); a linha branca em <b>${PPCT(RE)}</b> marca o quanto do mês já passou (${DUF(UD)} de ${DUF(UT)} dias úteis). Barra além da linha = no ritmo. O trecho listrado e o <b>proj.</b> mostram onde o mês fecha se o ritmo de hoje continuar (projetado do BI). Depois dos <b>100%</b> ficam as faixas <b>110 · 115 · 120 · 130</b>, trancadas até a meta ser batida; acima de 130%, \ud83d\udca5.</div>
  </div></div>`;
  h+=gaugeBox(g,'Atingimento da rede');
  h+=semanaBox(g.metaLoja,g.metaTime,'Rede \u00b7 '+D.periodo.mes+'/'+D.periodo.ano);
@@ -3103,7 +3103,7 @@ function rxConteudo(E,op,bloco,tabela,lista,pagina){
  }
  const atz=t=>{ const m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(t||'')); return m?m[3]+'/'+m[2]+' '+m[4]+'h'+m[5]:(t?esc(String(t)):'—') };
  bloco('<div class="rx-fonte">Fonte: Painel de Metas e Indicadores do Só Tintas App · números atualizados em '+atz(ATZ.num)+' · carteira '+atz(ATZ.cart)+' · orçamentos '+atz(ATZ.orc)+' · níveis: '+esc(NIVBASE)+'. '+
-  (P.fechado?'Fechamento de '+esc(rxMes())+'.':'Projeções no ritmo dos dias úteis decorridos ('+DUF(UD)+' de '+DUF(UT)+'); "esperado hoje" é a fração do mês já passada.')+' Cores: verde no ritmo ou meta batida · âmbar atenção · vermelho abaixo.</div>');
+  (P.fechado?'Fechamento de '+esc(rxMes())+'.':'Projeções no ritmo do BI · dias úteis decorridos ('+DUF(UD)+' de '+DUF(UT)+'); "esperado hoje" é a fração do mês já passada.')+' Cores: verde no ritmo ou meta batida · âmbar atenção · vermelho abaixo.</div>');
 }
 /* monta as folhas, rasteriza cada uma e devolve o PDF (A4 retrato) */
 async function rxGerarPdf(E,op){
