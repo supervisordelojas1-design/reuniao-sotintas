@@ -233,7 +233,7 @@ function vendedorDe(loja,vd,p){
  if(NIV&&NIV.VENDS){var o=NIV.VENDS.filter(function(z){return mesmo(z.nome,vd[0])&&code3(z.id)===code3(loja[0])})[0]; if(o){v=+o.niv||v; nl=+o.nivloja||nl;}}
  if(NIV&&NIV.LOJAS){var lj=NIV.LOJAS.filter(function(z){return code3(z.id)===code3(loja[0])})[0]; if(lj&&!(NIV.VENDS||[]).length) nl=+lj.niv||nl;}
  return {nome:vd[0],loja:code3(loja[0]),lojaNome:loja[1],sup:loja[2],nl:nl,v:v,med90:vd[3],meta:meta,fat:fat,UD:UD,UT:UT,
-  pct:meta?fat/meta:0, proj:UD?fat/UD*UT:fat, alcLoja:loja[3]?loja[5]/loja[3]:null, projLoja:loja[3]?loja[6]/loja[3]:null,
+  pct:meta?fat/meta:0, proj:(loja[5]>0&&loja[6]>0)?fat*loja[6]/loja[5]:(UD?fat/UD*UT:fat), alcLoja:loja[3]?loja[5]/loja[3]:null, projLoja:loja[3]?loja[6]/loja[3]:null,
   fatCNPJ:C[1]||0, metaCNPJ:C[0]||0, posit:C[5]||0, pctPosit:C[3]?C[5]/C[3]:null, ativos:C[3]||0, novos:C[4]||0,
   ident:C[7], itens:C[8], ticket:C[9], descCPF:C[10]};
 }

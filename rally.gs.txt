@@ -24,7 +24,7 @@ function rallyResumo_(u, p) {
     lojas.push([cd, String(l[1]), String(l[2]), pct(l[5], l[3]), pct(pjL, l[3]), pct(litE, metaE), gN]);
     (l[9] || []).forEach(function (v) {
       if ((Number(v[1]) || 0) < 1000) return;   /* meta simbólica (gerente) fica fora do ranking */
-      var proj = UD ? v[2] / UD * UT : v[2];
+      var proj = (l[5] > 0 && Number(l[6]) > 0) ? v[2] * l[6] / l[5] : (UD ? v[2] / UD * UT : v[2]);
       vend.push([cod3Painel_(l[0]), String(v[0]), pct(v[2], v[1]), pct(proj, v[1]), pct(Number(v[16]) || 0, Number(v[15]) || 0)]);
     });
   });

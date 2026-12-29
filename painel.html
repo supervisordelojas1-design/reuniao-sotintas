@@ -738,6 +738,8 @@ function blk(ml,mt,f,pr){return{metaLoja:ml,metaTime:mt,fat:f,proj:pr,
  ritmoNec:URN?Math.max(ml-f,0)/URN:0,ritmoReal:UD?f/UD:0}}
 /* v40: projecao da loja — se o servidor mandar zerada (primeiros dias do mes), projeta pelo ritmo dos dias uteis, como ja se faz com o vendedor */
 const projLoja=a=>(a[6]>0)?a[6]:((UD&&UT&&!P.fechado)?a[5]/UD*UT:a[5]||0);
+/* 28/12/2026: vendedor no ritmo do projetado da loja no BI (mesma conta do Sprint Final); sem ele, dias uteis */
+const projVend=(a,v)=>P.fechado?v[2]:(a[5]>0&&a[6]>0)?v[2]*a[6]/a[5]:(UD?v[2]/UD*UT:0);
 const lojas=_.L.map(a=>{const o=blk(a[3],a[4],a[5],projLoja(a));
  o.cod=('000'+a[0]).slice(-3);o.nome=a[1];o.sup=a[2];o.med90=a[7];o.Craw=a[8];o.I=ind(a[8],a[5]);
  o.nv=nvLoja(a[7]);o.nvRot=ROTL[o.nv][0];o.prox=proxL(a[7]);
@@ -745,7 +747,7 @@ const lojas=_.L.map(a=>{const o=blk(a[3],a[4],a[5],projLoja(a));
  o.vendedores=a[9].map(v=>{const nv=nvVend(v[3],o.nv),C=v.slice(4);return{
   nome:v[0],meta:v[1],fat:v[2],med90:v[3],Craw:C,I:ind(C,v[2]),
   pct:v[1]?v[2]/v[1]:null,rest:Math.max(v[1]-v[2],0),
-  ritmoNec:URN?Math.max(v[1]-v[2],0)/URN:0,proj:UD?v[2]/UD*UT:0,
+  ritmoNec:URN?Math.max(v[1]-v[2],0)/URN:0,proj:projVend(a,v),
   nv:nv,nvRot:ROTV[nv],prox:proxV(v[3],o.nv)}});
  return o});
 const sups=[...new Set(lojas.map(l=>l.sup))].map(s=>{const ls=lojas.filter(l=>l.sup==s);

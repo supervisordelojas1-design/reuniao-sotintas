@@ -474,7 +474,7 @@ function montar(R,P,cr){
   VEND=(R.vend||[]).map(function(r){return {cod:cod3(r[0]),n:nomeV(r[1]),k:chave(r[1]),alc:+r[2]||0,proj:+r[3]||0,euc:r[4]}});
  } else if(!mV){
   LOJAS=L.slice().sort(function(a,b){return b[3]-a[3]}).map(function(l){var ind=l[8]||[],pj=+l[6]||(UD?l[5]/UD*UT:+l[5]);return {cod:cod3(l[0]),nome:String(l[1]),reg:String(l[2]),alc:l[5]/l[3]*100,proj:pj/l[3]*100,euc:(+ind[11]>0)?(+ind[12]||0)/(+ind[11])*100:null}});
-  L.forEach(function(l){(l[9]||[]).forEach(function(v){if((+v[1]||0)<1000)return;var pj=UD?v[2]/UD*UT:+v[2];VEND.push({cod:cod3(l[0]),n:nomeV(v[0]),k:chave(v[0]),alc:v[2]/v[1]*100,proj:pj/v[1]*100,euc:(+v[15]>0)?(+v[16]||0)/(+v[15])*100:null})})});
+  L.forEach(function(l){(l[9]||[]).forEach(function(v){if((+v[1]||0)<1000)return;var pj=(+l[5]>0&&+l[6]>0)?v[2]*l[6]/l[5]:(UD?v[2]/UD*UT:+v[2]);VEND.push({cod:cod3(l[0]),n:nomeV(v[0]),k:chave(v[0]),alc:v[2]/v[1]*100,proj:pj/v[1]*100,euc:(+v[15]>0)?(+v[16]||0)/(+v[15])*100:null})})});
  }
  LOJAS.forEach(function(l,i){var C=(window.RALLY_CID||{})[l.cod];l.porte=i;l.curto=C?C[0]:nomeV(l.nome);l.cidade=C?C[1]:'';l.icone=C?C[2]:'cidade';l.ref=C?C[3]:'';l.c=corEq(l.reg);l.eq=regCurta(l.reg);l.pit=l.proj<95});
  LOJAS.slice().sort(function(a,b){return b.alc-a.alc}).forEach(function(l,i){l.pos=i+1});

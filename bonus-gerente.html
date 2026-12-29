@@ -270,7 +270,7 @@ function nivelVend(a,v,n){var r=B.regua[n],m=+v[3]||0,k=m>r[3]?5:m>=r[2]?4:m>=r[
  return k}
 function calcVend(a,v){
  var lj=calc(a), n=lj.nl, V=nivelVend(a,v,n), i=V-1, C=v.slice(4), meta=+v[1]||0, fat=+v[2]||0;
- var proj=FECH?fat:(UD?fat/UD*UT:fat), pct=meta?fat/meta:0, pp=meta?proj/meta:0, it=[];
+ var proj=FECH?fat:((+a[5]>0&&+a[6]>0)?fat*a[6]/a[5]:(UD?fat/UD*UT:fat)), pct=meta?fat/meta:0, pp=meta?proj/meta:0, it=[];
  var pjN=function(q){return FECH?q:(UD?q/UD*UT:q)};
  var x={tipo:'vend',cod:lj.cod,loja:lj.nome,sup:lj.sup,nome:v[0],nl:n,v:V,meta:meta,fat:fat,proj:proj,pct:pct,pp:pp,cf:lj.cf};
  var ritmo=function(alvo){var f=Math.max(alvo-fat,0);return f?('<b>'+R(f)+'</b>'+(UR&&!FECH?' · <b>'+R(f/UR)+'</b> por dia útil':'')):''};
